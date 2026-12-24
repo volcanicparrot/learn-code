@@ -1,6 +1,6 @@
 use nalgebra::{Matrix3, Vector3};
 use ndarray::{Array2, Axis, arr2};
-use rand::{SeedableRng, distr::Distribution};
+use rand::{RngExt, SeedableRng, distr::Distribution};
 use statrs::distribution::{Continuous, ContinuousCDF, Normal};
 
 pub fn ndarray_summary() -> (Vec<usize>, f64, f64, f64) {
@@ -29,6 +29,20 @@ pub fn normal_summary() -> (f64, f64, f64) {
     (n.cdf(0.0), n.pdf(1.0), sample)
 }
 
+/// rand 0.10 shape from Unit 1.24 / SYNTAX / ROADMAP: `random_range` lives
+/// on `RngExt` (not `Rng` as in 0.8). Seeded here for a deterministic test;
+/// a real game uses `rand::rng()`.
+pub fn seeded_secret(seed: u64) -> u32 {
+    let mut rng = rand::rngs::StdRng::seed_from_u64(seed);
+    rng.random_range(1..=100)
+}
+
+/// `random()` infers the target type from the annotation (0.10).
+pub fn seeded_pair(seed: u64) -> (i32, bool) {
+    let mut rng = rand::rngs::StdRng::seed_from_u64(seed);
+    rng.random()
+}
+
 pub fn column_sums() -> Vec<f64> {
     let a = arr2(&[[1.0, 2.0, 3.0], [4.0, 5.0, 6.0]]);
     a.sum_axis(Axis(0)).to_vec()
@@ -55,6 +69,15 @@ mod tests {
         assert_eq!(cross, Vector3::new(-3.0, 6.0, -3.0));
         assert!((norm - 14.0_f64.sqrt()).abs() < 1e-12);
         assert_eq!(product, Vector3::new(14.0, 14.0, 17.0));
+    }
+
+    #[test]
+    fn rand_range_stays_in_bounds() {
+        for seed in 0..200 {
+            let s = seeded_secret(seed);
+            assert!((1..=100).contains(&s), "secret {s} out of range");
+        }
+        let _pair: (i32, bool) = seeded_pair(7);
     }
 
     #[test]

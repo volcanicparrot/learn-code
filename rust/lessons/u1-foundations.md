@@ -463,16 +463,14 @@ fn main() {
 
 **Idea:** everything from this unit in one program: input + EOF, parse, compare (`std::cmp::Ordering`), loop until win.
 
-<!-- SNIP:FRAG — needs the rand crate; see Try it for the pinned add -->
+<!-- SNIP:FRAG — companion-verified: companions/data (rand 0.10 seeded variant executed); needs its crate (cargo add rand@0.10), see companions/ -->
 ```rust
+use rand::RngExt; // 0.10: random_range lives on RngExt, NOT Rng
 use std::cmp::Ordering;
 use std::io;
-// needs: cargo add rand@0.10
-// let secret: u32 = rand::rng().random_range(1..=100);
-// with: use rand::RngExt;
 fn main() {
-    println!("guess 1..=100 (secret is fixed at 42 in this listing)");
-    let secret: u32 = 42;
+    println!("guess 1..=100");
+    let secret: u32 = rand::rng().random_range(1..=100);
     let mut buf = String::new();
     loop {
         buf.clear();

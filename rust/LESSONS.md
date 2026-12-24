@@ -79,9 +79,10 @@ where marked). Run it after any edit.
 
 **Runnable companions:** [`companions/ecosystem/`](../companions/ecosystem/),
 [`companions/data/`](../companions/data/),
-[`companions/tools/`](../companions/tools/), and
-[`companions/async-web/`](../companions/async-web/) contain the executed
-examples behind Units 5, 6, 7, 8, 12, 14, 16 and 18. On this Windows GNU
+[`companions/tools/`](../companions/tools/),
+[`companions/async-web/`](../companions/async-web/), and
+[`companions/media/`](../companions/media/) contain the executed
+examples behind Units 1, 5, 6, 7, 8, 12, 14, 16, 17 and 18. On this Windows GNU
 host, prepend `C:\msys64\mingw64\bin` to `PATH` before `cargo test`/`cargo
 run` so `windows-sys` can find `dlltool.exe`. `tools` keeps
 proptest/Criterion behind `--features heavy` because their `alloca` build

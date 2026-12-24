@@ -29,7 +29,7 @@ write safe `unsafe` code when it is actually justified.
   7. [`PROJECTS.md`](PROJECTS.md) — the 50-project ladder (what to build, in what order).
   8. [`LEARNER_REPORT.md`](LEARNER_REPORT.md) — cold-beginner walkthrough evidence + fixes applied.
   9. [`companions/`](../companions/README.md) — runnable crate companions
-     (ecosystem/data/tools/async-web) whose examples are compiled and executed.
+     (ecosystem/data/tools/async-web/media) whose examples are compiled and executed.
 - **Time:** ~450–600 focused hours. At 2 h/day ≈ 8–10 months. Full-time
   (6 h/day) ≈ 2.5–3.5 months. Phases are gated by *can you do it unaided*, not
   by the calendar — do not advance on a failed gate.

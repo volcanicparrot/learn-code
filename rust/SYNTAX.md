@@ -75,7 +75,7 @@ fn feedback(guess: u32, secret: u32) -> &'static str {
 rand = "0.10"
 ```
 
-<!-- SNIP:FRAG — needs the rand crate; shape only -->
+<!-- SNIP:FRAG — companion-verified: companions/data (rand 0.10, seeded variant executed); needs its crate, see companions/ -->
 ```rust
 use rand::RngExt;   // 0.10: random_range lives on RngExt, NOT Rng
                     // (0.8: thread_rng().gen_range; 0.9+: rng().random_range)

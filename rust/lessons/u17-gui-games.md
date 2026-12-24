@@ -147,16 +147,35 @@ fn main() { println!("macroquad shape — draw calls per frame"); }
 **Idea:** `image` decode/encode (png/jpeg/gif/webp…), resize/filter,
 save. `DynamicImage` is the canvas type.
 
-<!-- SNIP:FRAG — needs image -->
+<!-- SNIP:FRAG — companion-verified: companions/media (image 0.25.10); needs its crate, see companions/ -->
 ```rust
-// Cargo.toml: image = "0.25"
-fn main() -> Result<(), Box<dyn std::error::Error>> {
-    // let mut img = image::open("in.png")?;
-    // img = img.thumbnail(256, 256);
-    // img.save("thumb.png")?;
-    println!("image shape — open/resize/save");
+// Cargo.toml: image = "0.25" (default features include png/jpeg/gif/webp)
+use image::{GenericImageView as _, ImageBuffer, Rgba};
+
+/// Create a 4x2 RGBA gradient and save it as PNG (encode path).
+pub fn make_gradient_png(path: &std::path::Path)
+    -> Result<(), Box<dyn std::error::Error>>
+{
+    let mut img: ImageBuffer<Rgba<u8>, Vec<u8>> = ImageBuffer::new(4, 2);
+    for (x, y, px) in img.enumerate_pixels_mut() {
+        *px = Rgba([((x * 40) as u8).min(255), ((y * 100) as u8).min(255), 128, 255]);
+    }
+    img.save(path)?;
     Ok(())
 }
+
+/// Decode, report dimensions, thumbnail (aspect-preserved fit).
+pub fn thumbnail_dims(path: &std::path::Path, max: u32)
+    -> Result<(u32, u32, u32, u32), Box<dyn std::error::Error>>
+{
+    let img = image::open(path)?;
+    let (w, h) = img.dimensions();
+    let thumb = img.thumbnail(max, max);
+    let (tw, th) = thumb.dimensions();
+    Ok((w, h, tw, th))
+}
+// Verified by test: 4x2 PNG round-trips; thumbnail(2,2) -> (2,1);
+// exactly 1 strongly-red pixel (red=120 at x=3,y=0).
 ```
 
 **Try it:** thumbnail a photo; print dimensions before/after.
@@ -168,15 +187,27 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 **Idea:** `resvg` parses SVG → `tiny-skia` rasterizes to a `Pixmap`
 (pixels you own). Render-to-image without a browser.
 
-<!-- SNIP:FRAG — needs resvg + tiny-skia -->
+<!-- SNIP:FRAG — companion-verified: companions/media (resvg 0.51, usvg 0.51, tiny-skia 0.12); needs its crates, see companions/ -->
 ```rust
-// Cargo.toml: resvg = "0.44", tiny-skia = "0.11"
-// let svg = std::fs::read_to_string("icon.svg")?;
-// let mut pixmap = tiny_skia::Pixmap::new(256, 256).unwrap();
-// resvg::render(&usvg::Tree::from_str(&svg, &Default::default()).unwrap(),
-//               resvg::FitTo::Size(256, 256), tiny_skia::Transform::default(), pixmap.as_mut()).unwrap();
-// pixmap.save_png("icon.png")?;
-fn main() { println!("svg -> pixmap -> png"); }
+// Cargo.toml: resvg = "0.51", usvg = "0.51", tiny-skia = "0.12"
+/// Parse SVG text to a `usvg::Tree`, rasterize into a `tiny_skia::Pixmap`,
+/// return PNG bytes. Raw text is never rendered directly.
+pub fn svg_to_png_bytes(svg: &str, width: u32, height: u32)
+    -> Result<Vec<u8>, Box<dyn std::error::Error>>
+{
+    let tree = usvg::Tree::from_str(
+        svg, &usvg::Options::default(), &usvg::Resolvers::default())?;
+    let mut pixmap = tiny_skia::Pixmap::new(width, height)
+        .ok_or("pixmap size must be non-zero")?;
+    // resvg 0.51 dropped FitTo: scaling lives in the Transform now.
+    let size = tree.size();
+    let transform = tiny_skia::Transform::from_scale(
+        width as f32 / size.width(), height as f32 / size.height());
+    resvg::render(&tree, transform, &mut pixmap.as_mut());
+    Ok(pixmap.encode_png()?)
+}
+// Verified by test: 8x8 red-rect SVG -> PNG magic bytes present.
+// (Earlier sketches pinned resvg 0.44 / FitTo — API moved; pin 0.51.)
 ```
 
 **Checkpoint:** SVG string or bytes? *(parse to `usvg::Tree` first — resvg renders the tree, not raw text)*

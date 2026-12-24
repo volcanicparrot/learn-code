@@ -110,7 +110,7 @@ crate, with the exact calls — no guessing:
 cargo add rand@0.10
 ```
 
-<!-- SNIP:FRAG — needs the rand crate (cargo add rand@0.10 above) -->
+<!-- SNIP:FRAG — companion-verified: companions/data (rand 0.10, seeded variant executed); needs its crate (cargo add rand@0.10 above), see companions/ -->
 ```rust
 use rand::RngExt;                      // 0.10: random_range is on RngExt, not Rng
 use std::cmp::Ordering;
