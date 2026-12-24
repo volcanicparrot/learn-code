@@ -9,6 +9,9 @@ write safe `unsafe` code when it is actually justified.
   **Edition 2024** for new crates (`cargo new` defaults to it now). Features
   that are edition-gated are marked `2024`.
 - **Files**
+  0. [`LESSONS.md`](LESSONS.md) — **start here**: the Duolingo-style course.
+     30 short lessons (explain → example → try-it → gotchas → checkpoint),
+     each one small concept, fully guided, in `lessons/`.
   1. [`ROADMAP.md`](ROADMAP.md) — the phased plan: what to learn, in what
      order, projects to build, and the gate you must pass before moving on.
   2. [`SYNTAX.md`](SYNTAX.md) — the syntax extraction: every type, keyword,

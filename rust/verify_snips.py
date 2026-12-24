@@ -38,7 +38,8 @@ def main() -> int:
     ok = err_ok = frag = total = 0
     problems = []
     for name in FILES:
-        text = (ROOT / pathlib.Path(name).name).read_text(encoding="utf-8")
+        p = pathlib.Path(name)
+        text = (p if p.exists() else ROOT / p).read_text(encoding="utf-8")
         for i, (marker, block) in enumerate(BLOCK_RE.findall(text), 1):
             total += 1
             mode = marker or "OK"
