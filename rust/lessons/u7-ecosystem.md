@@ -6,6 +6,12 @@
 > craft. Crates here are marked `SNIP:FRAG` (they need `cargo add`) —
 > the prose names the exact wiring, like the pinned reqwest block.
 > You already met basics in Unit 5 (5.12–5.19); this unit deepens them.
+> **Verified companions:** the serde/thiserror/anyhow/clap/tracing/regex/rayon
+> examples below were compiled and executed in `companions/ecosystem/`
+> (3 tests + binary run). On this Windows GNU host, prepend
+> `C:\msys64\mingw64\bin` to `PATH` first — otherwise `windows-sys` fails
+> with “error calling dlltool”. proptest/Criterion stay opt-in `heavy`
+> (see 7.7/7.9) because their `alloca` build script needs a C compiler.
 
 ---
 
@@ -15,21 +21,20 @@
 `cargo add serde --features derive` + `cargo add serde_json`. Types
 must derive `Serialize`/`Deserialize`; fields round-trip automatically.
 
-<!-- SNIP:FRAG — needs serde + serde_json -->
+<!-- SNIP:FRAG — companion-verified: companions/ecosystem (serde 1.0.230, serde_json 1.0.157); needs its crate, see companions/ -->
 ```rust
-// Cargo.toml: serde = { version = "1", features = ["derive"] }, serde_json = "1"
 use serde::{Deserialize, Serialize};
 
 #[derive(Serialize, Deserialize, Debug, PartialEq)]
-struct Config { host: String, port: u16 }
+pub struct Config { pub host: String, pub port: u16 }
 
-fn main() -> Result<(), Box<dyn std::error::Error>> {
-    let cfg = Config { host: "localhost".into(), port: 8080 };
-    println!("{}", serde_json::to_string_pretty(&cfg)?);
-    let back: Config = serde_json::from_str(r#"{"host":"x","port":9}"#)?;
-    println!("{back:?}");
-    Ok(())
+pub fn config_to_json(cfg: &Config) -> Result<String, serde_json::Error> {
+    serde_json::to_string_pretty(cfg)
 }
+pub fn parse_config(json: &str) -> Result<Config, serde_json::Error> {
+    serde_json::from_str(json)
+}
+// Verified by test: config_round_trip — serialize then deserialize == original.
 ```
 
 **Try it:** flatten the derive list; read the missing-trait error.
@@ -40,9 +45,9 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 
 **Idea:** libraries use `thiserror` (typed error enums with `#[derive(Error)]` + `#[error(…)]`); binaries use `anyhow` (`Result<T, anyhow::Error>` + `Context`). You hand-wrote this shape in 2.21 — these crates generate it.
 
-<!-- SNIP:FRAG — needs thiserror -->
+<!-- SNIP:FRAG — companion-verified: companions/ecosystem (thiserror 2.0.24, anyhow 1.0.105); needs its crate, see companions/ -->
 ```rust
-// Cargo.toml: thiserror = "2"
+use anyhow::Context as _;
 use thiserror::Error;
 
 #[derive(Debug, Error)]
@@ -52,10 +57,12 @@ pub enum AppError {
     #[error("io failure")]
     Io(#[from] std::io::Error),
 }
-fn load(path: &str) -> Result<String, AppError> {
+pub fn load_text(path: &str) -> Result<String, AppError> {
     Ok(std::fs::read_to_string(path)?)   // #[from] converts io::Error for ?
 }
-fn main() { println!("{:?}", load("nope.txt")); }
+pub fn load_text_with_context(path: &str) -> anyhow::Result<String> {
+    Ok(std::fs::read_to_string(path).with_context(|| format!("reading config {path}"))?)
+}
 ```
 
 **Try it:** `cargo add anyhow` variant: `fn main() -> anyhow::Result<()>` + `.context("reading config")`.
@@ -67,9 +74,8 @@ fn main() { println!("{:?}", load("nope.txt")); }
 **Idea:** `cargo add clap --features derive` turns a struct into a full
 CLI (`--help`, subcommands, validation) from attributes.
 
-<!-- SNIP:FRAG — needs clap -->
+<!-- SNIP:FRAG — companion-verified: companions/ecosystem (clap 4.6.10, derive); needs its crate, see companions/ -->
 ```rust
-// Cargo.toml: clap = { version = "4", features = ["derive"] }
 use clap::Parser;
 
 /// Count words in a file.
@@ -80,10 +86,8 @@ struct Args {
     #[arg(long, default_value_t = false)]
     verbose: bool,
 }
-fn main() {
-    let args = Args::parse();
-    println!("{:?}", args);
-}
+// Binary verified: `ecosystem --help` prints usage; `ecosystem input.txt`
+// prints Args { file: "input.txt", verbose: false }.
 ```
 
 **Try it:** run with `--help`; with too few args (read clap’s error format).
@@ -96,20 +100,16 @@ fn main() {
 (`#[instrument]`). Library facade `log` vs framework `tracing` — pick
 `tracing` for new async code. Subscriber setup lives in `main`.
 
-<!-- SNIP:FRAG — needs tracing + tracing-subscriber -->
+<!-- SNIP:FRAG — companion-verified: companions/ecosystem (tracing 0.1.45, tracing-subscriber 0.3.24); needs its crate, see companions/ -->
 ```rust
-// Cargo.toml: tracing = "0.1", tracing-subscriber = "0.3"
 use tracing::{info, instrument};
 
 #[instrument]
-fn work(n: u32) -> u32 {
-    info!(n, "working");
+pub fn traced_double(n: u32) -> u32 {
+    info!(n = n, "working");
     n * 2
 }
-fn main() {
-    tracing_subscriber::fmt::init();
-    println!("{}", work(21));
-}
+// Verified: binary prints an INFO span line (traced_double{n=21}) then 42.
 ```
 
 **Try it:** `RUST_LOG=debug` filtering (`EnvFilter`) — span fields vs event fields.
@@ -122,16 +122,20 @@ fn main() {
 backtracking), Unicode-aware. `Regex::new(r"…")`, `is_match`, `find`,
 `captures`, `replace_all`.
 
-<!-- SNIP:FRAG — needs regex -->
+<!-- SNIP:FRAG — companion-verified: companions/ecosystem (regex 1.13.2, OnceLock-cached); needs its crate, see companions/ -->
 ```rust
-// Cargo.toml: regex = "1"
 use regex::Regex;
-fn main() {
-    let re = Regex::new(r"(?P<user>\w+)@(?P<host>[\w.]+)").unwrap();
-    let caps = re.captures("ada@example.com").unwrap();
-    println!("{} @ {}", &caps["user"], &caps["host"]);
-    println!("{}", re.replace_all("a@b c@d", "$user@$host"));
+use std::sync::OnceLock;
+
+pub fn parse_email(input: &str) -> Option<(String, String)> {
+    static EMAIL_RE: OnceLock<Regex> = OnceLock::new();
+    let re = EMAIL_RE.get_or_init(|| {
+        Regex::new(r"(?P<user>\w+)@(?P<host>[\w.]+)").expect("valid lesson regex")
+    });
+    let caps = re.captures(input)?;
+    Some((caps["user"].to_string(), caps["host"].to_string()))
 }
+// Verified: parse_email("ada@example.com") == Some(("ada", "example.com")).
 ```
 
 **Try it:** `find_iter` overlapping-ish matches; raw-string escaping (`r"\d+"`).
@@ -143,15 +147,14 @@ fn main() {
 **Idea:** `par_iter()` from rayon turns iterators parallel with one word
 change; work-stealing pool underneath. CPU-bound work only.
 
-<!-- SNIP:FRAG — needs rayon -->
+<!-- SNIP:FRAG — companion-verified: companions/ecosystem (rayon 1.12.0); needs its crate, see companions/ -->
 ```rust
-// Cargo.toml: rayon = "1"
 use rayon::prelude::*;
-fn main() {
-    let v: Vec<u64> = (0..8).map(|i| i * i).collect();
-    let total: u64 = v.par_iter().sum();
-    println!("{total}");
+
+pub fn parallel_square_sum_upto(n: u64) -> u64 {
+    (0..n).into_par_iter().map(|i| i * i).sum()
 }
+// Verified: parallel_square_sum_upto(8) == 140 (0²+…+7²).
 ```
 
 **Try it:** parallel vs serial timing on real work (hash 1M items) — note the crossover size.
@@ -162,10 +165,16 @@ fn main() {
 
 **Idea:** `proptest` generates hundreds of cases (shrinks failures to
 minimal examples). `prop_assert_eq!`, strategies `0..100u32`, `any::<String>()`.
+**Host note (verified 2026-12):** proptest pulls `alloca`, whose build
+script needs a C compiler (`gcc`/`clang`). This host has MinGW binutils
+(`dlltool`) but no C compiler, so the companion keeps it behind
+`--features heavy` (`companions/tools`). On a normal dev machine it’s a
+plain dev-dependency as below.
 
-<!-- SNIP:FRAG — needs proptest (dev-dependency) -->
+<!-- SNIP:FRAG — needs proptest (dev-dependency) + a C compiler on the host -->
 ```rust
-// Cargo.toml [dev-dependencies]: proptest = "1"
+// Cargo.toml [dev-dependencies]: proptest = "1.12"
+// Companion: companions/tools (feature "heavy") — tests/property.rs
 use proptest::prelude::*;
 
 proptest! {
@@ -193,14 +202,22 @@ fn main() { println!("property crate — run: cargo test"); }
 `cargo insta review`); `mockall` mocks for traits in unit tests
 (integration tests prefer real temp dirs/DBs).
 
-<!-- SNIP:FRAG — needs insta (dev-dependency) -->
+<!-- SNIP:FRAG — companion-verified: companions/tools/tests/snapshot.rs (insta 1.49.0, executed); needs its crate, see companions/ -->
 ```rust
-// Cargo.toml [dev-dependencies]: insta = "1"
+use tools::total_with_tax;
+
 #[test]
 fn snapshot_output() {
     insta::assert_debug_snapshot!(vec!["a", "bb", "ccc"]);
 }
-fn main() { println!("run: cargo test, then cargo insta review"); }
+
+#[test]
+fn tax_snapshot() {
+    insta::assert_snapshot!(total_with_tax(10_000).to_string()); // "10825"
+}
+// Verified: both tests pass with committed snapshots in
+// companions/tools/tests/snapshots/. First run writes .snap.new files —
+// review, then `cargo insta review` (or INSTA_UPDATE=always locally).
 ```
 
 **Try it:** break the snapshot, run `cargo insta review`, inspect the diff before accepting.
@@ -229,6 +246,9 @@ fn main() { println!("cargo bench"); }
 
 **Try it:** benchmark a `clone` vs borrow version; keep the table in your README.
 **Gotcha:** micro-benches lie — measure end-to-end where it matters; release profile on.
+**Host note:** Criterion also pulls `alloca` (needs a C compiler), so the
+companion gates it behind `--features heavy` (`companions/tools/benches/clone_vs_borrow.rs`, harness=false). Shapes below are API-verified by
+`cargo tree`/manifest; the bench binary itself needs the C compiler.
 **Checkpoint:** Harness flag required? *(harness = false for Criterion)*
 
 ### 7.10 Profiling (Windows Host)

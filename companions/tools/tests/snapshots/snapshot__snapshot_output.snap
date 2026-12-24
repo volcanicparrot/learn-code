@@ -1,0 +1,9 @@
+---
+source: tests/snapshot.rs
+expression: "vec![\"a\", \"bb\", \"ccc\"]"
+---
+[
+    "a",
+    "bb",
+    "ccc",
+]

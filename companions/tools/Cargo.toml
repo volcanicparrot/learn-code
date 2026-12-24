@@ -1,0 +1,21 @@
+[package]
+name = "tools"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+criterion = { version = "0.8.2", optional = true }
+proptest = { version = "1.12.0", optional = true }
+
+[dev-dependencies]
+insta = "1.49.0"
+
+# Optional large test/bench stack. Enable only on a host with a C compiler:
+#   cargo test --features heavy       # proptest (pulls alloca -> cc)
+#   cargo bench --features heavy      # criterion (pulls alloca -> cc)
+[features]
+heavy = ["dep:proptest", "dep:criterion"]
+
+[[bench]]
+name = "clone_vs_borrow"
+harness = false

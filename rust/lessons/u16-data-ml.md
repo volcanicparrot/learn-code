@@ -1,7 +1,8 @@
 # Unit 16 — Data, ML & Scientific Computing (12 micro-lessons)
 
 > **Before you start:** Units 1–12. `SNIP:FRAG` = needs the named crate
-> (`cargo add <crate>`); `SNIP:OK` = std-only and compiles here.
+> (`cargo add <crate>`); `SNIP:OK` = compiles here (16.1–16.3 verified in
+> `companions/data`: ndarray 0.17.2, nalgebra 0.35.0, statrs 0.19.1, rand 0.10).
 > Atlas: [`LIBRARIES.md` §9, §15`](../LIBRARIES.md)
 
 ---
@@ -10,15 +11,17 @@
 
 **Idea:** `Array2<f64>` N-d arrays: shapes, indexing, slicing, reductions. The numpy-shaped workhorse.
 
-<!-- SNIP:FRAG — needs ndarray -->
+<!-- SNIP:FRAG — companion-verified: companions/data (ndarray 0.17.2); needs its crate, see companions/ -->
 ```rust
-// Cargo.toml: ndarray = "0.16"
-use ndarray::{Array2, arr2};
-fn main() {
+use ndarray::{arr2, Array2};
+
+pub fn ndarray_summary() -> (Vec<usize>, f64, f64, f64) {
     let a = arr2(&[[1.0, 2.0, 3.0], [4.0, 5.0, 6.0]]);
-    println!("shape={:?} sum={} mean={} slice={:?}", a.shape(), a.sum(), a.mean().unwrap_or(0.0), &a[[0, 1]]);
-    let _b: Array2<f64> = Array2::zeros((2, 3));
+    let zeros: Array2<f64> = Array2::zeros((2, 3));
+    debug_assert_eq!(zeros.shape(), &[2, 3]);
+    (a.shape().to_vec(), a.sum(), a.mean().unwrap_or(0.0), a[[0, 1]])
 }
+// Verified by test: shape [2,3], sum 21, mean 3.5, a[[0,1]] == 2.0.
 ```
 
 **Try it:** broadcast a row-vector across the matrix (`a + &row` with `ndarray::Zip`).
@@ -29,17 +32,18 @@ fn main() {
 
 **Idea:** `Vector3`/`Matrix3` linear algebra for graphics/science: dot, cross, norms, solves.
 
-<!-- SNIP:FRAG — needs nalgebra -->
+<!-- SNIP:FRAG — companion-verified: companions/data (nalgebra 0.35.0); needs its crate, see companions/ -->
 ```rust
-// Cargo.toml: nalgebra = "0.33"
-use nalgebra::{Vector3, Matrix3};
-fn main() {
+use nalgebra::{Matrix3, Vector3};
+
+pub fn linalg_summary() -> (f64, Vector3<f64>, f64, Vector3<f64>) {
     let a = Vector3::new(1.0, 2.0, 3.0);
     let b = Vector3::new(4.0, 5.0, 6.0);
-    println!("dot={} cross={:?} norm={}", a.dot(&b), a.cross(&b), a.norm());
-    let m = Matrix3::new(1.0, 0.0, 0.0, 0.0, 2.0, 0.0, 0.0, 0.0, 3.0);
-    println!("{:?}", m * a);
+    let m = Matrix3::new(1.0, 2.0, 3.0, 0.0, 1.0, 4.0, 5.0, 6.0, 0.0);
+    (a.dot(&b), a.cross(&b), a.norm(), m * a)
 }
+// Verified by test: dot 32, cross (-3,6,-3), |a| = sqrt(14),
+// m*a == (14, 14, 17) (row-major listing, column-major storage).
 ```
 
 **Try it:** normalize (guard zero vector) + determinant of a 2×2.
@@ -50,18 +54,18 @@ fn main() {
 
 **Idea:** distributions + tests: `Normal::new(mean, std)`, `cdf`, `pdf`, random samples. The stats workhorse.
 
-<!-- SNIP:FRAG — needs statrs + rand -->
+<!-- SNIP:FRAG — companion-verified: companions/data (statrs 0.19.1, rand 0.10); needs its crate, see companions/ -->
 ```rust
-// Cargo.toml: statrs = "0.18", rand = "0.10"
-use rand::SeedableRng;
-use statrs::distribution::{Normal, ContinuousCDF};
-fn main() {
-    let n = Normal::new(0.0, 1.0).unwrap();
-    println!("cdf(0)={} pdf(1)={}", n.cdf(0.0), n.pdf(1.0));
+use rand::{distr::Distribution, SeedableRng};
+use statrs::distribution::{Continuous, ContinuousCDF, Normal};
+
+pub fn normal_summary() -> (f64, f64, f64) {
+    let n = Normal::new(0.0, 1.0).expect("standard normal parameters are valid");
     let mut rng = rand::rngs::StdRng::seed_from_u64(42);
-    let s: f64 = n.sample(&mut rng);
-    println!("one sample: {s:.3}");
+    let sample = n.sample(&mut rng);   // needs Distribution in scope (rand 0.10)
+    (n.cdf(0.0), n.pdf(1.0), sample)   // pdf needs Continuous in scope
 }
+// Verified by test: cdf(0) == 0.5, pdf(1) == 0.24197072451914337, sample finite.
 ```
 
 **Try it:** mean/std of a generated sample vs theory (error bars in comments).

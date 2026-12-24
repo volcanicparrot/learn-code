@@ -73,5 +73,15 @@ you need a crate.
 
 **Verification:** every ` ```rust ` block in the lessons is compiled by
 `python verify_snips.py` (same harness as the rest of the folder):
-`SNIP:OK` = compiles, `SNIP:ERR` = deliberately broken teaching example,
-`SNIP:FRAG` = needs a crate/file named in the text. Run it after any edit.
+`SNIP:OK` = compiles standalone, `SNIP:ERR` = deliberately broken teaching
+example, `SNIP:FRAG` = needs a crate/file named in the text (companion-verified
+where marked). Run it after any edit.
+
+**Runnable companions:** [`companions/ecosystem/`](../companions/ecosystem/),
+[`companions/data/`](../companions/data/), and
+[`companions/tools/`](../companions/tools/) contain the executed examples
+behind Units 7 and 16. On this Windows GNU host, prepend
+`C:\msys64\mingw64\bin` to `PATH` before `cargo test`/`cargo run` so
+`windows-sys` can find `dlltool.exe`. `tools` keeps proptest/Criterion
+behind `--features heavy` because their `alloca` build script requires a
+C compiler (`gcc`/`clang`), which this host does not provide.

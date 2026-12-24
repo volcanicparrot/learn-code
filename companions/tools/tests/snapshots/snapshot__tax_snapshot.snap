@@ -1,0 +1,5 @@
+---
+source: tests/snapshot.rs
+expression: total_with_tax(10_000).to_string()
+---
+10825

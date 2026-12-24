@@ -1,0 +1,67 @@
+use nalgebra::{Matrix3, Vector3};
+use ndarray::{Array2, Axis, arr2};
+use rand::{SeedableRng, distr::Distribution};
+use statrs::distribution::{Continuous, ContinuousCDF, Normal};
+
+pub fn ndarray_summary() -> (Vec<usize>, f64, f64, f64) {
+    let a = arr2(&[[1.0, 2.0, 3.0], [4.0, 5.0, 6.0]]);
+    let zeros: Array2<f64> = Array2::zeros((2, 3));
+    debug_assert_eq!(zeros.shape(), &[2, 3]);
+    (
+        a.shape().to_vec(),
+        a.sum(),
+        a.mean().unwrap_or(0.0),
+        a[[0, 1]],
+    )
+}
+
+pub fn linalg_summary() -> (f64, Vector3<f64>, f64, Vector3<f64>) {
+    let a = Vector3::new(1.0, 2.0, 3.0);
+    let b = Vector3::new(4.0, 5.0, 6.0);
+    let m = Matrix3::new(1.0, 2.0, 3.0, 0.0, 1.0, 4.0, 5.0, 6.0, 0.0);
+    (a.dot(&b), a.cross(&b), a.norm(), m * a)
+}
+
+pub fn normal_summary() -> (f64, f64, f64) {
+    let n = Normal::new(0.0, 1.0).expect("standard normal parameters are valid");
+    let mut rng = rand::rngs::StdRng::seed_from_u64(42);
+    let sample = n.sample(&mut rng);
+    (n.cdf(0.0), n.pdf(1.0), sample)
+}
+
+pub fn column_sums() -> Vec<f64> {
+    let a = arr2(&[[1.0, 2.0, 3.0], [4.0, 5.0, 6.0]]);
+    a.sum_axis(Axis(0)).to_vec()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn ndarray_shapes_and_reductions() {
+        let (shape, sum, mean, value) = ndarray_summary();
+        assert_eq!(shape, vec![2, 3]);
+        assert_eq!(sum, 21.0);
+        assert_eq!(mean, 3.5);
+        assert_eq!(value, 2.0);
+        assert_eq!(column_sums(), vec![5.0, 7.0, 9.0]);
+    }
+
+    #[test]
+    fn linalg_values_are_exact() {
+        let (dot, cross, norm, product) = linalg_summary();
+        assert_eq!(dot, 32.0);
+        assert_eq!(cross, Vector3::new(-3.0, 6.0, -3.0));
+        assert!((norm - 14.0_f64.sqrt()).abs() < 1e-12);
+        assert_eq!(product, Vector3::new(14.0, 14.0, 17.0));
+    }
+
+    #[test]
+    fn normal_cdf_and_pdf_match_known_values() {
+        let (cdf0, pdf1, sample) = normal_summary();
+        assert!((cdf0 - 0.5).abs() < 1e-12);
+        assert!((pdf1 - 0.241_970_724_519_143_37).abs() < 1e-12);
+        assert!(sample.is_finite());
+    }
+}
