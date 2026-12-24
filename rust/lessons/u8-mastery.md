@@ -205,15 +205,17 @@ await, `MutexGuard` across an await, `RefCell` guards — all `!Send`
 traps (5.11). `spawn_blocking` for CPU/FFI work; `#[tokio::test]` +
 `time::pause()` for deterministic async tests.
 
-<!-- SNIP:FRAG — needs tokio -->
+<!-- SNIP:FRAG — companion-verified: companions/async-web (tokio 1.55); needs its crate, see companions/ -->
 ```rust
-// #[tokio::main]
-// async fn main() {
-//     let h = tokio::spawn(async { 21 * 2 });
-//     println!("{}", h.await.unwrap());
-//     tokio::task::spawn_blocking(|| expensive_cpu()).await.unwrap();
-// }
-fn main() { println!("tokio shape — see 5.9 wiring"); }
+/// Owned data crosses `tokio::spawn` freely (`Send + 'static`).
+pub async fn spawn_double(n: i64) -> i64 {
+    tokio::spawn(async move { n * 2 })
+        .await
+        .expect("spawned task panicked")
+}
+// Verified by test: spawn_double(21) == 42.
+// `spawn_blocking(|| expensive_cpu()).await` — same shape, for long
+// CPU/FFI work; not exercised here (your CPU function goes inside).
 ```
 
 **Try it:** provoke “future cannot be sent between threads” with an `Rc` capture; fix contents-first (copy out before await).

@@ -403,7 +403,7 @@ process, or by you, while the mapping exists — on Unix that yields
 of the `Mmap`**, and do not write through a shared `Mmap` at all; for
 writes use `MmapMut` + `flush()` / `flush_range()`.
 
-<!-- SNIP:FRAG — needs memmap2 = "0.9" -->
+<!-- SNIP:FRAG — needs memmap2 = "0.9"; read side companion-verified in companions/async-web (count_err_triples test), MmapMut write side below NOT executed -->
 ```rust
 // Cargo.toml: memmap2 = "0.9"
 use memmap2::{Mmap, MmapMut};

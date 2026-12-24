@@ -201,7 +201,10 @@ fn main() { lazy_demo(); }
 
 **Idea:** **std has no executor and no `block_on`** (verified absent on
 1.100.1). You pick a runtime: `#[tokio::main]`, `Runtime::block_on`, or
-`futures::executor::block_on` (tiny tests). This block needs tokio (FRAG).
+`futures::executor::block_on` (tiny tests). Tokio alone is verified in
+`companions/async-web` (its demo binary uses `Runtime::block_on`, no C
+compiler needed); the reqwest block below stays FRAG — rustls/`ring`
+needs a C compiler on this host.
 
 <!-- SNIP:FRAG — needs tokio + reqwest crates (wiring in ROADMAP Phase 11) -->
 ```rust
@@ -227,16 +230,29 @@ async fn main() {
 the first finisher and drops the rest (biased; ordering + cancellation
 safety). Shape only here — needs tokio.
 
-<!-- SNIP:FRAG — needs tokio -->
+<!-- SNIP:FRAG — companion-verified: companions/async-web (tokio 1.55); needs its crate, see companions/ -->
 ```rust
-#[tokio::main]
-async fn main() {
-    let (a, b) = tokio::join!(async { 1 }, async { 2 });
-    println!("{a} {b}");
+use std::time::Duration;
+
+/// `tokio::join!` awaits both concurrently. Returns (1, 2) always.
+pub async fn join_pair() -> (i32, i32) {
+    tokio::join!(async { 1 }, async { 2 })
+}
+
+/// `tokio::select!`: first finisher wins, the rest are dropped.
+pub async fn select_first() -> &'static str {
     tokio::select! {
-        _ = tokio::time::sleep(std::time::Duration::from_millis(1)) => println!("timed out"),
+        _ = tokio::time::sleep(Duration::from_millis(1)) => "timed out",
+        _ = tokio::time::sleep(Duration::from_secs(60)) => "slow branch",
     }
 }
+
+/// `tokio::time::timeout` yields `Elapsed` on expiry.
+pub async fn finishes_within<F: std::future::Future>(d: Duration, fut: F) -> bool {
+    matches!(tokio::time::timeout(d, fut).await, Ok(_))
+}
+// Verified by test: join_pair()==(1,2); select_first()=="timed out";
+// finishes_within(1s, ready)==true, finishes_within(1ms, sleep 10s)==false.
 ```
 
 **Try it:** `tokio::time::timeout(d, fut)` — name the timeout error type (`Elapsed`).

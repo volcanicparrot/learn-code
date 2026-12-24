@@ -1,6 +1,6 @@
 # Runnable Companions
 
-These three crates contain the executed examples behind the ecosystem and data lessons. They use the repo-pinned versions recorded in each `Cargo.toml`/`Cargo.lock`.
+These four crates contain the executed examples behind the ecosystem, data, async, web, auth and systems lessons. They use the repo-pinned versions recorded in each `Cargo.toml`/`Cargo.lock`.
 
 ## ecosystem
 
@@ -51,3 +51,23 @@ cargo bench --manifest-path companions/tools/Cargo.toml --features heavy --bench
 ```
 
 The snapshot test runs without `heavy`; the heavy commands are documented but were not executed on this host for the reason above.
+
+## async-web
+
+Covers Units 5, 6, 8, 12, 14 and 18 (Wave B):
+
+- tokio `join!` / `select!` / `timeout` / `spawn` / bounded `mpsc` channel
+- `futures` stream iteration (`StreamExt::next`) — no stable std `Stream`
+- axum 0.8 Router with `/health` + `/users/{id}` tested via `tower` oneshot (no socket)
+- TCP echo server (`run_echo_server`) tested on an ephemeral port
+- argon2 0.5 password hash/verify (0.6 changed the API — pin `0.5`)
+- memmap2 read-only `ERR` triple counting
+
+```powershell
+$env:PATH = 'C:\msys64\mingw64\bin;' + $env:PATH
+cargo test --manifest-path companions/async-web/Cargo.toml
+cargo run --manifest-path companions/async-web/Cargo.toml
+```
+
+Not executed here: reqwest/rustls (needs a C compiler for `ring`), sqlx
+(needs a database), wasm-bindgen/trunk (needs its toolchain).

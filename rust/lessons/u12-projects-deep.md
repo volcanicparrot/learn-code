@@ -339,25 +339,28 @@ async fn main() {
 
 **Idea:** tiny async TCP server: accept loop + per-connection spawned tasks, echo lines back, graceful shutdown on Ctrl+C (signal concept).
 
-<!-- SNIP:FRAG — needs tokio -->
+<!-- SNIP:FRAG — companion-verified: companions/async-web (tokio 1.55); needs its crate, see companions/ -->
 ```rust
-// Cargo.toml: tokio = { version = "1", features = ["full"] }
-#[tokio::main]
-async fn main() -> std::io::Result<()> {
-    let listener = tokio::net::TcpListener::bind("127.0.0.1:4000").await?;
-    println!("listening on 127.0.0.1:4000");
+/// Accept loop + per-connection spawned echo task (12.10), run until the
+/// task is aborted/dropped. Each line is echoed back prefixed `echo: `.
+pub async fn run_echo_server(listener: tokio::net::TcpListener) -> std::io::Result<()> {
     loop {
         let (mut sock, _peer) = listener.accept().await?;
         tokio::spawn(async move {
             use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader};
             let (rd, mut wr) = sock.split();
             let mut lines = BufReader::new(rd).lines();
-            while let Some(Ok(line)) = lines.next_line().await {
-                let _ = wr.write_all(format!("echo: {line}\n").as_bytes()).await;
+            while let Ok(Some(line)) = lines.next_line().await {
+                if wr.write_all(format!("echo: {line}\n").as_bytes()).await.is_err() {
+                    break;
+                }
             }
         });
     }
 }
+// Verified by test on an ephemeral port (bind 127.0.0.1:0): client sends
+// "hello companion\n", receives exactly "echo: hello companion".
+// `main` shape: bind 127.0.0.1:4000, then `run_echo_server(listener).await`.
 ```
 
 **Build:** test with two clients (`nc`/PowerShell `TcpClient`); add a max-connections semaphore (8.8).

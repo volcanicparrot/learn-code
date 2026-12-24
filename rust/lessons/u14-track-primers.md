@@ -78,20 +78,33 @@ fn main() { println!("{}", version_line()); }
 One framework only (don’t stack axum+actix). Router → handlers →
 extractors → responses; `tracing` spans per request.
 
-<!-- SNIP:FRAG — needs axum + tokio -->
+<!-- SNIP:FRAG — companion-verified: companions/async-web (axum 0.8.9, tokio 1.55, tower 0.5.3); needs its crate, see companions/ -->
 ```rust
-// Cargo.toml: axum = "0.8", tokio = { version = "1", features = ["full"] }
-// Router sketch:
-//   let app = Router::new()
-//       .route("/health", get(|| async { "ok" }))
-//       .route("/users/:id", get(|Path(id): Path<i64>| async move { format!("user {id}") }))
-//       .layer(TraceLayer::new_for_http());
-//   axum::serve(listener, app).await?;
-fn main() { println!("axum shape — wire per LIBRARIES §5"); }
+use axum::{extract::Path, routing::get, Json, Router};
+use serde::Serialize;
+
+#[derive(Serialize)]
+pub struct User { pub id: i64, pub name: String }
+
+async fn health() -> &'static str { "ok" }
+
+async fn user_by_id(Path(id): Path<i64>) -> Json<User> {
+    Json(User { id, name: format!("user {id}") })
+}
+
+pub fn build_app() -> Router {
+    Router::new()
+        .route("/health", get(health))
+        // axum 0.8 path syntax is {id}, not :id (0.7 style)
+        .route("/users/{id}", get(user_by_id))
+}
+// Verified with tower `oneshot` (no socket): GET /health -> 200 "ok";
+// GET /users/7 -> 200 {"id":7,"name":"user 7"}; GET /users/nope -> 400.
+// Serve for real: axum::serve(listener, build_app()).await
 ```
 
-**Try it:** `/health` + `/users/:id` echo endpoints; ` curl localhost:PORT/health` proves the loop.
-**Gotcha:** `Path<i64>` parse failures are 400s from axum — your health route proves extraction works.
+**Try it:** serve `build_app()` and `curl localhost:PORT/health` + `/users/7` prove the loop for real.
+**Gotcha:** `Path<i64>` parse failures are 400s from axum (verified: `/users/nope` -> 400) — your health route proves extraction works.
 **Checkpoint:** TraceLayer gives you? *(request/response spans in tracing)*
 
 ### 14.5 Web Track II: SQLx Safety
@@ -120,18 +133,31 @@ fn main() { println!("sqlx binds only — see 12.14"); }
 for passwords); sessions/JWTs signed; errors don’t leak which field
 failed. `password-hash` crate for salt+hash storage format.
 
-<!-- SNIP:FRAG — needs argon2 -->
+<!-- SNIP:FRAG — companion-verified: companions/async-web (argon2 0.5.3); needs its crate, see companions/ -->
 ```rust
-// Cargo.toml: argon2 = "0.5"
-use argon2::{Argon2, PasswordHasher, PasswordVerifier, password_hash::{SaltString, PasswordHash}};
-fn hash_pw(pw: &str) -> String {
-    let salt = SaltString::generate(&mut rand::rngs::OsRng);
-    Argon2::default().hash_password(pw.as_bytes(), &salt).expect("argon2").to_string()
+// Cargo.toml: argon2 = "0.5", rand_core = { version = "0.6", features = ["getrandom"] }
+use argon2::password_hash::{PasswordHash, PasswordHasher, PasswordVerifier, SaltString};
+
+/// Salted, memory-hard hash in PHC string format (never plaintext).
+pub fn hash_pw(pw: &str) -> String {
+    let salt = SaltString::generate(&mut rand_core::OsRng);
+    argon2::Argon2::default()
+        .hash_password(pw.as_bytes(), &salt)
+        .expect("argon2 hashing valid params does not fail")
+        .to_string()
 }
-fn verify(pw: &str, stored: &str) -> bool {
-    PasswordHash::new(stored).map(|h| Argon2::default().verify_password(pw.as_bytes(), &h).is_ok()).unwrap_or(false)
+
+pub fn verify_pw(pw: &str, stored: &str) -> bool {
+    match PasswordHash::new(stored) {
+        Ok(parsed) => argon2::Argon2::default()
+            .verify_password(pw.as_bytes(), &parsed)
+            .is_ok(),
+        Err(_) => false,
+    }
 }
-fn main() { println!("wire argon2 per LIBRARIES §11"); let _ = (hash_pw, verify); }
+// Verified by test: stored hash contains no plaintext; correct password
+// verifies, wrong password and garbage stored strings are rejected.
+// NOTE: argon2 0.6 changed this API — pin "0.5" as above (LIBRARIES §11).
 ```
 
 **Try it:** sign-up → stored `SaltString` hash (inspect DB — no plaintext); wrong password → generic 401.
@@ -143,17 +169,18 @@ fn main() { println!("wire argon2 per LIBRARIES §11"); let _ = (hash_pw, verify
 fast paths; benchmark against shell tools honestly (sometimes `rg`/`wc`
 win — publish that too).
 
-<!-- SNIP:FRAG — needs memmap2 -->
+<!-- SNIP:FRAG — companion-verified: companions/async-web (memmap2 0.9.12); needs its crate, see companions/ -->
 ```rust
 // Cargo.toml: memmap2 = "0.9"
-fn main() -> std::io::Result<()> {
-    // let file = std::fs::File::open("big.log")?;
-    // let map = unsafe { memmap2::Mmap::map(&file)? };
-    // let n = map.windows(3).filter(|w| w == b"ERR").count();
-    // println!("ERR triples: {n}");
-    println!("mmap shape — unsafe map() needs the invariant comment (8.1)");
-    Ok(())
+/// Count `ERR` triples (windows of 3 bytes) via a read-only mmap.
+pub fn count_err_triples(path: &std::path::Path) -> std::io::Result<usize> {
+    let file = std::fs::File::open(path)?;
+    // SAFETY: opened read-only and not modified while the map lives;
+    // no concurrent writer (invariant from 14.7 Checkpoint / 18.9).
+    let map = unsafe { memmap2::Mmap::map(&file)? };
+    Ok(map.windows(3).filter(|w| *w == b"ERR").count())
 }
+// Verified by test: file "ok ERR fine ERR!" -> 2.
 ```
 
 **Try it:** count lines via mmap vs `BufReader` (12.8) — Criterion table decides.

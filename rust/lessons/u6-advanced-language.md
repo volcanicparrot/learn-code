@@ -245,17 +245,20 @@ fn main() {
 
 **Idea:** there is **no stable std `Stream` trait yet** (1.100). Use `futures::StreamExt` / `tokio-stream`, or plain `while let Some(x) = s.next().await`.
 
-<!-- SNIP:FRAG — needs futures + tokio -->
+<!-- SNIP:FRAG — companion-verified: companions/async-web (futures 0.3.34, tokio 1.55); needs its crate, see companions/ -->
 ```rust
-// Shape only (tokio):
-// #[tokio::main]
-// async fn main() {
-//     let mut s = futures::stream::iter([1, 2, 3]);
-//     while let Some(n) = futures::StreamExt::next(&mut s).await {
-//         println!("{n}");
-//     }
-// }
-fn main() { println!("see comment — needs futures+tokio"); }
+use futures::StreamExt as _; // next().await on streams
+
+/// `futures::stream::iter` + `StreamExt::next` (shape above, now executed).
+pub async fn stream_sum(values: &[i64]) -> i64 {
+    let mut s = futures::stream::iter(values.iter().copied());
+    let mut total = 0;
+    while let Some(n) = s.next().await {
+        total += n;
+    }
+    total
+}
+// Verified by test: stream_sum(&[5, 6, 7]) == 18.
 ```
 
 **Try it:** `tokio-stream` `ReceiverStream` from an `mpsc` receiver (FRAG in your crate).

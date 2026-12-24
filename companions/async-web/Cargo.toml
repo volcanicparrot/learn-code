@@ -1,0 +1,16 @@
+[package]
+name = "async-web"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+argon2 = "0.5"
+axum = { version = "0.8.9", features = ["json"] }
+futures = "0.3.34"
+http-body-util = "0.1.5"
+memmap2 = "0.9.12"
+rand_core = { version = "0.6", features = ["getrandom"] }
+serde = { version = "1.0.230", features = ["derive"] }
+serde_json = "1.0.157"
+tokio = { version = "1.55.0", features = ["full"] }
+tower = { version = "0.5.3", features = ["util"] }
