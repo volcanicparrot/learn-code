@@ -282,3 +282,423 @@ fn main() {
 
 **Next:** [Unit 18 — Systems, no_std & Embedded Deep](u18-systems-embedded.md) ·
 Atlas: [`../LIBRARIES.md` §13–§14`](../LIBRARIES.md)
+---
+
+## Appendix — Deep Examples (subagent draft, preserved)
+
+> Drafted in parallel by a subagent; std blocks executed-verified by their author (17.12 fixed-timestep assert `(10.0, 5.0)`). Preserved verbatim after the micro-lessons.
+
+### 17.1 egui — immediate-mode UI
+
+**Idea:** egui is immediate mode: you re-describe the entire UI every frame
+(~60 Hz); there is no retained widget tree to mutate. `egui::CentralPanel`
+holds the frame's central area and `ui.label`/`ui.button` emit shapes for
+this frame only. Frame model: egui gathers input, you build UI through the
+`egui::Context` in `App::update`, egui paints, and hands back widget responses
+(`clicked()`, `changed()`) that are true for exactly one frame.
+
+<!-- SNIP:FRAG — needs eframe (+egui) -->
+```rust
+// Cargo.toml: eframe = "0.31", egui = "0.31"
+use eframe::egui;
+
+struct MyApp { value: f32 }
+
+impl eframe::App for MyApp {
+    fn update(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
+        egui::CentralPanel::default().show(ctx, |ui| {
+            ui.label("hello, egui");
+            ui.add(egui::Slider::new(&mut self.value, 0.0..=100.0));
+            if ui.button("click me").clicked() {
+                // one-shot action — true for this frame only
+            }
+        });
+    }
+}
+
+fn main() {
+    let _ = eframe::run_native(
+        "egui demo",
+        eframe::NativeOptions::default(),
+        Box::new(|_cc| Box::new(MyApp { value: 42.0 })),
+    );
+}
+```
+
+**Try it:** swap the slider for `ui.text_edit_singleline(&mut text)` — state lives in `MyApp`, never in egui.
+**Gotcha:** immediate mode rebuilds the UI each frame; keep egui handles (ids, responses) within one `update` call only.
+**Checkpoint:** Where does UI state live between frames? *(Answers: in your own struct — egui widgets are rebuilt every frame.)*
+
+### 17.2 iced — Elm architecture
+
+**Idea:** Elm-arch GUI: `Model` holds state, `update(&mut self, msg) -> Task<Message>` transforms it, `view(&self) -> Element<Message>` renders declaratively; the runtime turns user events into messages and feeds them back to `update`.
+
+<!-- SNIP:FRAG — needs iced -->
+```rust
+// Cargo.toml: iced = "0.13"
+use iced::{widget::{button, column, text}, Element, Task};
+
+#[derive(Debug, Clone, Copy)]
+enum Message { Clicked }
+
+struct Model { count: i32 }
+
+impl Model {
+    fn update(&mut self, message: Message) -> Task<Message> {
+        match message {
+            Message::Clicked => self.count += 1,
+        }
+        Task::none()
+    }
+
+    fn view(&self) -> Element<Message> {
+        column![
+            text!("count: {}", self.count),
+            button("increment").on_press(Message::Clicked),
+        ]
+        .into()
+    }
+}
+
+fn main() -> iced::Result {
+    iced::run("iced demo", Model::update, Model::view)
+}
+```
+
+**Try it:** add a `Reset` message variant, its `update` arm, and a second button in `view`.
+**Gotcha:** every user event must be a `Message` variant — the type is the event bus; a new control means a new variant, arm, and view branch.
+**Checkpoint:** Besides the next model, what does `update` return? *(Answers: a `Task`/command — side effects such as async work.)*
+
+### 17.3 Tauri — desktop shell
+
+**Idea:** Tauri pairs a Rust backend with a web frontend in the system webview. Frontend JS calls Rust via `invoke("<cmd>")`; Rust exposes `#[tauri::command]` functions; `tauri::Builder` wires the handler and runs the app.
+
+<!-- SNIP:FRAG — needs tauri (+tauri-build) -->
+```rust
+// Cargo.toml: tauri = { version = "2", features = ["cli"] }, tauri-build = "2"
+// src-tauri/ holds the Rust side; the web frontend is bundled and loaded into the webview
+#[tauri::command]
+fn greet(name: String) -> String {
+    format!("hello, {name}")
+}
+
+fn main() {
+    tauri::Builder::default()
+        .invoke_handler(tauri::generate_handler![greet])
+        .run(tauri::generate_context!())
+        .expect("error while running tauri application");
+}
+```
+
+**Try it:** add `fn add(a: i32, b: i32) -> i32 { a + b }` to the handler; call it from JS with `window.__TAURI__.core.invoke("add", {a, b})`.
+**Gotcha:** commands run on a thread pool — never block one; long work freezes the UI, spawn async tasks instead.
+**Checkpoint:** How does JavaScript reach Rust? *(Answers: `invoke("<command>")` → a `#[tauri::command]` fn registered in the invoke handler.)*
+
+### 17.4 wgpu — clear + triangle (shape)
+
+**Idea:** wgpu is explicit, low-level GPU: request an adapter and device, get a queue, configure a surface from a window, then each frame record a `RenderPass` — clear, set pipeline, `draw`, `queue.submit`. This lesson names the calls only; shaders, vertex buffers, and bind groups are a later unit.
+
+<!-- SNIP:FRAG — needs wgpu (+winit, raw-window-handle) -->
+```rust
+// shape only — shader module, pipeline, vertex buffer omitted
+let adapter = wgpu::Adapter::request_adapter(&...).await.unwrap();
+let (device, queue) = adapter.request_device(&..., None).await.unwrap();
+let surface = ...; // from the winit window
+surface.configure(&device, &config); // size, format, present mode
+
+loop {
+    let frame = surface.get_current_texture().unwrap();
+    let view = frame.texture.create_view(&wgpu::TextureViewDescriptor::default());
+    let mut encoder = device.create_command_encoder(&wgpu::CommandEncoderDescriptor { label: None });
+    {
+        let mut rpass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
+            color_attachments: &[Some(wgpu::RenderPassColorAttachment {
+                view: &view,
+                resolve_target: None,
+                ops: wgpu::Operations {
+                    load: wgpu::LoadOp::Clear(wgpu::Color::BLACK),
+                    store: wgpu::StoreOp::Store,
+                },
+            })],
+            depth_stencil_attachment: None,
+            occlusion_query_set: None,
+            timestamp_writes: None,
+        });
+        rpass.set_pipeline(&pipeline); // <- full pipeline code not shown
+        rpass.draw(0..3, 0..1);         // <- triangle: 3 vertices, 1 instance
+    }
+    queue.submit(std::iter::once(encoder.finish()));
+    frame.present();
+}
+```
+
+**Try it:** clear with a colour that sines over time — proves the frame loop, not the pipeline, owns clearing.
+**Gotcha:** init is async (`request_adapter`/`request_device`) but per-frame recording is synchronous; call `surface.configure` again on resize.
+**Checkpoint:** Which two objects must exist before `begin_render_pass`? *(Answers: the `device` (to make the encoder) and a surface texture view as the color attachment.)*
+
+### 17.5 bevy — ECS basics
+
+**Idea:** Bevy is `App` plus ECS: `Component` structs hold data, `System` functions run with `Query<&Component>` reads and `Query<&mut Component>` writes; `App::new().add_plugins(DefaultPlugins).add_systems(Update, system).run()` drives the fixed-tick game loop.
+
+<!-- SNIP:FRAG — needs bevy -->
+```rust
+// Cargo.toml: bevy = "0.15"
+use bevy::prelude::*;
+
+#[derive(Component)]
+struct Player;
+#[derive(Component)]
+struct Position { x: f32, y: f32 }
+
+fn move_system(mut query: Query<&mut Position, With<Player>>) {
+    for mut pos in &mut query {
+        pos.x += 1.0;
+    }
+}
+
+fn main() {
+    App::new()
+        .add_plugins(DefaultPlugins)
+        .add_systems(Startup, |mut commands: Commands| {
+            commands.spawn((Player, Position { x: 0.0, y: 0.0 }));
+        })
+        .add_systems(Update, move_system)
+        .run();
+}
+```
+
+**Try it:** add a `Velocity` component and a second system reading `(&Position, &Velocity)`.
+**Gotcha:** two systems borrowing `&mut Position` in the same schedule conflict — Bevy's scheduler rejects overlapping writes; split systems or narrow with `Query` filters.
+**Checkpoint:** What does `Query<&mut Position, With<Player>>` select? *(Answers: entities that have both `Position` and a `Player` marker component.)*
+
+### 17.6 macroquad — 2D draw loop
+
+**Idea:** macroquad: one `async fn main` under `#[macroquad::main]`. Each frame: `clear_background`, draw calls (`draw_circle`, `draw_text`, `draw_rectangle`), then `next_frame().await` yields to the engine. No ECS, no boilerplate — an immediate draw loop.
+
+<!-- SNIP:FRAG — needs macroquad -->
+```rust
+// Cargo.toml: macroquad = "0.4"
+use macroquad::prelude::*;
+
+#[macroquad::main("shapes")]
+async fn main() {
+    let mut x: f32 = 100.0;
+    loop {
+        clear_background(BLACK);
+        draw_circle(x, 200.0, 40.0, RED);
+        draw_text("bounce", 20.0, 20.0, 30.0, WHITE);
+        x += 2.0;
+        if x > screen_width() {
+            x = 0.0;
+        }
+        next_frame().await;
+    }
+}
+```
+
+**Try it:** draw a second circle whose radius pulses with `get_time()`.
+**Gotcha:** macroquad keeps no animation state for you — it lives in ordinary Rust variables across loop iterations; forgetting `next_frame().await` pegs a CPU core.
+**Checkpoint:** Where does per-frame animation state live? *(Answers: in ordinary Rust variables across loop iterations — macroquad retains nothing.)*
+
+### 17.7 image — IO and transforms
+
+**Idea:** `image` decodes PNG/JPEG/WebP/etc into `DynamicImage` (format-agnostic pixels), then `.resize`, `.rotate90`, `.grayscale`, `.save("out.png")` — the encoder is inferred from the file extension.
+
+<!-- SNIP:FRAG — needs image -->
+```rust
+// Cargo.toml: image = "0.25"
+use image::imageops::FilterType;
+
+fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let img = image::open("input.png")?;        // DynamicImage, auto-decoded
+    let thumb = img.resize(300, 200, FilterType::Triangle);
+    thumb.save("thumb.png")?;                   // PNG from extension
+    let gray = img.grayscale();
+    gray.save("gray.jpg")?;
+    Ok(())
+}
+```
+
+**Try it:** chain `.rotate90()` then `image::imageops::blur(&img, 2.0)` and save both; inspect outputs.
+**Gotcha:** `DynamicImage` decodes lazily, but decoded pixels cost memory — resize before saving, and don't hold many large images at once.
+**Checkpoint:** What decides `save`'s output format? *(Answers: the file extension — image infers the encoder from it.)*
+
+### 17.8 tiny-skia + resvg — SVG to raster
+
+**Idea:** `usvg` parses SVG text into a paint tree, `resvg` renders it into a `tiny_skia::Pixmap`, and `Pixmap::save_png` writes the raster — vectors become pixels with no GPU involved.
+
+<!-- SNIP:FRAG — needs resvg + tiny-skia (+usvg) -->
+```rust
+// Cargo.toml: resvg = "0.39", tiny-skia = "0.8", usvg = "0.39"
+use resvg::tiny_skia::Pixmap;
+use usvg::Tree;
+
+let svg = r#"<svg width="200" height="200"><circle cx="100" cy="100" r="50" fill="gold"/></svg>"#;
+let tree = Tree::from_str(svg, &usvg::TreeParsing::default()).unwrap();
+let size = tree.size();
+let mut pixmap = Pixmap::new(size.width() as u32, size.height() as u32).unwrap();
+resvg::render(&tree, usvg::FitTo::Zoom(1.0), None, &mut pixmap);
+pixmap.save_png("icon.png").unwrap();
+```
+
+**Try it:** replace `fill="gold"` with `fill="none"` plus a `stroke` — vector attributes map directly to paint.
+**Gotcha:** resvg needs the SVG's intrinsic size — supply `viewBox`/`width`/`height` or the pixmap clips the drawing.
+**Checkpoint:** Which crate parses, which rasterises, which holds pixels? *(Answers: usvg → tree; resvg → render; tiny-skia `Pixmap` → pixels and PNG.)*
+
+### 17.9 cpal — audio output
+
+**Idea:** cpal: pick the default output device, build an output stream with a `StreamConfig` (sample rate, channels, buffer size), fill `&mut [f32]` in the callback with samples (a sine wave), then `stream.play()`.
+
+<!-- SNIP:FRAG — needs cpal -->
+```rust
+// Cargo.toml: cpal = "0.17"
+use cpal::traits::{DeviceTrait, StreamTrait};
+
+fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let device = cpal::default_output_device().ok_or("no output device")?;
+    let config = device.default_output_config()?;
+    let stream_config = config.into();
+    let sample_rate = stream_config.sample_rate.0 as f32;
+    let mut t: f32 = 0.0;
+
+    let stream = device.build_output_stream(
+        &stream_config,
+        move |data: &mut [f32], _: &cpal::OutputCallbackInfo| {
+            for sample in data.iter_mut() {
+                *sample = (2.0 * std::f32::consts::PI * 440.0 * t).sin() * 0.1;
+                t += 1.0 / sample_rate;
+            }
+        },
+        |err| eprintln!("audio error: {err}"),
+        None,
+    )?;
+    stream.play()?;
+    std::thread::sleep(std::time::Duration::from_secs(2));
+    Ok(())
+}
+```
+
+**Try it:** change 440.0 to 880.0 — pitch doubles; change 0.1 to 0.5 — louder.
+**Gotcha:** the callback runs on the real-time audio thread — no allocation, no printing, no blocking I/O inside it; precompute tables outside.
+**Checkpoint:** What must the callback write per frame? *(Answers: one interleaved sample per channel into the `&mut [f32]` buffer.)*
+
+### 17.10 rodio / symphonia — playback
+
+**Idea:** rodio plays `Source`s through an `OutputStream`+`Sink` (decode, mix, play); symphonia is the lower-level decoder when you need format metadata, packet streams, or seeking control. `Decoder::new` turns a file into a source; `sink.append(source)` plays; `sink.sleep_until_end()` blocks until done.
+
+<!-- SNIP:FRAG — needs rodio (+symphonia) -->
+```rust
+// Cargo.toml: rodio = "0.19", symphonia = "0.7"
+use rodio::{Decoder, OutputStream, Sink};
+
+fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let (_stream, handle) = OutputStream::try_default()?;
+    let sink = Sink::try_new(&handle)?;
+    let file = std::fs::File::open("music.mp3")?;
+    let source = Decoder::new(std::io::BufReader::new(file))?;
+    sink.append(source);
+    sink.sleep_until_end();
+    Ok(())
+}
+```
+
+**Try it:** swap `.mp3` for `.wav`/`.flac` — identical code, the decoder sniffs format; add `sink.pause()`/`sink.play()`.
+**Gotcha:** `Sink` owns the mixing while it lives — drop it to stop audio; rodio decodes on background threads, so unsupported formats error at `Decoder::new`, not at symphonia codec setup.
+**Checkpoint:** rodio vs symphonia — which plays, which decodes? *(Answers: rodio plays/mixes via `Source`+`Sink`; symphonia decodes packets and metadata directly.)*
+
+### 17.11 choosing a graphics stack
+
+**Idea:** pick the stack by need, not vibes: a printed decision table (need → stack → why) plus a `checklist` fn that returns matching stacks in code. All std-only.
+
+<!-- SNIP:OK -->
+```rust
+const STACKS: &[(&str, &str, &str); 10] = &[
+    ("desktop tool, immediate UI",   "egui + eframe", "rebuild UI every frame; zero retained state"),
+    ("desktop app with web UI",      "Tauri",         "Rust backend + system webview, `invoke` commands"),
+    ("Elm-arch GUI",                 "iced",          "Model/Update/View, message-driven"),
+    ("raw GPU, full control",        "wgpu",          "explicit device/queue/render-pass, verbose by design"),
+    ("2D game, batteries included",  "bevy",          "App + ECS + Query systems"),
+    ("quick 2D prototype",           "macroquad",     "one async draw loop, draw_circle/draw_text"),
+    ("image IO and transforms",      "image",         "DynamicImage: open, resize, save"),
+    ("SVG → raster",                 "tiny-skia + resvg", "usvg tree → resvg render → tiny_skia Pixmap"),
+    ("low-level audio output",       "cpal",          "stream callback filling f32 buffers"),
+    ("play/decode audio files",      "rodio (+symphonia)", "Decoder → Source → Sink; symphonia for packet-level decode"),
+];
+
+fn checklist<'a>(needs: &'a [&'a str]) -> Vec<&'a str> {
+    let mut picks = Vec::new();
+    for (need, stack, _why) in STACKS {
+        if needs.contains(need) {
+            picks.push(*stack);
+        }
+    }
+    picks
+}
+
+fn main() {
+    for (need, stack, why) in STACKS {
+        println!("{need:<30} -> {stack:<22}  ({why})");
+    }
+    let pick = checklist(&["2D game, batteries included", "raw GPU, full control"]);
+    println!("picks: {pick:?}");
+    assert_eq!(pick, ["wgpu", "bevy"]);
+}
+```
+
+**Try it:** extend `checklist` to return `(stack, why)` tuples and print only the "why" for your chosen need.
+**Gotcha:** overlapping needs stack — two entries can both match; `checklist` returns all of them, you still decide priority.
+**Checkpoint:** What does `checklist(&["2D game, batteries included", "raw GPU, full control"])` return? *(Answers: `["wgpu", "bevy"]` — in `STACKS` declaration order.)*
+
+### 17.12 game-loop math — fixed timestep + lerp
+
+**Idea:** a fixed timestep: accumulate frame time, step simulation by `DT` whole ticks, keep the remainder; interpolate between states for render with a hand-rolled `Vec2` (no nalgebra) — subtract, scale, add.
+
+<!-- SNIP:OK -->
+```rust
+#[derive(Clone, Copy, Debug, PartialEq)]
+struct Vec2 { x: f32, y: f32 }
+
+impl Vec2 {
+    fn zero() -> Self { Self { x: 0.0, y: 0.0 } }
+    fn lerp(a: Vec2, b: Vec2, t: f32) -> Vec2 {
+        Self {
+            x: a.x + (b.x - a.x) * t,
+            y: a.y + (b.y - a.y) * t,
+        }
+    }
+}
+
+const DT: f32 = 1.0 / 60.0;
+
+fn main() {
+    let mut pos = Vec2::zero();
+    let mut prev = Vec2::zero();
+    let target = Vec2 { x: 100.0, y: 50.0 };
+    let mut accumulator = 0.0;
+
+    // one frame arrives (~20 ms)
+    accumulator += 0.02;
+    while accumulator >= DT {
+        prev = pos;
+        pos = Vec2::lerp(pos, target, 0.1);
+        accumulator -= DT;
+    }
+
+    // render alpha: blend between prev and pos for sub-tick smoothness
+    let alpha = accumulator / DT;
+    let render = Vec2::lerp(prev, pos, alpha);
+    println!("render = ({:.2}, {:.2}), accumulator left = {:.4}", render.x, render.y, accumulator);
+    assert_eq!(pos, Vec2 { x: 10.0, y: 5.0 });
+}
+```
+
+**Try it:** replace `0.02` with `0.05` — two fixed steps execute and `pos` creeps closer to `(100, 50)`.
+**Gotcha:** never let `accumulator` grow unbounded — spiral of death: cap it (e.g. `accumulator.min(0.25)`) so a hiccup doesn't tunnel forever.
+**Checkpoint:** After one 20 ms frame, how many simulation steps ran and what is `pos`? *(Answers: one step; `pos = (10.0, 5.0)` — 10% of the way from `(0,0)` to `(100,50)`.)*
+
+---
+
+**Back to:** [`../LESSONS.md`](../LESSONS.md) (index) ·
+[`../LIBRARIES.md`](../LIBRARIES.md) §13 GUI/graphics/games · §14 audio/video ·
+**Next:** [Unit 18 — Systems & Embedded](u18-systems-embedded.md) ·
+fixes: [`../STACKOVERFLOW.md`](../STACKOVERFLOW.md)
