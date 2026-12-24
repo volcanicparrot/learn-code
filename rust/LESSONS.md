@@ -1,6 +1,6 @@
 # Rust Lessons — Learn in Small Bites
 
-Duolingo-style course: **176 micro-lessons across 11 units** (Unit 4 also carries a chapter-length appendix). One lesson
+Duolingo-style course: **244 micro-lessons across 15 units** (Unit 4 also carries a chapter-length appendix). One lesson
 = one *part* of a chapter — "print hello", "shadow a variable", "break
 on EOF" — never a whole topic. Each lesson teaches that one thing in
 plain words, shows a real example, gives you a `Try it` task, warns you
@@ -36,6 +36,10 @@ these lessons are the guided path through it.
 | 9. Operators & Patterns (12) | 9.1 arithmetic modes · 9.2 bitwise/shifts · 9.3 comparisons/`Ord` · 9.4 compound assign · 9.5 range forms · 9.6 paths/turbofish · 9.7 `as` casts · 9.8 literal/binding patterns · 9.9 struct/tuple/slice patterns · 9.10 ranges/or/guards/`@`/refs · 9.11 box/deref patterns (2024) · 9.12 expression shapes | own the full operator + pattern catalogue |
 | 10. Stdlib Tour (12) | 10.1 collections extras · 10.2 env/args · 10.3 path · 10.4 fs/io streams · 10.5 process · 10.6 time · 10.7 convert traits · 10.8 ops traits · 10.9 marker/PhantomData · 10.10 any/error/panic · 10.11 num/cmp wrappers · 10.12 ffi/os boundaries | navigate all of `std` deliberately |
 | 11. Error Clinic (10) | 11.1 E0507 · 11.2 E0599 · 11.3 E0106 · 11.4 E0503 · 11.5 E0596/E0384/E0594 · 11.6 E0505 · 11.7 E0658 · 11.8 E0061/E0412/E0432/E0433 · 11.9 E0107 · 11.10 30-second protocol drill | recognise every big-family diagnostic on sight |
+| 12. Project Studio (16) | 12.1 converter v2 · 12.2 word counter · 12.3 CSV summariser · 12.4 log pipeline · 12.5 expense tracker · 12.6 bank invariants · 12.7 todo workspace · 12.8 parallel counter · 12.9 async HTTP client · 12.10 TCP echo server · 12.11 shape engine final · 12.12 published micro-crate · 12.13 FFI wrapper · 12.14 web API (one framework + one DB) · 12.15 Wasm demo · 12.16 embedded blink+sensor | shipped artefacts per project, not just lessons |
+| 13. Drills & Gauges (12) | 13.1 parse drill · 13.2 pipeline drill · 13.3 borrow gauntlet · 13.4 trait design drill · 13.5 async shapes drill · 13.6 error-architecture drill · 13.7 teach-back rubric · 13.8 self-review gate · 13.9 timed katas · 13.10 30-second diagnosis · 13.11 publish gate · 13.12 portfolio defence | timed, scored, artefact-based proof |
+| 14. Track Primers (12) | 14.1–14.3 CLI (args, exit codes, shipping) · 14.4–14.6 Web (axum, sqlx safety, argon2 auth) · 14.7–14.9 Systems (mmap, signals/handles, no_std) · 14.10–14.11 Wasm (wasm-bindgen, static deploy) · 14.12 Embedded (cross-compile loop) | one specialisation chosen and ramped correctly |
+| 15. Graduation (12) | 15.1 the 100% definition · 15.2 polish published crate · 15.3 capstone hardening · 15.4 release engineering · 15.5 merged upstream PR · 15.6 portfolio page · 15.7 recorded teach-back · 15.8 speed runs logged · 15.9 deep codebase read · 15.10 maintenance year-one · 15.11 honest limitations · 15.12 graduation gate | the auditable mastery bar: published + capstone + PR + teach-back |
 
 **Lesson files:** [`lessons/u1-foundations.md`](lessons/u1-foundations.md) ·
 [`lessons/u2-functions-data.md`](lessons/u2-functions-data.md) ·
@@ -47,7 +51,11 @@ these lessons are the guided path through it.
 [`lessons/u8-mastery.md`](lessons/u8-mastery.md) ·
 [`lessons/u9-operators-patterns.md`](lessons/u9-operators-patterns.md) ·
 [`lessons/u10-stdlib-tour.md`](lessons/u10-stdlib-tour.md) ·
-[`lessons/u11-error-clinic.md`](lessons/u11-error-clinic.md)
+[`lessons/u11-error-clinic.md`](lessons/u11-error-clinic.md) ·
+[`lessons/u12-projects-deep.md`](lessons/u12-projects-deep.md) ·
+[`lessons/u13-drills-gauges.md`](lessons/u13-drills-gauges.md) ·
+[`lessons/u14-track-primers.md`](lessons/u14-track-primers.md) ·
+[`lessons/u15-graduation.md`](lessons/u15-graduation.md)
 
 **Reference shelf (use together):** [`SYNTAX.md`](SYNTAX.md) desk reference ·
 [`ERROR_INDEX.md`](ERROR_INDEX.md) when the compiler complains ·
