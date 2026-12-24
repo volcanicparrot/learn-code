@@ -23,12 +23,13 @@ cargo run --manifest-path companions/ecosystem/Cargo.toml -- input.txt
 
 ## data
 
-Covers Unit 16 lessons 16.1–16.3:
+Covers Unit 16 lessons 16.1–16.3 and 16.5:
 
 - ndarray shape/sum/mean/index
 - nalgebra dot/cross/norm/matrix-vector product
 - statrs normal CDF/PDF/sampling with rand 0.10
 - rand 0.10 `RngExt::random_range` / `random()` (seeded, Unit 1.24 / SYNTAX / ROADMAP)
+- linfa 0.9 linear regression (needs a renamed ndarray 0.16 copy — linfa pins it)
 
 ```powershell
 $env:PATH = 'C:\msys64\mingw64\bin;' + $env:PATH

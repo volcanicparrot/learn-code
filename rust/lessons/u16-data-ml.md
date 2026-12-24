@@ -1,8 +1,8 @@
 # Unit 16 — Data, ML & Scientific Computing (12 micro-lessons)
 
 > **Before you start:** Units 1–12. `SNIP:FRAG` = needs the named crate
-> (`cargo add <crate>`); `SNIP:OK` = compiles here (16.1–16.3 verified in
-> `companions/data`: ndarray 0.17.2, nalgebra 0.35.0, statrs 0.19.1, rand 0.10).
+> (`cargo add <crate>`); `SNIP:OK` = compiles here (16.1–16.3 and 16.5 verified in
+> `companions/data`: ndarray 0.17.2, nalgebra 0.35.0, statrs 0.19.1, rand 0.10, linfa 0.9).
 > Atlas: [`LIBRARIES.md` §9, §15`](../LIBRARIES.md)
 
 ---
@@ -98,15 +98,28 @@ fn main() { println!("polars shape — see comment"); }
 
 **Idea:** `linfa` — regression/clustering without deep learning: fit on `Dataset`, `predict`. Scikit-shaped API.
 
-<!-- SNIP:FRAG — needs linfa -->
+<!-- SNIP:FRAG — companion-verified: companions/data (linfa 0.9.0, linfa-linear 0.9.0); needs its crates, see companions/ -->
 ```rust
-// Cargo.toml: linfa = "0.7", linfa-linear = "0.7", ndarray = "0.16"
-// use linfa::prelude::*;
-// use linfa_linear::LinearRegression;
-// let ds = Dataset::new(Array2::from_shape_vec((3,1), vec![1.0,2.0,3.0]).unwrap(), arr1(&[3.0,5.0,7.0]));
-// let model = LinearRegression::new().fit(&ds).unwrap();
-// println!("y(4) = {}", model.predict(&arr1(&[4.0]))[0]);
-fn main() { println!("linfa shape — classical ML, no tensors"); }
+// Cargo.toml: linfa = "0.9", linfa-linear = "0.9"
+// linfa 0.9 pins ndarray 0.16 internally — if your crate uses ndarray 0.17
+// elsewhere, add a renamed copy (ndarray16 = { package = "ndarray", version = "0.16" })
+// and build Datasets from it; the types must match linfa's exactly.
+use linfa::prelude::*;
+use linfa_linear::LinearRegression;
+use ndarray16::{Array2, arr1}; // = ndarray 0.16 (see above)
+
+/// Fit y = 2x + 1 on three points, predict at x = 4.
+pub fn linear_regression_at_four() -> f64 {
+    let x = Array2::from_shape_vec((3, 1), vec![1.0, 2.0, 3.0]).unwrap();
+    let y = arr1(&[3.0, 5.0, 7.0]);
+    let ds = Dataset::new(x, y);
+    let model = LinearRegression::new().fit(&ds).unwrap();
+    // Predict takes 2-D samples (n_samples x n_features), even for one row.
+    let one = Array2::from_shape_vec((1, 1), vec![4.0]).unwrap();
+    model.predict(&one)[0]
+}
+// Verified by test: prediction at x=4 is 9.0 (within 1e-6).
+// (1-D `predict(&arr1(...))` is E0277 in linfa 0.9 — samples are 2-D.)
 ```
 
 **Try it:** R² score on train data; overfit demo (degree-2 features).

@@ -4,7 +4,12 @@ version = "0.1.0"
 edition = "2024"
 
 [dependencies]
+linfa = "0.9.0"
+linfa-linear = "0.9.0"
 nalgebra = "0.35.0"
 ndarray = "0.17.2"
+# linfa 0.9 pins ndarray 0.16 internally; this renamed copy is only for
+# building linfa Datasets (types must match linfa's ndarray exactly).
+ndarray16 = { package = "ndarray", version = "0.16" }
 rand = "0.10"
 statrs = "0.19.1"

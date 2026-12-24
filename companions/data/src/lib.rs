@@ -43,6 +43,23 @@ pub fn seeded_pair(seed: u64) -> (i32, bool) {
     rng.random()
 }
 
+/// linfa linear regression (16.5): fit y = 2x + 1 on three points,
+/// predict at x = 4. Uses the renamed ndarray 0.16 copy — linfa 0.9
+/// pins that version and its `Dataset` types must match exactly.
+pub fn linear_regression_at_four() -> f64 {
+    use linfa::prelude::*;
+    use linfa_linear::LinearRegression;
+    use ndarray16::{Array2, arr1};
+
+    let x = Array2::from_shape_vec((3, 1), vec![1.0, 2.0, 3.0]).expect("3x1 shape");
+    let y = arr1(&[3.0, 5.0, 7.0]);
+    let ds = Dataset::new(x, y);
+    let model = LinearRegression::new().fit(&ds).expect("fit on exact line");
+    // Predict takes 2-D samples (n_samples x n_features), even for one row.
+    let one = Array2::from_shape_vec((1, 1), vec![4.0]).expect("1x1 shape");
+    model.predict(&one)[0]
+}
+
 pub fn column_sums() -> Vec<f64> {
     let a = arr2(&[[1.0, 2.0, 3.0], [4.0, 5.0, 6.0]]);
     a.sum_axis(Axis(0)).to_vec()
@@ -78,6 +95,12 @@ mod tests {
             assert!((1..=100).contains(&s), "secret {s} out of range");
         }
         let _pair: (i32, bool) = seeded_pair(7);
+    }
+
+    #[test]
+    fn linfa_linear_regression_recovers_line() {
+        let y4 = linear_regression_at_four();
+        assert!((y4 - 9.0).abs() < 1e-6, "predicted {y4}, expected 9");
     }
 
     #[test]
