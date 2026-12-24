@@ -106,24 +106,27 @@ fn main() {
 **Try it:** add a third input ref — which lifetimes must unify now?
 **Checkpoint:** E0106 fix pattern in one line? *(name the shared lifetime)*
 
-### 11.4 E0503 — Used While Mutably Borrowed
+### 11.4 E0503 — Used While Mutably Borrowed (and NLL)
 
-**Idea:** E0502 = conflicting *borrows*; E0503 = *using* a value while a
-`&mut` to it is still live. End the `&mut` (last use) or reborrow through it.
+**Idea:** E0502 = conflicting *borrows* at creation; E0503 = *using* a
+value while a `&mut` to it is still live. Verified on 1.100.1: reading
+the owner while `m` is still needed later fails as **E0502** (the read
+is a new immutable borrow conflicting with the live `&mut`) — and when
+`m` is dead (NLL: last use was the `push`), the same read **compiles**.
+E0503 proper appears when the *owner itself* is used (moved/read as a
+value) during the `&mut`’s live range. Two habits fix all of it: read
+through `m` (`*m`), or end `m`’s borrow (last use / `drop(m)`) first.
 
-<!-- SNIP:OK -->
+<!-- SNIP:ERR -->
 ```rust
-fn use_both() {
+fn conflict() {
     let mut v = vec![1, 2, 3];
     let m = &mut v;
     m.push(4);
-    println!("{v:?}");     // compiles! NLL ended m's borrow at its last use (push)
+    println!("{v:?}");   // ERROR E0502 on 1.100: read conflicts with live &mut (m used below)
+    println!("{m:?}");
 }
 ```
-
-**Fix note:** NLL ends `m`’s borrow at its last use (`push`), so the
-snippet above actually compiles on 1.100 — E0503 needs `m` *used
-after* the read. The canonical shape:
 
 <!-- SNIP:OK -->
 ```rust
@@ -131,16 +134,17 @@ fn fixed() {
     let mut v = vec![1, 2, 3];
     let m = &mut v;
     m.push(4);
-    let len = m.len();          // m last used here — borrow ends
-    println!("{len} {:?}", *m); // reborrow through m to print while live
+    let len = m.len();          // m’s last use — NLL ends the borrow here
+    println!("{len} {:?}", *m); // read *through* m while it lived
     drop(m);
-    println!("{v:?}");          // now free
+    println!("{v:?}");          // free now
 }
 fn main() { fixed(); }
 ```
 
-**Try it:** move `println!("{v:?}")` above `drop(m)` with `m` used after — reproduce real E0503.
-**Checkpoint:** E0502 vs E0503? *(E0502 conflict at borrow creation; E0503 use during live &mut)*
+**Try it:** delete the `println!("{v:?}")` *before* `m`’s use and watch
+the error vanish (NLL) — then re-add a later `m` use and watch E0502 return.
+**Checkpoint:** E0502 vs E0503? *(E0502: conflicting borrow at creation; E0503: using the value while `&mut` live — same fix family: end the borrow or go through it.)*
 
 ### 11.5 E0596 / E0384 / E0594 — Mutability Trio
 
