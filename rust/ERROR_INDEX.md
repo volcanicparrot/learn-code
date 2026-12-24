@@ -103,6 +103,72 @@ site:stackoverflow.com [rust] E0382          ← when SO's own search is noisy
 Tags that matter: `rust`, `borrow-checker`, `lifetimes`, `ownership`,
 `rust-cargo`, `tokio`/`async-rust` when applicable.
 
+## Extended index (next 40 — the ones you’ll meet by month six)
+
+| Code | Message (short) | One-line fix |
+|---|---|---|
+| E0025/E0026/E0027 | expected literal / field missing in pattern | patterns must be exhaustive per shape — name every field or add `..` |
+| E0033/E0034 | can't use generic parameters in constants / format argument | consts are concrete; route generics through params, format args via captures |
+| E0053/E0054 | method signature doesn't match trait / ABI mismatch | copy the trait signature exactly (self type, arg types, `Self: Sized`?) |
+| E0057/E0059 | expected expression, found reserved keyword / lifetime missing | `r#ident` for keyword-named items; name lifetimes on fn signatures |
+| E0067/E0070/E0071/E0072-family | invalid/infinite type definitions | indirect recursive types (`Box`/`Vec curtain`), fix `impl` targets |
+| E0080/E0081 | evaluation of constant expression failed / type-check of const item | const-eval is strict: no heap, no IO — compute at runtime or `lazy_static`→std `OnceLock` |
+| E0084/E0087–E0094 | auto trait/const-eval edges | treat like E0080: move work out of const contexts |
+| E0116/E0117 | can't impl for all types / impl for primitive | orphan rule — newtype wrapper or your own extension trait (SYNTAX §9) |
+| E0124/E0128/E0130–E0139 | duplicate definitions / conflicting impls | one definition wins; remove the duplicate (E0428 family) |
+| E0152/E0154/E0158 | patterns missing / unreachable / duplicate | exhaustive arms; delete shadowed arms (E0004 family) |
+| E0161–E0170 | lifetimes & trait-object edges | annotate lifetimes; object safety check (4.10) |
+| E0178/E0183–E0199 | dyn/const/inference edges incl. E0191 | `dyn Trait<Assoc = T>`; annotate turbofish |
+| E0200/E0204–E0210 | coherence: unsafe trait needs `unsafe impl`; conflicting impls | `unsafe impl` only with invariant; resolve overlap via wrapper |
+| E0211/E0212/E0214 | trait not object-safe / generic method on dyn | static dispatch or redesign via associated types (4.10) |
+| E0220/E0221/E0222–E0232 | associated type / generic arg resolution | pin with `<T as Trait>::Assoc` or turbofish |
+| E0243–E0271 | visibility/privacy edges + E0271 assoc mismatch | widen visibility deliberately (`pub(crate)`), match assoc types |
+| E0275/E0276 | associated type bound not satisfied | add the bound at the impl/call site |
+| E0281/E0284 | type annotations needed (eval order) | annotate the binding explicitly |
+| E0297/E0301/E0302 | pattern exhaustiveness / unreachable | exhaustiveness: add arms (E0004) |
+| E0309/E0310/E0311 | expected tuple/struct fields | destructure shapes must match definitions exactly |
+| E0312/E0316/E0317 | lifetime inference in impls | name lifetimes on impl blocks (`impl<'a> Trait for X<'a>`) |
+| E0320–E0329 | associated consts / trait defaults | associated consts need values at impl; defaults only where allowed |
+| E0364–E0379 | trait-object / closure lifetime edges incl. E0373 | `move` capture; outlives bounds on stored closures |
+| E0380/E0381 | use of possibly-uninitialized / moved-in-cond | initialise on all paths; `let-else` (3.19) |
+| E0386–E0399 | borrow-in-pattern / 2024 match-ergonomics edges | no `ref` modifiers on implicitly-borrowing patterns (11.1) |
+| E0403/E0404/E0405 | trait not found / not a trait | import the trait in prelude? Debug/Deref need `use` (probed — §19) |
+| E0407–E0416 | E0412 family: type not found / impl mismatch | import, path, or signature fixes |
+| E0422–E0435 | E0425/E0432/E0433 family: names & paths | spelling, `use`, crate dependency |
+| E0436/E0437/E0438 | `main` found multiple times / duplicate lang items | one entry point per binary (E0255 family) |
+| E0439/E0445–E0454 | E0428 family: duplicate definitions | dedupe definitions |
+| E0455–E0469 | E0463 family: crate resolution | `[dependencies]` + lockfile; feature names drift — pin versions (5.9) |
+| E0472/E0476–E0482 | const-eval / pattern-const edges | concrete constants only in const positions |
+| E0491/E0492/E0493 | ref lifetime in impls | annotate `impl<'a>` lifetimes |
+| E0495/E0496 | lifetime inference conflicts | distinct params `<'a, 'b>`; simplify signatures (STACKOVERFLOW Lifetimes) |
+| E0497/E0498 | cannot borrow in loop / for-loop desugar | `iter_mut`/collect-indices patterns (3.11) |
+| E0500/E0501 | return-type / drop edges | return owned values; drop order is declaration-reverse (3.5) |
+| E0504/E0506 | borrow of moved / inherent conflicts | end borrows before moves (11.6) |
+| E0508–E0514 | drop/temporary scope edges (2024 tail-expr) | temporaries drop earlier in 2024 — usually *fixes* old code |
+| E0516–E0523 | references to statics / temporary lifetime | `static mut` refs denied (6.15); own the data |
+| E0524–E0539 | const-generic / closure capture edges | const params are types; `move` for owning captures |
+| E0541–E0559 | attribute/experimental edges incl. E0658 family | stable spellings only (11.7) |
+| E0560–E0570 | pattern/const evaluation edges | exhaustive + concrete patterns |
+| E0572–E0589 | module/file edges incl. E0583 (`mod foo;` missing file) | create the file or inline the module (4.1) |
+| E0590–E0601 | E0599/E0601 family: methods & main | trait imports; `fn main` present (11.2) |
+| E0602–E0610 | operator/field edges incl. E0609 | field spelling/privacy; operator traits (9.8) |
+| E0614/E0615–E0628 | deref/cast edges | deref only pointers/refs; `as` traps (1.12/9.7) |
+| E0631–E0648 | cast/type-param edges | `TryFrom` for narrowing; turbofish for pins |
+| E0657–E0671 | edition/keyword edges (`gen` reserved 2024) | `r#gen`, `r#type` raw identifiers (SYNTAX §6) |
+| E0687–E0699 | inference/never-type edges | never fallback is breaking in 1.100 (SYNTAX §19b) |
+| E0700–E0719 | async-era lifetime edges | `Send + 'static` bounds (5.3/8.9); AFIT dyn limits (6.9) |
+| E0716 | temporary dropped while borrowed | bind temporaries to names, or own the value (3.12) |
+| E0720–E0739 | async fn / trait edges | AFIT is `impl`-returning — box for dyn (6.9) |
+| E0740–E0799 | newer diagnostics (const generics, RPIT capture) | `--explain` first; 2024 RPIT captures all lifetimes (4.9) |
+| E0800+ | const-generics/RPIT/edition diagnostics | lookup + family table above |
+
+Retired/merged codes keep appearing in old tutorials (E0006, E0019, E0085,
+E0101–E0104, E0122, E0153, E0163, E0182, E0194, E0215–E0219 parenthetical
+Fn syntax, E0239, E0245, E0257, E0272–E0280, E0300, E0385, E0402, E0445,
+E0465–E0471, E0480–E0490, E0526, E0540, E0553–E0558, E0563/E0564, E0613,
+E0694, E0707, E0721–E0723, E0738, E0744, E0776, E0796) — `--explain`
+names the successor; search the code anyway (SO answers name it).
+
 ## Lints are not errors (until CI makes them)
 
 `#[warn]`/`clippy` diagnostics (`unused variable`, `dead_code`, …) have

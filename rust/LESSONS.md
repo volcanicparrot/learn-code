@@ -1,6 +1,6 @@
 # Rust Lessons — Learn in Small Bites
 
-Duolingo-style course: **244 micro-lessons across 15 units** (Unit 4 also carries a chapter-length appendix). One lesson
+Duolingo-style course: **280 micro-lessons across 18 units** (Unit 4 also carries a chapter-length appendix). One lesson
 = one *part* of a chapter — "print hello", "shadow a variable", "break
 on EOF" — never a whole topic. Each lesson teaches that one thing in
 plain words, shows a real example, gives you a `Try it` task, warns you
@@ -40,6 +40,9 @@ these lessons are the guided path through it.
 | 13. Drills & Gauges (12) | 13.1 parse drill · 13.2 pipeline drill · 13.3 borrow gauntlet · 13.4 trait design drill · 13.5 async shapes drill · 13.6 error-architecture drill · 13.7 teach-back rubric · 13.8 self-review gate · 13.9 timed katas · 13.10 30-second diagnosis · 13.11 publish gate · 13.12 portfolio defence | timed, scored, artefact-based proof |
 | 14. Track Primers (12) | 14.1–14.3 CLI (args, exit codes, shipping) · 14.4–14.6 Web (axum, sqlx safety, argon2 auth) · 14.7–14.9 Systems (mmap, signals/handles, no_std) · 14.10–14.11 Wasm (wasm-bindgen, static deploy) · 14.12 Embedded (cross-compile loop) | one specialisation chosen and ramped correctly |
 | 15. Graduation (12) | 15.1 the 100% definition · 15.2 polish published crate · 15.3 capstone hardening · 15.4 release engineering · 15.5 merged upstream PR · 15.6 portfolio page · 15.7 recorded teach-back · 15.8 speed runs logged · 15.9 deep codebase read · 15.10 maintenance year-one · 15.11 honest limitations · 15.12 graduation gate | the auditable mastery bar: published + capstone + PR + teach-back |
+| 16. Data, ML & Scientific (12) | 16.1 ndarray · 16.2 nalgebra · 16.3 statrs · 16.4 polars · 16.5 linfa · 16.6 candle tensor · 16.7 burn sketch · 16.8 tch tradeoffs · 16.9 tokenizers · 16.10 hand vectorization · 16.11 fixed-point/bigints · 16.12 stack chooser | arrays → frames → tensors, chosen deliberately |
+| 17. GUI, Graphics & Games (12) | 17.1 egui · 17.2 iced · 17.3 tauri · 17.4 wgpu · 17.5 bevy ECS · 17.6 macroquad · 17.7 image IO · 17.8 resvg/tiny-skia · 17.9 cpal audio · 17.10 rodio/symphonia · 17.11 stack chooser · 17.12 game-loop math (fixed step + lerp) | windows, pixels, sound — right stack per job |
+| 18. Systems, no_std & Embedded (12) | 18.1 core/alloc/std layers · 18.2 #![no_std] shape · 18.3 embedded-hal · 18.4 embassy async · 18.5 rtic · 18.6 heapless · 18.7 defmt · 18.8 cross-compile + probe loop · 18.9 mmap deep · 18.10 signals/handles · 18.11 repr(C) layout · 18.12 allocator awareness | bare metal to mmap — invariants stated, sizes measured |
 
 **Lesson files:** [`lessons/u1-foundations.md`](lessons/u1-foundations.md) ·
 [`lessons/u2-functions-data.md`](lessons/u2-functions-data.md) ·
@@ -55,7 +58,11 @@ these lessons are the guided path through it.
 [`lessons/u12-projects-deep.md`](lessons/u12-projects-deep.md) ·
 [`lessons/u13-drills-gauges.md`](lessons/u13-drills-gauges.md) ·
 [`lessons/u14-track-primers.md`](lessons/u14-track-primers.md) ·
-[`lessons/u15-graduation.md`](lessons/u15-graduation.md)
+[`lessons/u15-graduation.md`](lessons/u15-graduation.md) ·
+[`lessons/u16-data-ml.md`](lessons/u16-data-ml.md) ·
+[`lessons/u17-gui-games.md`](lessons/u17-gui-games.md) ·
+[`lessons/u18-systems-embedded.md`](lessons/u18-systems-embedded.md) ·
+[`EXERCISES.md`](EXERCISES.md) (answer-keyed drills)
 
 **Reference shelf (use together):** [`SYNTAX.md`](SYNTAX.md) desk reference ·
 [`ERROR_INDEX.md`](ERROR_INDEX.md) when the compiler complains ·
