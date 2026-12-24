@@ -1,6 +1,6 @@
 # Rust Lessons — Learn in Small Bites
 
-Duolingo-style course: **142 micro-lessons across 8 units** (Units 1–3, 5–8 at micro granularity; Unit 4 = 24 micro-lessons + chapter-length appendix). One lesson
+Duolingo-style course: **176 micro-lessons across 11 units** (Unit 4 also carries a chapter-length appendix). One lesson
 = one *part* of a chapter — "print hello", "shadow a variable", "break
 on EOF" — never a whole topic. Each lesson teaches that one thing in
 plain words, shows a real example, gives you a `Try it` task, warns you
@@ -33,6 +33,9 @@ these lessons are the guided path through it.
 | 6. Advanced Language (16) | 6.1 lifetime bounds · 6.2 HRTBs · 6.3 GATs · 6.4 sealed/extension traits · 6.5 `macro_rules!` · 6.6 proc macros (concept) · 6.7 `const fn`/const generics · 6.8 `#[cfg]`/features · 6.9 AFIT · 6.10 `Future`/`poll` · 6.11 `Stream` (futures/tokio-stream) · 6.12 five unsafe ops · 6.13 raw pointers & `unsafe extern` · 6.14 `MaybeUninit`/`ManuallyDrop` · 6.15 `static mut` (2024) · 6.16 design-judgement checklist | read/write advanced signatures with stated invariants |
 | 7. Ecosystem (16) | 7.1 serde/JSON · 7.2 thiserror/anyhow · 7.3 clap · 7.4 tracing/log · 7.5 regex · 7.6 rayon · 7.7 proptest · 7.8 insta/mockall · 7.9 criterion · 7.10 profiling (samply) · 7.11 debugging craft · 7.12 refactoring · 7.13 CI · 7.14 crate vetting · 7.15 release hygiene · 7.16 choosing a specialisation | adopt crates by checklist; test/bench/debug professionally |
 | 8. Mastery (16) | 8.1 five unsafe ops (precise) · 8.2 FFI safe wrapper · 8.3 build.rs/cc/bindgen · 8.4 Miri · 8.5 error architecture · 8.6 macro_rules deep · 8.7 trait design judgement · 8.8 concurrency guarantees (loom/Condvar/Barrier) · 8.9 async deep (`Send` futures) · 8.10 performance honesty · 8.11 docs as tests · 8.12 publishing deep (MSRV/docs.rs) · 8.13 reading real codebases · 8.14 contributing upstream · 8.15 specialisation tracks · 8.16 capstone & portfolio gate | publish a crate **and** ship a capstone |
+| 9. Operators & Patterns (12) | 9.1 arithmetic modes · 9.2 bitwise/shifts · 9.3 comparisons/`Ord` · 9.4 compound assign · 9.5 range forms · 9.6 paths/turbofish · 9.7 `as` casts · 9.8 literal/binding patterns · 9.9 struct/tuple/slice patterns · 9.10 ranges/or/guards/`@`/refs · 9.11 box/deref patterns (2024) · 9.12 expression shapes | own the full operator + pattern catalogue |
+| 10. Stdlib Tour (12) | 10.1 collections extras · 10.2 env/args · 10.3 path · 10.4 fs/io streams · 10.5 process · 10.6 time · 10.7 convert traits · 10.8 ops traits · 10.9 marker/PhantomData · 10.10 any/error/panic · 10.11 num/cmp wrappers · 10.12 ffi/os boundaries | navigate all of `std` deliberately |
+| 11. Error Clinic (10) | 11.1 E0507 · 11.2 E0599 · 11.3 E0106 · 11.4 E0503 · 11.5 E0596/E0384/E0594 · 11.6 E0505 · 11.7 E0658 · 11.8 E0061/E0412/E0432/E0433 · 11.9 E0107 · 11.10 30-second protocol drill | recognise every big-family diagnostic on sight |
 
 **Lesson files:** [`lessons/u1-foundations.md`](lessons/u1-foundations.md) ·
 [`lessons/u2-functions-data.md`](lessons/u2-functions-data.md) ·
@@ -41,7 +44,10 @@ these lessons are the guided path through it.
 [`lessons/u5-real-programs.md`](lessons/u5-real-programs.md) ·
 [`lessons/u6-advanced-language.md`](lessons/u6-advanced-language.md) ·
 [`lessons/u7-ecosystem.md`](lessons/u7-ecosystem.md) ·
-[`lessons/u8-mastery.md`](lessons/u8-mastery.md)
+[`lessons/u8-mastery.md`](lessons/u8-mastery.md) ·
+[`lessons/u9-operators-patterns.md`](lessons/u9-operators-patterns.md) ·
+[`lessons/u10-stdlib-tour.md`](lessons/u10-stdlib-tour.md) ·
+[`lessons/u11-error-clinic.md`](lessons/u11-error-clinic.md)
 
 **Reference shelf (use together):** [`SYNTAX.md`](SYNTAX.md) desk reference ·
 [`ERROR_INDEX.md`](ERROR_INDEX.md) when the compiler complains ·
