@@ -1,6 +1,6 @@
 # Rust Lessons — Learn in Small Bites
 
-Duolingo-style course: **~110 micro-lessons across 5 units**. One lesson
+Duolingo-style course: **142 micro-lessons across 8 units** (Units 1–3, 5–8 at micro granularity; Unit 4 = 24 micro-lessons + chapter-length appendix). One lesson
 = one *part* of a chapter — "print hello", "shadow a variable", "break
 on EOF" — never a whole topic. Each lesson teaches that one thing in
 plain words, shows a real example, gives you a `Try it` task, warns you
@@ -30,12 +30,18 @@ these lessons are the guided path through it.
 | 3. Ownership (20) | 3.1 move a `String` · 3.2 `Copy` types · 3.3 partial moves · 3.4 `clone()` cost · 3.5 Drop order · 3.6 shared borrow `&` · 3.7 deref coercion · 3.8 `&str` params · 3.9 `&mut` exclusive · 3.10 E0502 live-borrow fix · 3.11 `iter_mut` · 3.12 return owned vs slice · 3.13 elision rules · 3.14 explicit `<'a>` · 3.15 `'static` honesty · 3.16 recursion + enum data · 3.17 exhaustive `match` · 3.18 `Option` combinators · 3.19 let-else · 3.20 Project: text analyser | survive the borrow checker the intended way |
 | 4. Abstraction (24) | 4.1 `mod` + files · 4.2 `pub`/visibility · 4.3 paths & `use` · 4.4 lib vs bin crates · 4.5 define a trait · 4.6 default methods · 4.7 bounds `T: Trait` · 4.8 `impl Trait` args · 4.9 RPIT + `use<'a>` · 4.10 `dyn` + object safety · 4.11 upcasting `dyn` · 4.12 generics `<T>` · 4.13 associated types · 4.14 derive macros · 4.15 closures capture · 4.16 `Fn`/`FnMut`/`FnOnce` · 4.17 iterator adapters · 4.18 consumers (`collect`) · 4.19 `Box<T>` recursion · 4.20 `Rc`/`Arc` + `Weak` · 4.21 `RefCell`/`Cell` · 4.22 `Cow` clone-on-write · 4.23 `Pin` futures preview · 4.24 Project: shape engine | design reusable, testable code |
 | 5. Real Programs (20) | 5.1 `thread::spawn`/`join` · 5.2 scoped threads · 5.3 `Send`/`Sync` rules · 5.4 `mpsc` channels · 5.5 `Arc<Mutex>` counter · 5.6 `RwLock` + poisoning · 5.7 atomics & orderings · 5.8 futures are lazy · 5.9 executors (tokio) · 5.10 `select!`/`join!` · 5.11 `MutexGuard` across await · 5.12 `#[test]` + `cargo test` · 5.13 doc-tests · 5.14 print-debugging + backtraces · 5.15 clippy/fmt · 5.16 `Cargo.toml` profiles/features · 5.17 lockfiles & versions · 5.18 docs.rs publishing · 5.19 workspace layout · 5.20 Final project: CLI tool | ship a tested, documented CLI |
+| 6. Advanced Language (16) | 6.1 lifetime bounds · 6.2 HRTBs · 6.3 GATs · 6.4 sealed/extension traits · 6.5 `macro_rules!` · 6.6 proc macros (concept) · 6.7 `const fn`/const generics · 6.8 `#[cfg]`/features · 6.9 AFIT · 6.10 `Future`/`poll` · 6.11 `Stream` (futures/tokio-stream) · 6.12 five unsafe ops · 6.13 raw pointers & `unsafe extern` · 6.14 `MaybeUninit`/`ManuallyDrop` · 6.15 `static mut` (2024) · 6.16 design-judgement checklist | read/write advanced signatures with stated invariants |
+| 7. Ecosystem (16) | 7.1 serde/JSON · 7.2 thiserror/anyhow · 7.3 clap · 7.4 tracing/log · 7.5 regex · 7.6 rayon · 7.7 proptest · 7.8 insta/mockall · 7.9 criterion · 7.10 profiling (samply) · 7.11 debugging craft · 7.12 refactoring · 7.13 CI · 7.14 crate vetting · 7.15 release hygiene · 7.16 choosing a specialisation | adopt crates by checklist; test/bench/debug professionally |
+| 8. Mastery (16) | 8.1 five unsafe ops (precise) · 8.2 FFI safe wrapper · 8.3 build.rs/cc/bindgen · 8.4 Miri · 8.5 error architecture · 8.6 macro_rules deep · 8.7 trait design judgement · 8.8 concurrency guarantees (loom/Condvar/Barrier) · 8.9 async deep (`Send` futures) · 8.10 performance honesty · 8.11 docs as tests · 8.12 publishing deep (MSRV/docs.rs) · 8.13 reading real codebases · 8.14 contributing upstream · 8.15 specialisation tracks · 8.16 capstone & portfolio gate | publish a crate **and** ship a capstone |
 
 **Lesson files:** [`lessons/u1-foundations.md`](lessons/u1-foundations.md) ·
 [`lessons/u2-functions-data.md`](lessons/u2-functions-data.md) ·
 [`lessons/u3-ownership.md`](lessons/u3-ownership.md) ·
 [`lessons/u4-abstraction.md`](lessons/u4-abstraction.md) ·
-[`lessons/u5-real-programs.md`](lessons/u5-real-programs.md)
+[`lessons/u5-real-programs.md`](lessons/u5-real-programs.md) ·
+[`lessons/u6-advanced-language.md`](lessons/u6-advanced-language.md) ·
+[`lessons/u7-ecosystem.md`](lessons/u7-ecosystem.md) ·
+[`lessons/u8-mastery.md`](lessons/u8-mastery.md)
 
 **Reference shelf (use together):** [`SYNTAX.md`](SYNTAX.md) desk reference ·
 [`ERROR_INDEX.md`](ERROR_INDEX.md) when the compiler complains ·

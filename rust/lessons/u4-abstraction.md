@@ -5,7 +5,8 @@
 > Reference: [`SYNTAX.md` §9, §10, §12, §13`](../SYNTAX.md) ·
 > fixes: [`STACKOVERFLOW.md`](../STACKOVERFLOW.md) ·
 > units: [1](u1-foundations.md) · [2](u2-functions-data.md) ·
-> [3](u3-ownership.md) · **4** · [5](u5-real-programs.md)
+> [3](u3-ownership.md) · **4** · [5](u5-real-programs.md) ·
+> [6](u6-advanced-language.md) · [7](u7-ecosystem.md) · [8](u8-mastery.md)
 
 ---
 
@@ -488,3 +489,818 @@ fn main() { println!("{}", total_generic(&[Sq(2.0), Sq(3.0)])); }
 **Next:** [Unit 5 — Real Programs](u5-real-programs.md) ·
 Reference: [`SYNTAX.md` §9, §10, §12, §13`](../SYNTAX.md) ·
 fixes: [`STACKOVERFLOW.md`](../STACKOVERFLOW.md)
+---
+
+## Appendix — Chapter-Length Deep Dives (subagent draft, preserved)
+
+> The six chapter-length versions below were drafted in parallel by a subagent and preserved verbatim (verified: 6 OK / 6 ERR / 1 FRAG). Read them after the micro-lessons for the longer explanations and deliberate-error examples.
+
+## Lesson 4.1 — Modules & Crates: Who Can See What
+
+### Idea
+
+A **module** is a namespace and a wall: everything inside it can see
+everything else in it, and *nothing outside can see in* — private is the
+default, `pub` is the door you cut yourself. A **crate** is the unit of
+compilation (one `lib.rs` or one `main.rs`), a **package** is the folder
+with `Cargo.toml` that holds it. Paths name items: `crate::` walks from
+the crate root, `super::` steps to the parent module, `self::` stays
+where you are, and `use` imports names so you stop typing long paths.
+Visibility ladder (lowest to highest): private < `pub(super)` <
+`pub(crate)` < `pub`. Full reference: [`SYNTAX.md` §13](../SYNTAX.md).
+
+Real projects split modules into files — `mod shapes;` at the top of
+`main.rs` looks for `src/shapes.rs` or `src/shapes/mod.rs`, and inside
+that file `mod inner;` looks for `src/shapes/inner.rs`. Everything below
+uses **inline** modules (`mod shapes { ... }` in the same file) so the
+example compiles as one block; the syntax you'd type in a multi-file
+crate is in the block marked FRAG after it.
+
+### Example
+
+<!-- SNIP:OK -->
+```rust
+pub mod shapes {
+    pub struct Circle { pub radius: f64 }
+    struct Secret { code: i32 }              // private: visible here and in child modules
+
+    impl Circle {
+        pub fn area(&self) -> f64 { std::f64::consts::PI * self.radius * self.radius }
+        fn label(&self) -> &'static str { "circle" }   // a private method too
+    }
+
+    pub(crate) fn version() -> &'static str { "0.1" }  // crate-wide, not public API
+
+    pub mod inner {
+        use super::Secret;                   // super:: = parent module
+        use crate::shapes::Circle;           // crate:: = absolute, from the crate root
+        pub fn peek(c: &Circle) -> f64 { c.area() }
+        pub fn backdoor() -> i32 { Secret { code: 7 }.code }
+    }
+}
+pub use crate::shapes::Circle;               // re-export: callers can say just `Circle`
+
+fn module_demo() {
+    let c = Circle { radius: 2.0 };
+    let v = shapes::version();               // items resolve from the crate root
+    let p = shapes::inner::peek(&c);
+    let b = shapes::inner::backdoor();
+    println!("area {p} v {v} code {b} radius {}", c.radius);
+}
+```
+
+`Secret` is invisible outside `shapes` — yet `shapes::inner` can use it,
+because a module's descendants share its secrets. That's the whole rule:
+private means *this module and its children*, nothing more.
+
+The file-based layout this maps to (not compiled — it needs real files):
+
+<!-- SNIP:FRAG -->
+```rust
+// src/main.rs - how the inline example above looks split across files
+mod shapes;                       // -> src/shapes.rs (or src/shapes/mod.rs)
+use crate::shapes::Circle;
+
+fn main() {
+    let c = Circle { radius: 2.0 };
+    println!("{}", shapes::inner::peek(&c));
+}
+
+// src/shapes.rs
+pub struct Circle { pub radius: f64 }
+pub(crate) fn version() -> &'static str { "0.1" }
+pub mod inner {
+    use super::Secret;            // super:: still means "shapes"
+    pub fn peek(c: &super::Circle) -> f64 { c.area() }
+}
+
+// src/shapes/inner.rs  - sibling of inner's code, inside the folder
+// use crate::shapes::Circle;     // crate:: works from any depth
+```
+
+The failing shape — calling a private item from outside:
+
+<!-- SNIP:ERR -->
+```rust
+mod vault {
+    pub fn open() -> i32 { 42 }
+    fn hidden() -> i32 { 7 }
+}
+fn bad() -> i32 {
+    vault::hidden()               // ERROR E0624: `hidden` is private
+}
+```
+
+### Try it
+
+1. Inline-mod a `mod counter { ... }` holding state as a
+   `pub(crate) fn` plus one private helper. Call it from the crate root;
+   then try calling the helper directly and read E0624.
+2. Split your Unit 3 text analyser into `mod analyser { ... }` in one
+   file, `use` the four functions at the top, and make `longest_word`
+   private (only the module uses it). Confirm the root can't reach it.
+3. Write a `pub use` re-export of one item and call it from a *nested*
+   module using only the re-exported name. Which path is shortest now?
+
+### Gotchas
+
+- **Private is the default**, and it applies to structs' *fields* and
+  methods separately — `pub struct` with private fields is a normal
+  design (construction goes through a `pub fn` constructor).
+- **`use` paths in edition 2018+ must start with `crate`, `self`,
+  `super`, or an external crate** — `use shapes::Circle;` at the root
+  fails (E0432); write `use crate::shapes::Circle;`. Expression paths
+  like `shapes::version()` have no such rule.
+- **`pub` is transitive only along the path:** an item is reachable only
+  if every module *and* every field/method on the route is `pub`. A
+  `pub fn` returning a private type is a compile error (E0446).
+
+### Checkpoint
+
+1. What does "private by default" mean, exactly, in one sentence?
+2. Inside `shapes::inner`, which two path prefixes reach `Secret`?
+3. `pub(crate)` vs `pub` — who can call it, and when is each right?
+
+*(Answers: (1) An item is visible only inside its own module and that
+module's descendants. (2) `super::Secret` and `crate::shapes::Secret`.
+(3) `pub(crate)` = anywhere inside this crate, nowhere outside — right
+for internal plumbing; `pub` = anyone who depends on the crate — the
+public API.)*
+
+---
+
+## Lesson 4.2 — Traits: What a Type Can Do
+
+### Idea
+
+A **trait** is a named list of capabilities: "anything that can do this
+has an `area()`." You define the trait, then `impl Trait for Type` for
+each type that qualifies — that's the whole loop. Traits have **default
+methods** (a body you can inherit or override), and they can be used as
+*bounds* (`fn f<T: Area>(x: T)`) to say "any type that qualifies" or as
+*trait objects* (`&dyn Area`) to say "some type I'm not naming yet."
+Two rules from [`SYNTAX.md` §9](../SYNTAX.md) worth memorising: the
+**orphan rule** (you may impl a trait for a type only if the trait *or*
+the type is local to your crate), and **object safety** — a trait works
+as `dyn Trait` only if it has no generic methods and no methods that
+return `Self` by value; `where Self: Sized` methods are allowed but are
+left off the vtable (callable only on concrete types).
+
+### Example
+
+<!-- SNIP:OK -->
+```rust
+trait Area {
+    fn area(&self) -> f64;                                   // required method
+    fn describe(&self) -> String {                           // default method
+        format!("shape with area {:.2}", self.area())
+    }
+}
+
+#[derive(Debug)]
+struct Sq(f64);
+impl Area for Sq {
+    fn area(&self) -> f64 { self.0 * self.0 }
+}                                                            // inherits describe()
+
+#[derive(Debug)]
+struct Rect { w: f64, h: f64 }
+impl Area for Rect {
+    fn area(&self) -> f64 { self.w * self.h }
+    fn describe(&self) -> String {                           // overrides the default
+        format!("{w}x{h} rect", w = self.w, h = self.h)
+    }
+}
+
+// dyn: the caller promises "some Area, I don't know which" - one fat pointer + vtable
+fn total_area(shapes: &[&dyn Area]) -> f64 {
+    shapes.iter().map(|s| s.area()).sum()
+}
+
+// bound: the caller must name a concrete type, compiled straight to machine code
+fn describe_all<T: Area>(shapes: &[T]) -> Vec<String> {
+    shapes.iter().map(|s| s.describe()).collect()
+}
+
+fn trait_demo() {
+    let sq = Sq(3.0);
+    let r = Rect { w: 2.0, h: 4.0 };
+    println!("{}", sq.describe());                 // default body
+    println!("{}", r.describe());                  // override
+    println!("total {}", total_area(&[&sq, &r]));  // &Sq and &Rect coerce to &dyn Area
+    for line in describe_all(&[sq, Sq(4.0)]) {     // generic: both elements are Sq
+        println!("{line}");
+    }
+}
+```
+
+The failing shape — a trait that can't become an object:
+
+<!-- SNIP:ERR -->
+```rust
+trait Maker {
+    fn make<T: Default>() -> T;          // generic method: not object safe
+}
+fn broken(x: &dyn Maker) {}              // ERROR E0038: the trait cannot be made into an object
+```
+
+### Try it
+
+1. Add `fn name(&self) -> String` with a default of `String::from("shape")`
+   to `Area`; override it for `Rect`. Call `name()` on both types.
+2. Make `total_area` generic instead: `fn total_area<T: Area>(shapes: &[T])`.
+   Then try passing `&[&sq, &r]` to it — read the type error, and say in
+   one line why `dyn` was the right tool for the mixed-type slice.
+3. Write a `trait Describe` with `fn describe(&self) -> String` and
+   `impl Describe for str` (an orphan-rule-legal impl: you own the
+   trait). Why can't you `impl Area for String` if `Area` were foreign?
+
+### Gotchas
+
+- **`&dyn Area` vs `T: Area`:** `dyn` = one code path, runtime dispatch,
+  mixed types in one slice; generic = one code path *per type*, inlined,
+  no mixing. Default to generics, reach for `dyn` when the type list
+  isn't knowable at compile time.
+- **Default methods can call required ones** (`describe` calls `area()`)
+  — that's how traits ship reusable logic while each type supplies the
+  one fact only it knows.
+- **Object safety, in one line:** no generic methods, no `Self`-by-value
+  returns, no associated constants; `where Self: Sized` methods are
+  legal but excluded from the vtable.
+
+### Checkpoint
+
+1. What must be true before you may `impl ForeignTrait for YourType`?
+2. `fn f<T: Area>(x: T)` and `fn f(x: &dyn Area)` — what does each
+   promise the compiler, and what does each cost?
+3. Which is object-safe: `fn clone_it(&self) -> Self` or
+   `fn clone_it(&self) -> Box<dyn Area>`? Why?
+
+*(Answers: (1) Orphan rule: the trait or the type must be local to your
+crate. (2) Generic: caller names a concrete type, monomorphised, no
+runtime cost, can't mix types; `dyn`: caller hides the type, one fat
+pointer + vtable lookup per call, slices can mix. (3) The second —
+returning `Self` by value can't be vtabled (the size isn't known); a
+`Box<dyn Area>` has a known size.)*
+
+---
+
+## Lesson 4.3 — Generics: One Function, Many Types
+
+### Idea
+
+A generic is a **type parameter**: `fn first<T>(xs: &[T]) -> &T` means
+"write this function once, for whatever `T` turns out to be." Bounds
+narrow what `T` may be — `T: PartialOrd + Copy`, `where` clauses for
+long lists — and the compiler checks the body *once* against the bounds,
+not per type. `impl Trait` in argument position is shorthand for one
+anonymous generic (`fn shout(x: impl Display)` = `fn shout<T: Display>(x: T)`);
+in return position it's the opposite: "some type the callee chose that
+I'm not naming," which you can only build by returning one concrete
+type (closures from 4.4 are the classic trick). The cost story, one
+sentence from [`SYNTAX.md` §9](../SYNTAX.md): generics **monomorphise**
+— the compiler emits one copy of your function per type used, so it's
+zero-cost at runtime but grows compile time and code size. Trait objects
+flip that: `dyn` is one shared copy behind a vtable.
+
+### Example
+
+<!-- SNIP:OK -->
+```rust
+// bound: T must be orderable and cheap to duplicate
+fn largest<T: PartialOrd + Copy>(xs: &[T]) -> T {
+    let mut best = xs[0];
+    for &x in &xs[1..] { if x > best { best = x; } }
+    best
+}
+
+// impl Trait in argument position - sugar for a generic parameter
+fn shout(x: impl std::fmt::Display) -> String { format!("{x}!") }
+// the long form, identical after compilation:
+fn shout_long<T: std::fmt::Display>(x: T) -> String { format!("{x}!") }
+
+// impl Trait in return position - the callee picks one type, caller can't name it
+fn make_counter() -> impl FnMut() -> u32 {
+    let mut n = 0;
+    move || { n += 1; n }
+}
+
+// associated type pinned in a trait object: dyn Store<Item = i32>
+trait Store {
+    type Item;
+    fn get(&self) -> Self::Item;
+}
+struct IntStore(i32);
+impl Store for IntStore {
+    type Item = i32;
+    fn get(&self) -> i32 { self.0 }
+}
+fn peek(s: &dyn Store<Item = i32>) -> i32 { s.get() }
+
+fn generics_demo() {
+    println!("{}", largest(&[3, 1, 4, 1, 5]));       // T = i32
+    println!("{}", largest(&["pear", "apple", "fig"])); // T = &str (Copy!)
+    println!("{} {}", shout(42), shout_long("hi"));  // same code, two types
+    let mut c = make_counter();
+    println!("{} {}", c(), c());                     // returns an opaque closure type
+    println!("{}", peek(&IntStore(9)));              // coercion needs the =i32 binding
+}
+```
+
+The failing shape — using an operator without the bound that allows it:
+
+<!-- SNIP:ERR -->
+```rust
+fn biggest<T>(a: T, b: T) -> T {
+    if a > b { a } else { b }          // ERROR E0369: `T` doesn't implement `PartialOrd`
+}
+```
+
+### Try it
+
+1. Write `fn mean(xs: &[f64]) -> f64` then genericise it to
+   `fn mean<T: Into<f64> + Copy>(xs: &[T]) -> f64`. Call it with `&[1.0, 2.0]`
+   and `&[1i32, 2]`. (If `Into<f64> for i32` trips you, fall back to
+   `f64` only and write one line saying why the generic version wants a
+   conversion trait.)
+2. Add a `where`-clause version of `shout`:
+   `fn shout_w<T>(x: T) -> String where T: std::fmt::Display + Clone`.
+   When does `where` beat an inline bound? (One line: line length and
+   readability — same meaning.)
+3. Change `peek` to `fn peek(s: &dyn Store<Item = String>) -> String`
+   and add a `StringStore`. Why must `dyn Store` always carry `Item = ...`
+   when the trait has an associated type?
+
+### Gotchas
+
+- **Bounds are checked once, at the generic's definition** — the
+  compiler never looks inside your body to discover extra requirements.
+  `a > b` needs `T: PartialOrd` written in the signature, full stop.
+- **`&str` is `Copy` but `String` is not** — `largest(&["a","b"])` works
+  because it copies *pointers*; a `Vec<String>` version needs
+  `T: Clone` (and `.clone()` per element) or should return `Option<&T>`.
+- **`dyn Store<Item = i32>`** — when a trait has an associated type, a
+  trait object must pin it (`<Assoc = T>`), or the object's type is
+  incomplete. The same syntax works on bounds: `T: Store<Item = i32>`.
+
+### Checkpoint
+
+1. What does `impl Trait` mean in argument position vs return position?
+2. In one sentence, what does monomorphisation do, and what does it cost?
+3. Why does `fn f<T: Display>(x: T)` accept `&str` and `String` alike?
+
+*(Answers: (1) Argument = sugar for a generic parameter (caller picks
+the type); return = the callee picks one concrete type it doesn't name
+for you. (2) The compiler emits one machine-code copy per type used —
+free at runtime, paid in compile time and code size. (3) Both implement
+`Display`; the bound is a promise checked at the call site, not a single
+type.)*
+
+---
+
+## Lesson 4.4 — Closures & Iterators: Small Functions, Lazy Pipelines
+
+### Idea
+
+A **closure** is a function you can write inline and that can *capture*
+the variables around it: `|x| x * 2` — pipes for parameters, then the
+body. Which `Fn*` trait a closure implements depends on what it does with
+its captures, and the rule is **use the weakest bound that works**:
+`Fn` (reads captures, callable many times) then `FnMut` (mutates
+captures) then `FnOnce` (consumes a capture — moves it out, so it may
+run only once). `move` flips capture from borrow to ownership (required
+when the closure must outlive the variables, e.g. handing it to a
+thread). **Iterators** are the other half: `map`/`filter`/`collect`
+build a *lazy* pipeline where nothing runs until a consumer (`collect`,
+`sum`, `for`) pulls, and `iter()` borrows while `into_iter()` consumes.
+Full catalogue: [`SYNTAX.md` §10](../SYNTAX.md).
+
+### Example
+
+<!-- SNIP:OK -->
+```rust
+// the three Fn traits - weakest bound that works
+fn call_fn<F: Fn() -> i32>(f: F) -> i32 { f() + f() }   // Fn: may be called any number of times
+fn call_mut<F: FnMut() -> i32>(mut f: F) -> i32 { f() }  // FnMut: mutates a capture
+fn call_once<F: FnOnce() -> T, T>(f: F) -> T { f() }     // FnOnce: consumes a capture
+
+fn closures_demo() {
+    // closure literal: |params| body
+    let double = |x: i32| x * 2;
+    println!("{}", double(21));
+
+    // iterator pipeline: map/filter are lazy, collect/sum pull
+    let nums = vec![1, 2, 3, 4, 5, 6];
+    let big: Vec<i32> = nums.iter().copied().filter(|x| *x > 3).map(|x| x * 10).collect();
+    let total: i32 = nums.iter().sum();
+    println!("{big:?} {total}");
+
+    // Fn / FnMut / FnOnce in one scope
+    let seven = || 7;                                  // Fn: captures nothing mutable
+    let mut count = 0;
+    let mut tick = || { count += 1; count };            // FnMut: captures &mut count
+    println!("direct: {} {}", tick(), tick());          // FnMut needs a `mut` binding
+    let words = vec![String::from("hi")];
+    let eat = move || words;                           // FnOnce: moves `words` in
+    println!("fn={} mut={} once={} words", call_fn(seven), call_mut(tick), call_once(eat).len());
+
+    // move: capture by value - the original name is gone afterwards
+    let label = String::from("bench");
+    let shout = move || println!("{}!", label.to_uppercase());
+    shout();
+    // println!("{label}");                            // ERROR E0382: label was moved
+
+    // iter (borrows) vs into_iter (consumes the collection)
+    let v = vec![1, 2, 3];
+    let by_ref: Vec<&i32> = v.iter().collect();
+    let owned: Vec<i32> = v.clone().into_iter().collect();
+    println!("{by_ref:?} {owned:?}");                    // last use of by_ref ends its borrow
+    let consumed: Vec<i32> = v.into_iter().collect();   // v is unusable after this line
+    println!("consumed {consumed:?}");
+}
+```
+
+The failing shape — calling an `FnOnce` closure twice:
+
+<!-- SNIP:ERR -->
+```rust
+fn broken() {
+    let v = vec![1, 2, 3];
+    let eat = move || v;             // closure owns v
+    println!("{:?}", eat());         // first call moves the closure's capture out
+    println!("{:?}", eat());         // ERROR E0382: use of moved value
+}
+```
+
+### Try it
+
+1. Build a pipeline on `["pear", "fig", "banana", "kiwi"]`: keep words
+   with more than 3 letters, uppercase them, `collect` into
+   `Vec<String>`, then `sum` their `len()`s. One statement per step.
+2. Write `fn apply<F: Fn(i32) -> i32>(f: F, n: i32) -> i32`, call it
+   with a plain closure and with a capturing `move` closure. Which
+   `Fn*` trait does a non-capturing `|x| x + 1` actually implement —
+   and why does it also satisfy `FnMut` and `FnOnce`?
+3. Take `let v = vec![1,2,3];` and produce (a) `Vec<&i32>`, (b)
+   `Vec<i32>` without cloning `v`, (c) the same owned `Vec` while `v`
+   stays usable. Which iterator method does each need?
+
+### Gotchas
+
+- **Adapters do nothing until a consumer runs** — `map` alone over an
+  empty-looking pipeline prints nothing. `collect` needs a target type
+  annotation (`let x: Vec<_> = ...`) or the compiler can't choose.
+- **`filter` hands you `&Item`** (a reference to a reference for
+  `iter()`): write `|x| *x > 3` on `iter().copied()`, or `|&&x| x > 3`,
+  or `**x` — one deref per borrowed layer, no exceptions.
+- **`move` is about ownership, not speed** — it forces captures to be
+  taken by value even when borrowing would do. Use it when the closure
+  must outlive the scope (threads, `Box<dyn Fn>` stored in a struct).
+
+### Checkpoint
+
+1. State the `Fn` / `FnMut` / `FnOnce` ladder with one example of each.
+2. Why is `nums.iter().map(f)` with no consumer neither an error nor a
+   side effect?
+3. `for x in &v`, `for x in v.iter()`, `for x in v` — which borrows,
+   which consumes?
+
+*(Answers: (1) `Fn` reads captures (`|| s.len()`); `FnMut` mutates one
+(`|| { n += 1; n }`); `FnOnce` consumes one (`move || v`). (2) Adapters
+are lazy — they build a description of work that only runs when pulled
+by `collect`/`sum`/`for`. (3) First two are identical borrows; `for x in
+v` consumes `v` via `IntoIterator` by value.)*
+
+---
+
+## Lesson 4.5 — Smart Pointers: Box, Rc, RefCell, Cow
+
+### Idea
+
+A smart pointer is a regular pointer plus *rules attached*. **`Box<T>`**
+is the simplest: one heap allocation you own, and the fix for types that
+would otherwise be infinitely sized (recursive enums). **`Rc<T>`** is
+shared ownership with a reference counter — many owners, one thread —
+and its partner **`Weak<T>`** observes without owning, which is how you
+break reference cycles (two `Rc`s pointing at each other never hit a
+count of zero and leak). **`RefCell<T>`** moves the borrow checker's
+"one writer XOR many readers" rule from *compile time* to *runtime* —
+interior mutability, for when the rules are provable only while the
+program runs; **`Cell<T>`** is the same idea for `Copy` values, cheaper.
+**`Cow<T>`** (clone-on-write) borrows when it can and owns only when it
+must mutate. All of it is std-only; catalogue in
+[`SYNTAX.md` §12](../SYNTAX.md).
+
+### Example
+
+<!-- SNIP:OK -->
+```rust
+use std::borrow::Cow;
+use std::cell::{Cell, RefCell};
+use std::rc::{Rc, Weak};
+
+// Box: each Cons holds a fixed-size pointer to the next node - finite size
+enum List { Nil, Cons(i32, Box<List>) }
+fn list_sum(list: &List) -> i32 {
+    match list {
+        List::Nil => 0,
+        List::Cons(head, tail) => head + list_sum(tail),
+    }
+}
+
+struct Node { value: i32, next: RefCell<Weak<Node>> }   // Weak: observe without owning
+
+fn upper_if_needed(s: &str) -> Cow<'_, str> {
+    if s.chars().any(|c| c.is_lowercase()) {
+        Cow::Owned(s.to_uppercase())      // had to build a new String
+    } else {
+        Cow::Borrowed(s)                  // nothing to change: zero copies
+    }
+}
+
+fn smart_demo() {
+    // Box - owns one heap value; also the trait-object owner
+    let list = List::Cons(1, Box::new(List::Cons(2, Box::new(List::Nil))));
+    println!("sum {}", list_sum(&list));
+    let boxed: Box<dyn std::fmt::Display> = Box::new("heap trait object");
+    println!("{boxed}");
+
+    // Rc - shared ownership, single thread; clone bumps a counter
+    let a = Rc::new(String::from("shared"));
+    let b = Rc::clone(&a);
+    println!("{} {} strong={}", a, b, Rc::strong_count(&a));
+
+    // Weak - the cycle-breaker: upgrade() gives Option<Rc<T>>
+    let head = Rc::new(Node { value: 1, next: RefCell::new(Weak::new()) });
+    let tail = Rc::new(Node { value: 2, next: RefCell::new(Rc::downgrade(&head)) });
+    if let Some(n) = tail.next.borrow().upgrade() {
+        println!("tail sees {}", n.value);
+    }
+
+    // RefCell - mutate through a shared reference; checked at runtime
+    let tally = RefCell::new(vec![1, 2]);
+    tally.borrow_mut().push(3);
+    println!("{:?}", tally.borrow());
+
+    // Cell - same trick for Copy values, no borrow bookkeeping
+    let score = Cell::new(0);
+    score.set(score.get() + 1);
+    println!("score {}", score.get());
+
+    // Cow - borrow if you can, own only when you must
+    println!("{} | {}", upper_if_needed("abc"), upper_if_needed("ABC"));
+}
+```
+
+The failing shape — a recursive type with no indirection:
+
+<!-- SNIP:ERR -->
+```rust
+enum Bad { Cons(i32, Bad), Nil }        // ERROR E0072: recursive type has infinite size
+```
+
+### Try it
+
+1. Build `List` fully: `fn push(list: &mut List, v: i32)` (prepend) and
+   `fn len(&self) -> usize`, then `#[test]` them. Which operation is
+   impossible on `List` without `Box`/`Rc`, and why (size in one line)?
+2. Make a real cycle: `struct Parent { kids: RefCell<Vec<Rc<Node>>> }`
+   and `Node { parent: RefCell<Weak<Parent>> }`. Print
+   `Rc::strong_count` before and after storing the weak — where did the
+   count stay at 1?
+3. Trigger the runtime check on purpose: `let r = tally.borrow();
+   tally.borrow_mut().push(4);` and run it. Read the panic message
+   ("already borrowed") — why can't the compiler catch this one?
+
+### Gotchas
+
+- **`Rc` is not thread-safe (`!Send`/`!Sync`); `Arc` is** — atomic
+  counter, shared across threads. Use `Arc` the moment a value crosses
+  a thread, `Rc` otherwise (cheaper).
+- **`RefCell` panics instead of refusing to compile** — you traded a
+  compile error for a runtime panic. Keep borrows short
+  (`tally.borrow_mut().push(4);` in one statement, not held across lines).
+- **`Rc::clone` is not a deep copy** — it increments a counter. The
+  value inside is shared, not duplicated; to actually copy, `.clone()`
+  the `T` inside.
+
+### Checkpoint
+
+1. Why does `enum List { Cons(i32, List) }` fail to compile (E0072), and
+   what does `Box` change about the size?
+2. `Rc` vs `Arc` vs `Box` — one line each on ownership and threads.
+3. What does `Weak::upgrade()` return before and after the strong count
+   hits zero?
+
+*(Answers: (1) The compiler must know each variant's size, and `List`
+contains itself forever; `Box` replaces the recursive part with a
+fixed-size pointer. (2) `Box` = one owner, heap, any thread; `Arc` =
+many owners, atomic counter, threads; `Rc` = many owners, plain counter,
+one thread. (3) `Some(Rc<T>)` while strong > 0, `None` after.)*
+
+---
+
+## Lesson 4.6 — Project: Shape Engine
+
+### Idea
+
+This is the unit's exam in disguise: a tiny crate where a **trait**
+defines what every shape can do, **generics** rank a same-type slice,
+**`&dyn`** totals a *mixed* slice, a **parse function** turns text into
+a boxed trait object, and `#[cfg(test)]` proves it all. Everything from
+4.1–4.5 earns its place: modules (one `lib.rs`, `pub` API), traits and
+objects (the engine), generics (the fast path), `Box<dyn>` (the parse
+result — `Box` itself came from 4.5), and tests as the compile-time
+gate. `#[cfg(test)]` is [`SYNTAX.md` §15](../SYNTAX.md) attributes: that
+module only exists when `cargo test` builds.
+
+### Example (the shape to aim for)
+
+<!-- SNIP:OK -->
+```rust
+// src/lib.rs - the shape engine
+pub trait Shape {
+    fn area(&self) -> f64;
+    fn name(&self) -> &'static str;
+}
+
+pub struct Circle { pub radius: f64 }
+impl Shape for Circle {
+    fn area(&self) -> f64 { std::f64::consts::PI * self.radius * self.radius }
+    fn name(&self) -> &'static str { "circle" }
+}
+
+pub struct Rect { pub w: f64, pub h: f64 }
+impl Shape for Rect {
+    fn area(&self) -> f64 { self.w * self.h }
+    fn name(&self) -> &'static str { "rect" }
+}
+
+// generic path: caller names one concrete type, no vtable
+pub fn largest_of<T: Shape>(shapes: &[T]) -> Option<&T> {
+    shapes.iter().max_by(|a, b| {
+        a.area().partial_cmp(&b.area()).unwrap_or(std::cmp::Ordering::Equal)
+    })
+}
+
+// dynamic path: one slice holding different shape types
+pub fn total_area(shapes: &[&dyn Shape]) -> f64 {
+    shapes.iter().map(|s| s.area()).sum()
+}
+
+// text in, boxed trait object out - Result, no panics
+pub fn parse_shape(spec: &str) -> Result<Box<dyn Shape>, String> {
+    let parts: Vec<&str> = spec.split_whitespace().collect();
+    match parts.as_slice() {
+        ["circle", r] => {
+            let r: f64 = r.parse().map_err(|_| format!("bad radius: {r}"))?;
+            if r < 0.0 { return Err("radius must be >= 0".into()); }
+            Ok(Box::new(Circle { radius: r }))
+        }
+        ["rect", wh] => {
+            let (w, h) = wh.split_once('x').ok_or_else(|| format!("rect needs WxH: {wh}"))?;
+            let w: f64 = w.parse().map_err(|_| format!("bad width: {w}"))?;
+            let h: f64 = h.parse().map_err(|_| format!("bad height: {h}"))?;
+            Ok(Box::new(Rect { w, h }))
+        }
+        _ => Err(format!("unknown shape: {spec}")),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn parses_a_circle() {
+        let s = parse_shape("circle 2").expect("valid spec");
+        assert_eq!(s.name(), "circle");
+        assert!((s.area() - 4.0 * std::f64::consts::PI).abs() < 1e-9);
+    }
+
+    #[test]
+    fn parses_a_rect() {
+        let s = parse_shape("rect 3x4").expect("valid spec");
+        assert_eq!(s.area(), 12.0);
+        assert_eq!(s.name(), "rect");
+    }
+
+    #[test]
+    fn rejects_junk() {
+        assert!(parse_shape("banana").is_err());
+        assert!(parse_shape("circle -1").is_err());
+        assert!(parse_shape("rect 3x").is_err());
+        assert!(parse_shape("").is_err());
+    }
+
+    #[test]
+    fn totals_and_largest() {
+        let a = Circle { radius: 1.0 };
+        let b = Rect { w: 2.0, h: 3.0 };
+        let mixed: [&dyn Shape; 2] = [&a, &b];
+        assert!((total_area(&mixed) - (std::f64::consts::PI + 6.0)).abs() < 1e-9);
+
+        let rects = [Rect { w: 1.0, h: 1.0 }, Rect { w: 2.0, h: 5.0 }];
+        let big = largest_of(&rects).expect("non-empty slice");
+        assert_eq!(big.area(), 10.0);
+        assert!(largest_of::<Rect>(&[]).is_none());
+    }
+}
+```
+
+The failing shape — a mixed array of bare values can't be a slice of
+trait-object references:
+
+<!-- SNIP:ERR -->
+```rust
+struct Circle { radius: f64 }
+struct Rect { w: f64, h: f64 }
+trait Shape { fn area(&self) -> f64; }
+impl Shape for Circle { fn area(&self) -> f64 { self.radius } }
+impl Shape for Rect { fn area(&self) -> f64 { self.w * self.h } }
+fn total_area(shapes: &[&dyn Shape]) -> f64 {
+    shapes.iter().map(|s| s.area()).sum()
+}
+fn bad_total() {
+    let shapes = [Circle { radius: 1.0 }, Rect { w: 2.0, h: 3.0 }];   // ERROR E0308
+    println!("{}", total_area(&shapes));
+}
+```
+
+Two fixes, both real: build the slice as
+`[&a as &dyn Shape, &b]` (coerce each element), or give the array an
+explicit type `let shapes: [&dyn Shape; 2] = [&a, &b];` — the values
+have to become *references* first; `dyn` alone can't wrap a bare value.
+
+Run the suite with `cargo test`.
+
+### Try it (the real build)
+
+1. `cargo new shape_engine`, paste the block into `src/lib.rs`, delete
+   `bad_total`, and get `cargo test` green — four tests, zero warnings
+   with `cargo clippy`.
+2. Add a `Triangle { a, b, c }` shape using Heron's formula
+   (`s = (a+b+c)/2`, `area = sqrt(s(s-a)(s-b)(s-c))`) plus a `["triangle",
+   "3x4x5"]` parse arm. Watch the compiler force you through every
+   `match` arm — which test breaks first if you skip one?
+3. Split into files the 4.1 way: `src/shape.rs` (`mod shape;` + `pub
+   use`), keep `parse_shape` in `lib.rs`, and confirm `pub(crate)` on a
+   helper stops the tests from needing it public.
+
+### Done when
+
+- `cargo test` — all tests pass, including your new triangle case.
+- `cargo clippy` — no warnings; `cargo build --release` — clean.
+- `parse_shape` returns `Result` for every input shape you can type;
+  no `unwrap`/`expect` anywhere outside `#[cfg(test)]`.
+- `total_area` takes `&[&dyn Shape]`, `largest_of` stays generic — both
+  signatures unchanged by your additions.
+- You can name, from memory: the trait, the two dispatch paths, the
+  parse signature, and where `Box` enters the picture.
+
+### Gotchas
+
+- **`#[cfg(test)] mod tests` is compiled only under `cargo test`** —
+  mistakes inside it don't show up in `cargo build`. Run the suite even
+  when you "only changed one line."
+- **Floats don't compare with `==` in general** — 12.0 is exact here
+  (small integers), but `PI * r * r` needs an epsilon (`abs() < 1e-9`)
+  or `total_cmp` when signs matter.
+- **Slice patterns (`["circle", r]`) match on the *shape* of the input**
+  — one junk token falls to `_ => Err(...)` automatically; that's why
+  the parser is five lines instead of a ladder of `if`s.
+
+### Checkpoint (unit gate)
+
+1. Write `parse_shape`'s signature from memory and name what `Box` and
+   `dyn` each contribute to it.
+2. Why does `largest_of` take `&[T]` while `total_area` takes
+   `&[&dyn Shape]`? Which would you reach for first, and why?
+3. Where does the E0382 from 4.4, the E0072 from 4.5 and the E0624 from
+   4.1 each *not* appear in this project — i.e. which design choice
+   prevented each one?
+4. Explain `#[cfg(test)]` to a teammate in two sentences.
+
+*(Answers: (1) `pub fn parse_shape(spec: &str) -> Result<Box<dyn
+Shape>, String>` — `Box` puts the unknown-sized concrete type on the
+heap behind one pointer, `dyn` lets the return type be any `Shape`.
+(2) Generic path = one concrete type, inlined, ranked without vtables;
+`dyn` = mixed types in one slice, one code path. Generic first; `dyn`
+when the type list isn't knowable at compile time. (3) Parse owns its
+data and hands back `Result` (no borrowed locals escaping, no shared
+mutability); `Box<List>`/`Box<dyn>` sizes the recursive/unknown types;
+`pub` on the whole API plus field-wise `pub` keeps private items away
+from outside callers. (4) The `mod tests` block only exists when the
+test harness builds, so tests can `use super::*` and use `expect`
+freely while shipping code stays clean.)*
+
+Pass all four → Unit 5. Fail one → redo that lesson's Try-it, not the
+whole unit.
+
+---
+
+**Next:** [Unit 5 — Real Programs](u5-real-programs.md) ·
+Reference: [`SYNTAX.md` §9, §10, §12, §13, §15](../SYNTAX.md) ·
+fixes: [`STACKOVERFLOW.md`](../STACKOVERFLOW.md) ·
+errors: [`ERROR_INDEX.md`](../ERROR_INDEX.md) ·
+index: [`LESSONS.md`](../LESSONS.md) · prev: [Unit 3 — Ownership](u3-ownership.md)
