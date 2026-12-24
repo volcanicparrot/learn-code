@@ -13,9 +13,10 @@ write safe `unsafe` code when it is actually justified.
      order, projects to build, and the gate you must pass before moving on.
   2. [`SYNTAX.md`](SYNTAX.md) — the syntax extraction: every type, keyword,
      operator, pattern, trait, smart pointer, and Cargo command, with
-     compiler-verified examples (`SNIP:OK` blocks compile standalone as
-     verified in the harness; `SNIP:FRAG` blocks are labelled illustrations
-     needing external crates/files — **not** paste-and-run).
+     compiler-verified examples (`SNIP:OK` blocks compile as a library
+     crate, or wrapped in a verify function by the harness; `SNIP:FRAG`
+     blocks are labelled illustrations needing external crates/files —
+     **not** paste-and-run).
   3. [`STACKOVERFLOW.md`](STACKOVERFLOW.md) — the error-code field manual:
      each common compiler error, what it really means, the fix pattern, and
      the exact Stack Overflow search that answers it.

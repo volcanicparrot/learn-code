@@ -1,9 +1,12 @@
 # Rust Syntax — Complete Extraction
 
 Desk reference for the [ROADMAP](ROADMAP.md). Every construct below is used
-by current Stable Rust (target: **edition 2024**, compiler ≥ 1.85; written
-against 1.100.1). **Verification:** `python verify_snips.py` compiles every
-marked block with `rustc` edition 2024 on 1.100.1 — `SNIP:OK` blocks must
+by current Stable Rust (target: **edition 2024**; the edition itself needs
+compiler ≥ 1.85, but let chains shown here need ≥ 1.88 — written and
+verified against 1.100.1). **Verification:** `python verify_snips.py`
+compiles every marked block with `rustc` edition 2024 on 1.100.1
+(verbatim as a library crate, or wrapped in `fn __verify() { … }` when the
+block is statements) — `SNIP:OK` blocks must
 compile, `SNIP:ERR` blocks must fail (they teach by breaking),
 `SNIP:FRAG` blocks are labelled illustrations needing external crates or
 files (async with tokio/reqwest, module trees, raw FFI pointers) and are
@@ -31,7 +34,7 @@ std methods cheat-sheet.
 | `bool` | boolean | `true`, `false` |
 | `char` | Unicode scalar value, 4 bytes | `'a'`, `'λ'`, `'\n'`, `'\u{1F600}'` |
 | `()` | unit — the "nothing" type/value | `()`, function returning nothing |
-| `!` | never — diverges (never returns normally) | `panic!()`, `loop {}`; expressions that never produce a value (`return`, `break`, `continue`, `panic!()`) **have** type `!`, which coerces to any other expected type |
+| `!` | never — diverges (never returns normally; stabilized 1.100) | `panic!()`, `loop {}`; expressions that never produce a value (`return`, `break`, `continue`, `panic!()`) **have** type `!`, which coerces to any other expected type. `Infallible` is an alias of `!` |
 
 Integer defaults: unsuffixed integer literals infer `i32`; unsuffixed
 floats infer `f64`. Inference fills gaps; you rarely annotate.
@@ -502,7 +505,7 @@ heap.pop();                              // -> Some(3)
 ```rust
 use std::io;
 let mut input = String::new();   // `mut`: read_line APPENDS into it via &mut
-io::stdin().read_line(&mut input).expect("could not read a line"); // Result — handle it
+io::stdin().read_line(&mut input).expect("could not read a line"); // Result — handle it (expect is legal HERE: this is main; library code matches/? instead)
 let line = input.trim();          // &str, no trailing \n — compare/parse THIS
 ```
 
@@ -619,8 +622,9 @@ Implementing `From` for your types is the professional move: `?` and
 trait Area {                                  // trait def
     type Output;                              // associated type (some traits)
     fn area(&self) -> Self::Output;           // required method
-    fn describe(&self) -> String              // default method
-    where Self::Output: std::fmt::Display {
+    fn describe(&self) -> String              // default method (`where` clause goes
+    where Self::Output: std::fmt::Display     //  on its own line — that IS the syntax)
+    {
         format!("area={}", self.area())
     }
 }
@@ -845,7 +849,7 @@ let rc = Rc::new(vec![1, 2]);               // shared ownership (single thread)
 let rc2 = Rc::clone(&rc);                   // cheap: bumps the counter
 let arc = Arc::new(42);                     // shared ownership (multi-thread)
 let m = Arc::new(Mutex::new(0));
-*m.lock().unwrap() += 1;                     // MutexGuard derefs to T
+*m.lock().expect("lock poisoned") += 1;       // MutexGuard derefs to T (expect with a reason: poisoned lock = bug)
 let c = Cell::new(5); c.set(6);             // copy-types only, no borrow tracking
 let r = RefCell::new(vec![]); r.borrow_mut().push(1);  // runtime-checked
 static CACHE: OnceLock<String> = OnceLock::new();
@@ -1041,8 +1045,16 @@ Key consequences for working code:
 - **There is no stable std `Stream` trait yet** — use
   `futures::StreamExt` / `tokio-stream`, or simply
   `while let Some(x) = stream.next().await`.
-- **`AsyncFn*` bounds are unstable on 1.100** (`E0658` — param format
-  subject to change); async closure *literals* are stable (1.85).
+- **AFIT (async fn in traits, stable 1.75):** traits may declare
+  `async fn` methods; the returned future is an opaque `impl Future`,
+  so AFIT methods are **not dyn-compatible** — box the future
+  (`Pin<Box<dyn Future + Send>>`) or use the `async-trait` crate when
+  you need trait objects. `FutureExt` (`futures` crate) adds `.boxed()`
+  helpers (`futures::FutureExt::boxed`) for the same job.
+- **`AsyncFn*` bounds use the parenthesized form** on 1.100:
+  `F: AsyncFn() -> i32` compiles (verified); the old
+  `AsyncFn<Output = i32>` generic-parameter syntax is rejected with
+  `E0658`. Async closure *literals* are stable (1.85).
 
 > ⚠️ `std::sync::MutexGuard` is `!Send`. Holding a `std` mutex across
 > `.await` compiles in simple code, but the future becomes `!Send` and
@@ -1054,7 +1066,7 @@ Key consequences for working code:
 
 ---
 
-## 17. Unsafe & FFI (Phase 15 — read now, write later)
+## 17. Unsafe & FFI (taught in Phase 15 — read the shape now, write it there)
 
 Safe Rust is defined by what it *excludes*. The five operations that
 require `unsafe` (Rust Reference) are:
@@ -1106,7 +1118,9 @@ true type unsafe use where while` — plus `async` and `await` (2018+).
 
 **Reserved** (future use; use `r#ident` if needed): `abstract become box
 do final macro override priv typeof unsized virtual yield try gen`
-(`gen` reserved by the 2024 edition; `try` reserved earlier).
+(`gen` reserved by the 2024 edition; `try` reserved earlier. `box`
+patterns were removed in 1.100, but `box` remains a reserved keyword:
+`let box = 5;` is still an error — write `r#box` if you truly need it.)
 
 Weak/contextual identifiers: `_` (wildcard/discard), `r#name` raw idents
 for any keyword. Path starter keywords: `crate self super Self`.
@@ -1115,18 +1129,20 @@ for any keyword. Path starter keywords: `crate self super Self`.
 
 ## 19. The Prelude (automatically in scope)
 
-Types: `Option`, `Result`, `Some`, `Ok`, `Err`, `Vec`, `String`, `Box`,
-`bool`, `char`, `str`, `i8…i128`, `u8…u128`, `isize`, `usize`, `f32`,
-`f64`. Traits in the 2024 prelude (verified on 1.100.1 — `Deref`,
-`DerefMut`, `Display`, `Error` and `FnBox` are **not** in it; they need
-an explicit `use`): `Clone Copy Debug Default Drop Fn FnMut FnOnce
-AsyncFn AsyncFnMut AsyncFnOnce Into ToOwned ToString Sized Send Sync
-Unpin Iterator IntoIterator DoubleEndedIterator ExactSizeIterator
-Extend AsRef AsMut From TryFrom TryInto FromIterator` … and (2024
-additions) `Future`, `IntoFuture`. Macros: `assert! assert_eq! assert_ne! cfg! column! concat!
+Types: `Option`, `Result`, `Some`, `None`, `Ok`, `Err`, `Vec`, `String`,
+`Box`, `bool`, `char`, `str`, `i8…i128`, `u8…u128`, `isize`, `usize`,
+`f32`, `f64`. Traits in the 2024 prelude (verified on 1.100.1 — `Debug`,
+`Deref`, `DerefMut`, `Display`, `Error` and `FnBox` are **not** in it;
+they need an explicit `use`): `Clone Copy Default Drop Eq PartialEq
+Ord PartialOrd Fn FnMut FnOnce AsyncFn AsyncFnMut AsyncFnOnce Into
+ToOwned ToString Sized Send Sync Unpin Iterator IntoIterator
+DoubleEndedIterator ExactSizeIterator Extend AsRef AsMut From TryFrom
+TryInto FromIterator` … and (2024 additions) `Future`, `IntoFuture`.
+Macros: `assert! assert_eq! assert_ne! debug_assert! cfg! column! concat!
 dbg! env! eprintln! file! format! include! line! module_path! option_env!
-panic! print! println! stringify! todo! unimplemented! vec! write!
-writeln! matches!`. Everything else needs a `use`.
+panic! print! println! stringify! thread_local! todo! unimplemented! vec!
+write! writeln! matches!`. (**Not** in the prelude: `global_asm!`.)
+Everything else needs a `use`.
 
 ---
 
@@ -1140,9 +1156,9 @@ writeln! matches!`. Everything else needs a `use`.
 | **RPIT lifetime capture (RFC 3498)** | In 2024, `-> impl Trait` captures **all** in-scope lifetime params by default (pre-2024 captured none). `+ use<'a>` *restricts* capture. Type/const params were always captured. |
 | **`unsafe extern` blocks** | `extern "C" { … }` → `unsafe extern "C" { … }`; items can be marked `pub safe fn` individually. 2024 also requires `unsafe` on `#[export_name]` / `#[no_mangle]` / `#[link_section]`. |
 | **`unsafe_op_in_unsafe_fn` warns** | Inside an `unsafe fn` you still write explicit `unsafe {}` blocks per operation. |
-| **`static mut` references denied** | `&STATIC_MUT` / `&mut STATIC_MUT` are deny-by-default errors — use `&raw const`/`&raw mut` + `UnsafeCell`. |
+| **`static mut` references denied** | `&STATIC_MUT` / `&mut STATIC_MUT` are deny-by-default errors (lint `static_mut_refs`) — use `&raw const`/`&raw mut` + `UnsafeCell`. |
 | **`gen` reserved** | `gen` can't be a plain identifier in 2024 — write `r#gen`. Generators are coming, not here. |
-| **Never-type fallback change** | `!` fallback changed (all editions in 1.100) — fewer inference surprises around diverging expressions. |
+| **Never-type fallback change** | **Breaking change (all editions in 1.100):** the fallback for unconstrained `!` changed from `()` to `!`, so code relying on the old `()` fallback stops compiling. `Infallible` is now an alias of `!`. |
 | **`box` patterns removed** | Syntax error in 1.100 (was unstable). Deref patterns still nightly — match on `*boxed` instead. |
 | **Prelude gains `Future`, `IntoFuture`** | `async`/`await` plumbing types in scope without imports. |
 | **`Box<[T]>: IntoIterator`** | Boxed slices iterate like slices. |
@@ -1236,7 +1252,7 @@ r.unwrap_or(d)  r.expect("msg")  r.is_ok()  r.is_err()  r.ok()  r.flatten()  r? 
 
 // Numbers
 n.to_string()  n.abs()  n.clamp(lo, hi)  n.min(m)  n.max(m)  n.pow(2)
-n.checked_add(m)  n.saturating_sub(m)  n.wrapping_mul(m)  n.isqrt() (int, newer)
+n.checked_add(m)  n.saturating_sub(m)  n.wrapping_mul(m)  n.isqrt()  // integer sqrt, stable 1.84
 f.is_nan()  f.is_infinite()  f.round()  f.floor()  f.ceil()  f.to_degrees()  f.sqrt()
 
 // HashMap<K, V>

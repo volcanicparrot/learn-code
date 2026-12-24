@@ -56,6 +56,24 @@ gate-kept phase; split 0.5 into two sittings if needed.
 
 ---
 
+# Third review — facts pass (prelude, versions, semantics)
+
+An independent reviewer (APPROVE WITH FIXES) probed the docs against
+`rustc 1.100.1`. Verified-and-fixed: prelude list (`Debug` out;
+`Eq`/`Ord`/`PartialEq`/`PartialOrd`, `None`, `thread_local!`,
+`debug_assert!` in), AsyncFn parenthesized form (`AsyncFn() -> T`
+compiles; `AsyncFn<Output = T>` is `E0658`), harness-wrapper wording
+(`SNIP:OK` compiles wrapped, not always standalone), never-type
+fallback is *breaking* (`()`→`!`), E0507 Copy-fields row corrected,
+1.88 noted for let-chains (edition floor stays 1.85), no-unwrap policy
+annotated at its two legal `main`-only sites, AFIT/`FutureExt`,
+`static_mut_refs` lint named, `isqrt` 1.84, tool-config
+(`rustfmt.toml`/`[lints]`), `cargo login`/`cargo package`, answer keys
+for verbal gates. Rejected by probe: `box` is **still** a reserved
+keyword (`let box = 5;` errors — reviewer claim wrong); "specialisation"
+capstone title means skill specialisation, not the unstable
+`specialization` feature (E0554 confirmed unstable).
+
 # Second learner pass — independent corroboration (Phases 0–5)
 
 A second cold-beginner walkthrough (same strict rules; deeper log)

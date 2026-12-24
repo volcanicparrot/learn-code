@@ -79,10 +79,14 @@ diagnosed in writing. No looking any of it up.
 **0.5 Think like a programmer (from zero):** sequence, selection, and
 iteration as the only three shapes every program is built from;
 variables as named boxes; `=` (assign) vs `==` (compare);
-decomposition — break a problem into small functions before writing code;
-reading pseudocode; bits/bytes and hex/binary/octal *meaning*;
+decomposition — break a problem into small functions before writing code
+(functions are your decomposition units; write the skeleton first, fill
+in later); reading pseudocode; bits/bytes and hex/binary/octal *meaning*;
 chars vs bytes vs UTF-8 (why `"héllo"` has 5 chars but 6 bytes, and why
-slicing mid-char panics); print-debugging as a method.
+slicing mid-char panics); a debugging method (reproduce → minimise →
+read the first error → print state → fix); print-debugging as a method;
+test-driven thinking — write the check before the code ("what would
+prove this right?").
 
 **Learn:** mutability-by-default-off; shadowing; scalar types
 (`i32`…`i128`, `u8`…`u128`, `f32/f64`, `bool`, `char` — Unicode scalar,
@@ -132,8 +136,8 @@ wrong = repeat the phase.
 ## Phase 2 — Functions, Strings, Testing, Error Basics (≈ 25 h)
 
 **Learn:** `fn` signatures and early returns (parameters are
-*positional* — Rust has no named or default arguments; use a struct +
-builder instead); `String` vs `&str` (owned heap text vs borrowed slice —
+*positional*; Rust offers no named-argument or default-argument syntax —
+use a struct + builder instead); `String` vs `&str` (owned heap text vs borrowed slice —
 you'll understand *why* in Phase 4, and that's fine);
 `Result<T,E>` and `Option<T>` as *types you match on*, not exceptions;
 `panic!` vs returning errors; `unwrap`/`expect` (**rule: tests and
@@ -142,9 +146,10 @@ you'll understand *why* in Phase 4, and that's fine);
 `mod tests` inside the same file, doc-tests are `///` examples that
 *run* (full testing craft in Phase 14).
 
-**Deferred on purpose:** `Vec`/`HashMap`/`HashSet` and the `?` operator
-move later (collections after Phase 4 borrowing, `?` deep-dive in
-Phase 12) — this phase's error handling is explicit `match`.
+**Deferred on purpose:** `Vec`/`HashMap`/`HashSet` land in Phase 4b
+(after borrowing); this phase's error handling is explicit `match`
+(the `?` operator gets its preview in Phase 4b and its deep-dive in
+Phase 12 — `?` in `Option`-returning functions appears in Phase 5).
 
 **Build:** a command-line to-do list using only `String`/`&str` and
 arrays: add/list/done persisted to a text file with `std::fs`. Parse
@@ -219,6 +224,11 @@ return an owned value, or restructure the loop. (2) Write
 `fn longest<'a>(x: &'a str, y: &'a str) -> &'a str` from scratch and state
 the three elision rules (SYNTAX §7b) without notes. (3) State when
 `'static` is honest and when it's a lie.
+*Answer key (check after attempting):* (3) Honest: string literals,
+`'static` items, deliberately leaked data. Lie: asking callers for
+`&'static str` when a shorter borrow would do — it forces leaks.
+(2) Elision: one lifetime per input; single input lifetime flows to all
+outputs; `&self`/`&mut self` lifetime flows to outputs of methods.
 
 ## Phase 4b — Collections, `?`, and Errors You Can Propagate (≈ 15 h)
 
@@ -277,6 +287,11 @@ workspace with a `todo-core` library crate and a thin `todo-cli` binary.
 **Gate:** explain why `pub` on a field is usually a smell, and refactor a
 struct so its fields are private with methods instead — without changing
 the public API.
+*Answer key:* a public field lets any caller break your invariants
+(negative balances, half-initialised states) and freezes your
+representation forever — private fields + methods let you change
+internals and *enforce* invariants at the boundary. Peekable exception:
+plain data structs deliberately exchanged between crates.
 
 ## Phase 7 — Traits & Generics: Abstraction the Rust Way (≈ 35 h)
 
@@ -304,6 +319,10 @@ compile time and binary size in writing.
 **Gate:** given a trait with a generic method, explain why it can't be a
 `dyn` trait object, and redesign it (associated type or return position)
 so it can.
+*Answer key:* a vtable needs one concrete signature per method — a
+generic method has infinitely many. Redesign: associated type
+(`fn get(&self) -> Self::Out`), or keep it generic and drop `dyn`
+(static dispatch), or split the trait.
 
 ## Phase 8 — Closures & Iterators (≈ 25 h)
 
@@ -369,10 +388,14 @@ thread out of order; (c) fix the threaded version with `Arc<Mutex>`.
 
 **Gate:** explain why `Rc` across threads is a compile error (E0277,
 `Rc` is not `Send`) and why that's a *feature*.
+*Answer key:* `Rc`'s refcount is a non-atomic `usize` — two threads
+cloning concurrently would race the counter and can double-free.
+The compiler rejecting it *is* the safety: the fix (`Arc`, atomic
+count) is required before the dangerous code can exist at all.
 
 ## Phase 11 — Async Rust (≈ 35 h)
 
-**Before you start:** lifetimes/`'static` from Phase 4b (SYNTAX §7b) —
+**Before you start:** lifetimes/`'static` from Phase 4 (SYNTAX §7b) —
 `tokio::spawn` requires `Send + 'static`; dependency wiring below.
 
 **Learn:** `Future` trait & `poll`/`Context`/`Waker` mechanics;
@@ -385,14 +408,17 @@ or `futures::executor::block_on` for tiny tests;
 `spawn_blocking`, runtime flavours (current-thread vs multi-thread);
 `select!` (incl. `biased;` and cancellation safety — what gets dropped
 mid-flight), `join!`/`try_join!`, `tokio::time::{timeout, interval,
-sleep}`; async closures (stable 1.85: `async || { … }` — note:
-`AsyncFn*` *bounds* are still unstable on 1.100 (`E0658`), do not write
-bound signatures yet); `Send` futures and `!Send` pitfalls —
+sleep}`; async closures (stable 1.85: `async || { … }` — note the
+bound form on 1.100 is parenthesized: `F: AsyncFn() -> Out` compiles;
+`AsyncFn<Output = Out>` is rejected with `E0658`); `Send` futures and
+`!Send` pitfalls —
 `std::sync::MutexGuard` across `.await` makes the future `!Send` so
 `tokio::spawn` rejects it at compile time (scope the guard, or use
 `tokio::sync::Mutex`); channels in async (`tokio::sync::{oneshot, mpsc,
-broadcast, watch}`, `Semaphore`); `Stream`/`StreamExt` (there is no
-stable std `Stream` trait yet — `futures::StreamExt` / `tokio-stream`);
+broadcast, watch}`, `Semaphore`); `Stream`/`StreamExt` + `FutureExt`
+(there is no stable std `Stream` trait yet — `futures::StreamExt` /
+`tokio-stream`); AFIT — `async fn` in traits (stable 1.75, not
+dyn-compatible; box futures or use `async-trait` for trait objects);
 `#[tokio::test]`, `tokio::time::pause` in tests; graceful shutdown
 (signal handling concept).
 
@@ -467,8 +493,12 @@ purpose and diagnosed in writing. (`longest` was Phase 4's gate.)
 **Learn:** `#[test]`, `cargo test`, integration tests in `tests/`,
 doc-tests (the `///` examples *are* tests), `#[cfg(test)]` helpers;
 `cargo clippy` (treat warnings as errors in CI: `-D warnings`);
-`cargo fmt`; `rust-analyzer` features; rustdoc (`cargo doc --open`),
-intra-doc links; `tracing`/`log` structured logging; profiling triage
+`cargo fmt`; tool *configuration* — `rustfmt.toml` (edition, max_width),
+the `[lints]` table in `Cargo.toml` (`[lints.rust]` / `[lints.clippy]`
+levels, so CI-only lints live in the manifest, not in CI YAML),
+`.vscode/settings.json` for `rust-analyzer` features; rustdoc
+(`cargo doc --open`), intra-doc links; `tracing`/`log` structured
+logging; profiling triage
 on *this* Windows host: `samply` or the Visual Studio Profiler
 (`perf`/VTune are the Linux equivalents — recognise them, don't install
 them here), `cargo flamegraph` conceptually; benchmarks with Criterion
@@ -526,8 +556,9 @@ on the build **and** one `proptest` roundtrip target passing.
 **Learn:** crates.io metadata (license, description, repository,
 keywords, categories); semver + MSRV (`rust-version` field, CI matrix
 over toolchains); docs.rs build; `#![warn(missing_docs)]`; README +
-LICENSE + CHANGELOG; `cargo publish --dry-run` in CI; yanking and
-version bumps; the crates.io account/token flow.
+LICENSE + CHANGELOG; `cargo login` + token handling (never commit a
+token); `cargo package` (what actually ships) and `cargo package --list`;
+`cargo publish --dry-run` in CI; yanking and version bumps.
 
 **Build:** publish one real, useful crate (even a tiny one — a string
 helper, a macro, a collection).
