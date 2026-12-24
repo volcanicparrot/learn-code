@@ -52,6 +52,11 @@ write safe `unsafe` code when it is actually justified.
    `STACKOVERFLOW.md`).
 5. **Never add a feature you cannot explain.** If you cannot say *why*
    `Rc` instead of `&`, you are not done with that phase.
+6. **`SYNTAX.md` is a phase-unfiltered reference.** It documents the whole
+   language from day one — you will legitimately peek at §10 iterators or
+   §8 collections before their phase arrives. That's fine; the roadmap
+   controls *when you must master* each topic, not when you're allowed to
+   look it up.
 
 ## The shape of the whole journey
 

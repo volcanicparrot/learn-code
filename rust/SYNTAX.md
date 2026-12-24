@@ -87,6 +87,12 @@ Overflow: in debug builds arithmetic overflow **panics**; in release it
 wraps. Use `checked_add`, `saturating_add`, `wrapping_add`,
 `overflowing_add`, `unchecked_add` (unsafe) deliberately.
 
+⚠️ **Compile-time overflow is denied:** `255u8 + 1u8` on literals is
+rejected at compile time (`arithmetic_overflow`, deny-by-default) — it
+never reaches runtime. A debug-vs-release overflow demo therefore needs
+a function boundary or runtime input (parse the numbers, then add).
+(The Phase 1 gate says this explicitly so the exercise is writable.)
+
 ### Compound & reference types
 
 <!-- SNIP:OK -->
@@ -506,6 +512,25 @@ let line = input.trim();          // &str, no trailing \n — compare/parse THIS
 match or `?` instead. `String::new()` is the empty owned string;
 `String::from("…")` starts non-empty.
 
+**⚠️ EOF:** at end-of-input `read_line` returns **`Ok(0)`** (zero bytes
+read) — it does not error and does not block. A `loop { read_line; parse; }`
+that ignores the byte count spins forever on piped/closed stdin (a
+learner produced 474 MB of "not a number" output this way). Always
+break on `0`:
+
+```rust
+use std::io;
+let mut buf = String::new();
+loop {
+    buf.clear();
+    match io::stdin().read_line(&mut buf) {
+        Ok(0) => break,              // EOF: stop, do not parse the empty line
+        Ok(_) => println!("got: {}", buf.trim()),
+        Err(e) => { eprintln!("read error: {e}"); break; }
+    }
+}
+```
+
 ### Strings — know these four
 
 ```rust
@@ -522,6 +547,20 @@ let cow: std::borrow::Cow<'_, str> = std::borrow::Cow::Borrowed(lit);
 
 Indexing a `String` with `[i]` is **not allowed** (use slices or
 `.chars().nth(i)`). Slicing at a non-char-boundary panics.
+
+### Arrays of non-`Copy` values (the `[String; N]` trap)
+
+`[String::new(); 3]` fails with E0277 (`String` is not `Copy` — repeat
+syntax requires `Copy`). The idiomatic fix is an inline const block:
+
+```rust
+let mut tasks: [String; 3] = [const { String::new() }; 3];  // each slot its own String
+tasks[0].push_str("first");
+let _ = &tasks;
+```
+
+(Verified: the compiler's own `help:` suggests exactly this.) Until
+Phase 4b's `Vec`, this is how fixed-size string tables work.
 
 ### Choosing a collection
 
@@ -709,6 +748,26 @@ for x in nums.clone() { let _ = x; }    // IntoIterator by value (consumes the c
 for x in nums.iter_mut() { *x += 1; }   // mutable
 ```
 
+### Streaming lines (file/reader → iterator)
+
+```rust
+use std::fs::File;
+use std::io::{BufRead, BufReader};
+
+fn stream_lines(path: &str) -> std::io::Result<Vec<String>> {
+    let reader = BufReader::new(File::open(path)?);
+    let mut out = Vec::new();
+    for line in reader.lines() {        // io::Result<String> per line
+        out.push(line?);
+    }
+    Ok(out)
+}
+fn count_lines(path: &str) -> std::io::Result<usize> {
+    let reader = BufReader::new(File::open(path)?);
+    Ok(reader.lines().count())          // count() includes Err items — check them in real code
+}
+```
+
 Iterator adapters (lazy — nothing runs until a consumer pulls):
 `map`, `filter`, `filter_map`, `enumerate`, `zip`, `chain`, `take`,
 `skip`, `take_while`, `skip_while`, `flat_map`, `scan`, `inspect`,
@@ -765,7 +824,10 @@ outside tests and `main`, from Phase 2 on** (see ROADMAP Phase 2).
 same, with your message. Custom errors: `enum MyErr { … }` +
 `impl std::error::Error`; derive with the `thiserror` crate; wrap with
 `anyhow` in binaries. `fn main() -> Result<(), MyErr>` runs `Termination`
-(requires `MyErr: Debug`).
+(requires `MyErr: Debug`). The full manual shape (`#[derive(Debug)]` +
+hand-written `Display` + `impl Error`) is the worked block in **§9,
+"Display — printing your types like a human"** — copy that shape;
+`thiserror` generates exactly it.
 
 ---
 
@@ -1153,7 +1215,7 @@ Workspace: `[workspace] members = ["crates/*"]` in the root `Cargo.toml`.
 ```rust
 // String &str
 "abc".len()  .is_empty()  .to_string()  .to_owned()  .chars()  .bytes()
-             .trim()  .trim_start()  .trim_end()  .split('_')  .split_whitespace()
+             .trim()  .trim_start()  .trim_end()  .split('_')  .split_whitespace()  .splitn(2, ' ')
              .contains("b")  .starts_with("a")  .ends_with("c")  .replace("a","x")
              .to_lowercase()  .to_uppercase()  .parse::<u32>()  .lines()  .as_bytes()
 s.push('x')  s.push_str("y")  s.insert_str(0, "pre")  s.clear()

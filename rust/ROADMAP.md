@@ -38,6 +38,16 @@ cargo build --release  # optimised binary in target/release/
 cargo clippy; cargo fmt   # the daily duo — from day one, not Phase 14
 ```
 
+**PowerShell host notes (learned the hard way — save yourself the cycle):**
+- There is **no `< file` redirection** in PowerShell (`<` is a parse
+  error). Pipe instead: `Get-Content input.txt | .\target\debug\app.exe`.
+- `Set-Content` writes ANSI by default — `rustc` then rejects your
+  source ("stream did not contain valid UTF-8"). Use ASCII-only edits or
+  `Set-Content -Encoding UTF8`.
+- Cargo writes progress to stderr, so PowerShell prints
+  `NativeCommandError` / "Exit code: 1" noise **even on success**.
+  Judge a build by its `Finished …` line, not by the red text.
+
 **Build:** `hello_rust` — prompt for your name, read a line from stdin,
 echo it back. The whole program (note where `mut` becomes necessary):
 
@@ -59,9 +69,10 @@ removing `mut` and read E0596 — and diagnose it cold. Finish with:
 `git config --global user.name "you"` + `user.email`), `git branch -M main`,
 `git remote add origin <your-repo-url>`, `git push -u origin main`.
 
-**Gate (artifact):** pushed repo with the working echo program; written
-paraphrase of E0308; second planted error diagnosed in writing. No
-looking any of it up.
+**Gate (artifact):** working echo program committed locally (pushed if
+you have a GitHub account — local `git init` + commit satisfies the
+substance); written paraphrase of E0308; second planted error
+diagnosed in writing. No looking any of it up.
 
 ## Phase 1 — Values, Types, Control Flow (≈ 20 h)
 
@@ -111,9 +122,12 @@ you may use just enough iterator surface to survive Phase 2:
 
 **Gate (artifact + rubric):** working programs using (a) `loop` with a
 `break` value, (b) a labelled `break`, (c) `match` with guards and
-ranges, (d) an overflow demo differing between debug and release;
-written answer: when `let mut x` vs shadowing, and when `as` vs
-`try_into()`. Two of four code items wrong = repeat the phase.
+ranges, (d) an overflow demo differing between debug and release —
+**write (d) behind a function boundary or with runtime-parsed input**:
+literal overflow (`255u8 + 1u8`) is *compile-denied* (`arithmetic_overflow`),
+it never reaches runtime (SYNTAX §1). Written answer: when `let mut x`
+vs shadowing, and when `as` vs `try_into()`. Two of four code items
+wrong = repeat the phase.
 
 ## Phase 2 — Functions, Strings, Testing, Error Basics (≈ 25 h)
 
@@ -135,6 +149,10 @@ Phase 12) — this phase's error handling is explicit `match`.
 **Build:** a command-line to-do list using only `String`/`&str` and
 arrays: add/list/done persisted to a text file with `std::fs`. Parse
 input carefully; bad input must produce a message, never a panic.
+Fixed-size string storage uses the const-block recipe
+`[const { String::new() }; N]` (SYNTAX §8 — plain repeat syntax needs
+`Copy`, `String` isn't). Loop reads must break on EOF `Ok(0)`
+(SYNTAX §8 stdin block) or piped runs spin forever.
 Ship with tests in this exact skeleton shape (it's the shape every
 Rust project uses):
 
@@ -298,7 +316,8 @@ selection (`Fn`/`FnMut`/`FnOnce` — pick the weakest that works);
 `partition`, `for_each`; `for` loops desugar to `IntoIterator`;
 consuming vs borrowing iterators (`iter`/`iter_mut`/`into_iter`;
 `Iterator` in `for` = `into_iter()`); slice methods `chunks(N)` /
-`windows(N)` (not `Iterator` adapters); also here: `BufRead::lines`,
+`windows(N)` (not `Iterator` adapters); also here: `BufRead::lines` /
+`BufReader` (worked example: SYNTAX §10 "Streaming lines"),
 `HashMap::entry` — the log-analyser build needs both.
 
 **Build:** a log-file analyser: stream lines, filter errors, group by

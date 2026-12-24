@@ -71,6 +71,7 @@ search recipe. Deep dives on the big five are in
 | E0583 | file not found for module | modules | `mod foo;` needs `foo.rs` or `foo/mod.rs` |
 | E0463 | can't find crate | dependencies | add to `[dependencies]` (see LIBRARIES) |
 | E0658 | use of unstable feature | stability | it needs nightly, or a newer stable — check the feature's status |
+| E0571 | break with value from a for/while loop | control flow | values only come out of `loop` — use a labelled `loop` (`'outer: loop { break 'outer v; }`) or restructure with a variable |
 
 ## Families by range
 

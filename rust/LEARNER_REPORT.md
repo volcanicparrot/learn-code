@@ -53,3 +53,31 @@ call (no API), the Phase 3 gate (no `impl Drop`). All three are now
 bridged in the docs. Phase 1 density (0.5 + scalars + control flow +
 overflow + casting in one phase) remains heavy — deliberate for a
 gate-kept phase; split 0.5 into two sittings if needed.
+
+---
+
+# Second learner pass — independent corroboration (Phases 0–5)
+
+A second cold-beginner walkthrough (same strict rules; deeper log)
+independently hit the **same** blockers — dlltool on the `-gnu` host,
+rand API with zero call-site code, manual `Display` body never shown —
+and added three new ones, all fixed:
+
+- **EOF spin:** `read_line` returns `Ok(0)` at EOF; a guessing-game loop
+  that ignores the byte count produced 474 MB of output before being
+  killed. → EOF blocks in SYNTAX §8 (break on `Ok(0)`), ROADMAP Phase 2,
+  STACKOVERFLOW panics list.
+- **Compile-time overflow deny:** `255u8 + 1u8` is rejected at compile
+  time (`arithmetic_overflow`), making the Phase 1 gate's literal demo
+  unwritable. → SYNTAX §1 warning + gate rewritten to require a fn
+  boundary / parsed input.
+- **`[String; N]` trap:** `[String::new(); 3]` needs `Copy` (E0277);
+  fix is `[const { String::new() }; N]`. → SYNTAX §8 subsection +
+  Phase 2 Build recipe. (Also: E0571 added to ERROR_INDEX top-40,
+  `splitn` to §21, `BufReader::lines` worked example in §10, PowerShell
+  host notes in Phase 0, README now states SYNTAX is phase-unfiltered,
+  Phase 4b is a real scheduled half-phase — no phantom references.)
+
+**Second-pass confidence:** 7/10 (docs + Book), Phases 0/3/4/5 YES,
+Phases 1–2 YES with the fixes above applied. The doc→error→help→fix
+loop held every time an error was hit.

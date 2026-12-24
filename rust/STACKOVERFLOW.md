@@ -180,7 +180,7 @@ SO: `[rust] future cannot be sent between threads`, `[rust] async mutex across a
 | `failed to parse manifest` / edition errors | `edition = "2024"` needs rustc ≥ 1.85; older toolchains: set `edition = "2021"` or `rustup update stable` |
 | `cannot find macro 'println'` / missing crates | `println!` is std prelude — always available; a missing-macro error means a *custom* macro whose crate isn't a dependency (add under `[dependencies]` + `use`) or a typo |
 | linker errors (`undefined reference`) on Windows | needs MSVC tools (Visual Studio Build Tools) for the `x86_64-pc-windows-msvc` target; or switch to `-gnu` toolchain via rustup |
-| `error calling dlltool 'dlltool.exe': program not found` on a **`-gnu`** Windows host (e.g. from `getrandom`/rand builds) | you're *already* on `-gnu` — it needs mingw binutils on `PATH` (`C:\msys64\mingw64\bin`, or install MSYS2/MinGW-w64). `-gnu` is NOT a free pass; check `rustc -vV` (host line) first |
+| `error calling dlltool 'dlltool.exe': program not found` on a **`-gnu`** Windows host (e.g. from `getrandom`/rand builds) | you're *already* on `-gnu` — it needs mingw binutils on `PATH` (`C:\msys64\mingw64\bin`, or the rustup self-contained `...\bin\self-contained` dir, or install MSYS2/MinGW-w64). `-gnu` is NOT a free pass; check `rustc -vV` (host line) first. **Beware:** `cargo check` can pass while `cargo build` fails here — `check` skips the link step that needs dlltool |
 | `linker 'x86_64-w64-mingw32-clang' not found` (gnullvm target) | that target needs clang-mingw; usually simpler to switch host to `stable-x86_64-pc-windows-msvc` with VS Build Tools |
 | `cc-rs: failed to find tool "gcc.exe"` (reqwest/rustls/aws-lc builds) | a C compiler is required at *build* time for TLS crates — install MSVC Build Tools or mingw gcc **before** Phase 11 (not just Phase 15) |
 | `target/debug` huge / disk full | `cargo clean` (safe: it's a cache, rebuilds from source) |
@@ -189,6 +189,7 @@ SO: `[rust] cargo linker error windows`, `[rust] failed to parse manifest editio
 
 ## Panics you will meet (runtime, not compile)
 
+- `read_line` infinite loop at EOF → `read_line` returns `Ok(0)` at end-of-input; **break on `Ok(0)`** or piped input spins forever spewing parse errors (real learner incident: 474 MB of output). See SYNTAX §8 stdin block.
 - `index out of bounds` → use `.get(i)` and match, or check bounds.
 - `byte index N is not a char boundary` → slice Strings by char
   boundaries: `.chars()`, or find boundaries with
