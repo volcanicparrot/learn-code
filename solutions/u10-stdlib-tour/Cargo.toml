@@ -1,0 +1,6 @@
+[package]
+name = "u10-stdlib-tour"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
