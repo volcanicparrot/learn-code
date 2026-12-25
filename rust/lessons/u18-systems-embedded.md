@@ -73,6 +73,23 @@ still compile on their own.
 **Checkpoint:** Which layer provides `Vec`, and what must exist before
 it works? *(Answers: `alloc`; a registered global allocator.)*
 
+
+**Quick check** (try it before peeking):
+
+`Vec` lives in which layer, and what must exist
+    before it works?
+    A. `core`; nothing  B. `alloc`; a registered global allocator
+    C. `std`; an OS  D. `alloc`; `#[panic_handler]`
+
+<details>
+<summary>Answer</summary>
+
+B. `Vec` is `alloc`; it needs a registered global
+    allocator (in `core`-only code: supplied by the binary/runtime, or
+    not at all — cf. heapless, 18.6).
+
+</details>
+
 ### 18.2 `#![no_std]` Crate Shape
 
 **Idea:** a `no_std` library starts with `#![no_std]` and imports from
@@ -117,6 +134,24 @@ bare metal; a `no_std` binary cannot return from `main` — its signature
 is `-> !`.
 **Checkpoint:** Who supplies `#[panic_handler]` in a real firmware
 build? *(Answers: the final binary, via `panic-halt`/`panic-probe` or its own one handler; never the library.)*
+
+
+**Quick check** (try it before peeking):
+
+A library crate defines its own
+    `#[panic_handler]`, and the binary also depends on `panic-halt`.
+    Building the final binary gives:
+    A. a warning only  B. a duplicate-panic-handler link error
+    C. the library handler wins silently  D. it compiles; handlers merge
+
+<details>
+<summary>Answer</summary>
+
+B. Two `#[panic_handler]`s (or a handler plus panic-halt's)
+    is a duplicate lang-item error at link time. Libraries never define
+    one; the final binary supplies exactly one.
+
+</details>
 
 ### 18.3 `embedded-hal` Traits (and Mocking Them)
 
@@ -183,6 +218,30 @@ it — check the version in `Cargo.toml` before trusting a tutorial.
 **Checkpoint:** Why do drivers take `P: OutputPin` instead of a chip
 type? *(Answers: one trait boundary lets any MCU or mock implement it.)*
 
+
+**Quick check** (try it before peeking):
+
+`mirror` returns `Result<(), O::Error>` but maps
+    the *sensor's* error through `unreachable!()`. Rewrite the signature
+    (and the error line) so a sensor error propagates to the caller
+    instead of panicking. Two changed lines maximum.
+
+<details>
+<summary>Answer</summary>
+
+
+    ```text
+    fn mirror<I: InputPin, O: OutputPin>(sensor: &I, led: &mut O)
+        -> Result<(), MirrorError<I::Error, O::Error>> {
+        if sensor.is_high().map_err(MirrorError::Sensor)? { led.set_high()? } else { led.set_low()? }
+        Ok(())
+    } // with a two-variant error enum; led error maps via From or explicit match
+    ```
+    The point: two different error types cannot share one `?` without a
+    combined error type — `unreachable!()` was hiding exactly that.
+
+</details>
+
 ### 18.4 Embassy Async Embedded
 
 **Idea:** Embassy gives a single-core cooperative async executor plus
@@ -227,6 +286,26 @@ or `cortex_m::asm::delay` inside a task starve every other task because
 the executor is single-threaded.
 **Checkpoint:** What makes Embassy fit an MCU without an OS? *(Answers: static-sized futures, interrupt wake-ups, WFI idle, no thread stacks.)*
 
+
+**Quick check** (try it before peeking):
+
+In three lines: spawn the §18.4 `blink`
+    task from `main`, then park `main` forever without busy-waiting.
+
+<details>
+<summary>Answer</summary>
+
+
+    ```text
+    spawner.spawn(blink(led)).unwrap();
+    core::future::pending::<()>().await;
+    ```
+    (Third line variant: loop awaiting a channel.) ★ `'static`/`Send`
+    args and the single-threaded executor are the trap; a blocking delay
+    inside a task starves everything else.
+
+</details>
+
 ### 18.5 RTIC Tasks, Priorities & Resources
 
 **Idea:** RTIC (Real-Time Interrupt-driven Concurrency) is *not* async.
@@ -239,6 +318,9 @@ preempts a lower one, and `#[local]` state needs no lock at all.
 <!-- SNIP:FRAG — needs rtic + stm32f4xx-hal + matching PAC -->
 ```rust
 // Cargo.toml: rtic = "2", stm32f4xx-hal = { features = ["stm32f407"] }
+// RTIC 2.x shape (this lesson previously showed the RTIC 1.x tuple return,
+// which does not build on the pinned rtic 2): shared/local state is declared
+// with #[shared]/#[local] statics and init returns the resource structs.
 #[rtic::app(device = stm32f4xx_hal::pac, dispatchers = [EXTI0])]
 mod app {
     use stm32f4xx_hal::{gpio::GPIOC, pac::TIM2};
@@ -249,10 +331,9 @@ mod app {
     #[local]
     struct Local { led: stm32f4xx_hal::gpio::Pin<'C', 13> }
 
-    #[init]
-    fn init(cx: init::Context) -> (Shared, Local, init::Monotonics) {
-        (Shared { ticks: 0 }, Local { led: cx.device.GPIOC.pc13.into() },
-         init::Monotonics())
+    #[init(local = [led: GPIOC])]
+    fn init(mut cx: init::Context) -> (Shared, Local) {
+        (Shared { ticks: 0 }, Local { led: cx.local.led.pc13.into() })
     }
 
     #[task(binds = TIM2, priority = 2, shared = [ticks])]
@@ -275,6 +356,25 @@ disappear when priorities differ.
 across a long computation — every tick of latency is measurable on real
 hardware.
 **Checkpoint:** RTIC vs Embassy in one line? *(Answers: RTIC = preemptive interrupt priorities with static locks; Embassy = cooperative async state machines.)*
+
+
+**Quick check** (try it before peeking):
+
+Which one-liner is correct?
+    A. RTIC = cooperative futures; Embassy = preemptive priorities
+    B. RTIC 2's `#[init]` returns `(Shared, Local, Monotonics)`
+    C. RTIC = preemptive interrupt priorities with static, lock-analyzed
+    sharing; Embassy = cooperative async state machines
+    D. both run one OS thread per task
+
+<details>
+<summary>Answer</summary>
+
+C. B is the trap: the `(Shared, Local, Monotonics)` tuple
+    is RTIC 1.x; RTIC 2 declares monotonics separately. (See §1/18.5 —
+    the lesson's own snippet mixes the two.)
+
+</details>
 
 ### 18.6 `heapless` Fixed-Capacity Collections
 
@@ -300,7 +400,7 @@ fn collect_frame(bytes: &[u8]) -> Result<Vec<u8, 64>, usize> {
 
 fn label(id: u16) -> String<32> {
     let mut s = String::new();
-    // push_str returns Result<(), &str> when capacity is exceeded
+    // push_str returns Result<(), ()> on overflow — the Err payload is unit, NOT the rejected &str (verified heapless 0.8.0)
     let _ = s.push_str("sensor/");
     let _ = core::fmt::write(&mut s, format_args!("{id}"));
     s
@@ -320,6 +420,20 @@ bytes; confirm `Err(7)` is the *rejected* element, not a panic.
 a `Vec<u8, 1024>` on a small Cortex-M stack hurts; prefer `static`
 or `#[local]` in RTIC.
 **Checkpoint:** What does `Vec<u8, 64>::push` return on a full buffer? *(Answers: `Err(value)` — the original element is returned to the caller.)*
+
+
+**Quick check** (try it before peeking):
+
+§18.6's `collect_frame(&[7u8; 65])` (capacity
+    64) returns:
+
+<details>
+<summary>Answer</summary>
+
+`Err(7)`. (Compiled against real heapless 0.8.0 outside
+    the repo: the 65th byte is handed back, buffer keeps 64.)
+
+</details>
 
 ### 18.7 `defmt` Deferred Formatting
 
@@ -361,6 +475,24 @@ and watch formatting fail.
 the `defmt` feature on dependency crates to log their types.
 **Checkpoint:** Why is `defmt::info!` smaller than on-device formatting? *(Answers: format string stays in ELF; only raw args go over the wire.)*
 
+
+**Quick check** (try it before peeking):
+
+Firmware code: `defmt::debug!("frame={:?}", s);`
+    fails to compile because `Sample` has no `Format` impl in scope.
+    Fix it with one changed line (the lesson's derive line counts as the
+    fix if you add it — say where).
+
+<details>
+<summary>Answer</summary>
+
+** add `#[derive(defmt::Format)]` on `Sample` (the lesson's
+    own derive line, placed on the struct). Without it, `{:?}` has no
+    `Format` impl. If instead you format manually, use the defmt
+    specifiers: `defmt::debug!("adc={=u16}", s.millivolts)`.
+
+</details>
+
 ### 18.8 Cross-Compile + `probe-rs` Flash-and-Log Loop
 
 **Idea:** the host compiles for the target triple, `probe-rs` flashes
@@ -392,6 +524,27 @@ Cortex-M0/M0+ use `thumbv6m-none-eabi`, and for M3/M4 without FPU use
 **Checkpoint:** What do you need in `.cargo/config.toml` so `cargo run`
 flashes the board? *(Answers: `[build] target` plus a `[target.<triple>] runner` invoking `probe-rs run --chip <chip>`.)*
 
+
+**Quick check** (try it before peeking):
+
+Write the three lines of
+    `.cargo/config.toml` that make plain `cargo run --release` flash an
+    STM32F407 over probe-rs.
+
+<details>
+<summary>Answer</summary>
+
+
+    ```toml
+    [build]
+    target = "thumbv7em-none-eabihf"
+    [target.thumbv7em-none-eabihf]
+    runner = "probe-rs run --chip STM32F407VGTx"
+    ```
+    (Chip name must match your board.)
+
+</details>
+
 ### 18.9 `mmap` Deep: Full Unsafe Invariant
 
 **Idea:** `memmap2::Mmap::map(&file)` is `unsafe` because a `&[u8]`
@@ -410,6 +563,7 @@ use memmap2::{Mmap, MmapMut};
 use std::fs::{File, OpenOptions};
 
 fn count_marker(path: &str, needle: &[u8]) -> std::io::Result<usize> {
+    assert!(!needle.is_empty(), "windows(0) panics — guard the empty needle (verified)");
     let file = File::open(path)?;
     // SAFETY: path is opened read-only and this process never writes to
     // or truncates it; callers guarantee no external writer mutates the
@@ -443,9 +597,30 @@ runs and observe the crash the invariant was protecting against.
 **Gotcha:** `Mmap` length is the file length *at map time*; a growing
 file isn't visible in the existing slice, and a shrinking file breaks
 the slice's validity. Keep the `File` handle alive only as long as
-needed — the mapping itself holds the underlying reference.
+needed — note `Mmap` does **not** borrow the `File` (no lifetime tie): keeping the handle alive is your discipline, not the type's.
 **Checkpoint:** State the `unsafe` invariant for `Mmap::map` in one
 sentence. *(Answers: the mapped file must not be mutated or truncated by anyone for the lifetime of the mapping, or the `&[u8]` becomes invalid.)*
+
+
+**Quick check** (try it before peeking):
+
+The `unsafe` invariant for `Mmap::map` is:
+    A. the `File` handle must outlive the `Mmap`
+    B. nobody may mutate or truncate the file for the mapping's whole
+    lifetime, or the `&[u8]` becomes invalid (SIGBUS/UB on Unix)
+    C. the file must be opened read-write
+    D. the mapping must be flushed before drop
+
+<details>
+<summary>Answer</summary>
+
+B. That sentence *is* the invariant. A is the popular
+    misconception (memmap2 does not borrow the `File`); C and D are
+    invented. ★ Bonus trap from §1: `count_marker(path, b"")` panics in
+    `windows(0)` — verified — so the lesson's wrapper needs a length
+    guard its signature doesn't advertise.
+
+</details>
 
 ### 18.10 Signal Handling (Unix `signal-hook` + Windows Note)
 
@@ -499,6 +674,25 @@ verify the loop exits on its own rather than being killed mid-write.
 Windows host; `signal-hook` won't compile for Windows targets.
 **Checkpoint:** Why must a signal handler only flip an atomic? *(Answers: it can interrupt arbitrary code, so allocation or locking inside it can deadlock or corrupt state.)*
 
+
+**Quick check** (try it before peeking):
+
+§18.10's `run_until_signal`, compiled and run
+    on this Windows host (the `#[cfg(windows)]` block sets nothing). The
+    user presses Ctrl-C. What happens to "shutdown clean"?
+    A. it prints  B. the process is terminated by the OS default; the
+    message never prints  C. the loop exits via the flag  D. it hangs
+
+<details>
+<summary>Answer</summary>
+
+B. With an empty `#[cfg(windows)]` block nothing sets the
+    flag; Ctrl-C kills the process by OS default and "shutdown clean"
+    never prints. (On Unix the same code prints it — the cfg is the
+    whole difference.)
+
+</details>
+
 ### 18.11 Memory Layout: `repr(C)` and `repr(transparent)`
 
 **Idea:** Rust's default `#[repr(Rust)]` gives **no** field-order or
@@ -542,11 +736,31 @@ fn main() {
 **Try it:** remove `#[repr(C)]`, print the offsets again, and see they
 are no longer promised (often reordered); then add `#[repr(packed)]`
 and measure the size drop plus the unaligned-read cost.
-**Gotcha:** taking a reference to a `#[repr(packed)]` field is UB-ish
-in practice (E0793 on unaligned refs) — copy with `.read_unaligned()`
-instead; `offset_of!` is stable and const-evaluable.
+**Gotcha:** taking a reference to a `#[repr(packed)]` field is a **hard
+error E0793** (not UB-ish — the compiler refuses) — copy the value out or
+use `.read_unaligned()`; `offset_of!` is stable and const-evaluable.
 **Checkpoint:** Wrapper around `u32` that must have identical layout —
 which repr? *(Answers: `#[repr(transparent)]`.)*
+
+
+**Quick check** (try it before peeking):
+
+`#[repr(packed)] struct H { kind: u8, len: u16 }`
+    — `let r: &u16 = &h.len;` fails E0793. Fix it in one line so `r_len_shown`
+    below compiles and prints the value.
+    ```text
+    let len = /* your one line */; println!("{len}");
+    ```
+
+<details>
+<summary>Answer</summary>
+
+** `let len = h.len;` (copy the field out by value; then use
+    the local). Taking `&h.len` on a `#[repr(packed)]` struct is E0793 —
+    verified: "reference to field of packed struct is unaligned." For
+    raw-pointer contexts the equivalent is `ptr.read_unaligned()`. ★
+
+</details>
 
 ### 18.12 Allocator Awareness (and the Unstable `Allocator` Trait)
 
@@ -556,8 +770,10 @@ use a pool, or point at external SRAM on an MCU. `Layout` describes
 size and alignment; `alloc`/`dealloc` must honor both, and returning
 null on failure is how OOM is reported. The *newer* `core::alloc::Allocator`
 trait (RFC 2116, `allocator_api`) lets containers take an allocator as a
-generic parameter, but it is **unstable on stable rustc 1.100.1** — read
-it, don't ship it on stable.
+generic parameter — **stable since 1.100.0** (verified: `Vec::new_in`
+with a custom counting allocator compiles and runs on stable 1.100.1,
+no feature gate; the old `#![feature(allocator_api)]` line now fails
+E0554 because the feature was partially stabilized).
 
 <!-- SNIP:OK -->
 ```rust
@@ -565,15 +781,14 @@ it, don't ship it on stable.
 //   core::alloc::{GlobalAlloc, Layout}         <- stable traits/types
 //   #[global_allocator] static A: MyAlloc;      <- stable global hook
 //   alloc::alloc::{alloc, dealloc, handle_alloc_error}
-//   core::alloc::Allocator                     <- UNSTABLE on stable:
-//      requires #![feature(allocator_api)] on nightly; lets Vec<T, A>
-//      carry a per-container allocator instead of one global one.
+//   core::alloc::Allocator                     <- STABLE since 1.100.0:
+//      lets Vec<T, A> carry a per-container allocator instead of one global one.
 //   On no_std: `extern crate alloc;` + one `#[global_allocator]`, or
 //   no alloc at all and fixed-capacity heapless types (18.6).
 fn allocator_notes() -> [&'static str; 3] {
     ["GlobalAlloc + #[global_allocator]: stable global hook",
      "Layout: size + align; dealloc must match the Layout used",
-     "core::alloc::Allocator: nightly-only (#![feature(allocator_api)])"]
+     "core::alloc::Allocator: stable since 1.100.0 (Vec::new_in)"]
 }
 fn main() { for n in allocator_notes() { println!("{n}"); } }
 ```
@@ -582,9 +797,9 @@ fn main() { for n in allocator_notes() { println!("{n}"); } }
 `std::alloc::System` wrapper and print total allocated bytes at exit;
 compare with `heapless` (no global allocator touched at all).
 
-<!-- SNIP:FRAG — needs nightly for core::alloc::Allocator (#![feature(allocator_api)]) -->
+<!-- SNIP:FRAG — stable since 1.100.0 (verified Vec::new_in compiles+runs on stable); needs alloc crate shape, see text -->
 ```rust
-#![feature(allocator_api)] // nightly only; do not put in a stable crate
+// NO #![feature] needed: stable since 1.100.0 (the feature line now errors E0554).
 use core::alloc::{AllocError, Allocator, Layout};
 use core::ptr::NonNull;
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -607,10 +822,8 @@ unsafe impl<A: Allocator> Allocator for Counting<A> {
     }
 }
 
-// Reading sketch: `Vec<u8, Counting<std::alloc::System>>` would carry
-// this allocator per container — that API is nightly-only on 1.100.1.
-// On stable, wrap `std::alloc::System` in a `GlobalAlloc` impl with
-// `#[global_allocator]` instead (one global counter, no generic param).
+// Verified shape (stable 1.100.1): `Vec::new_in(Counting(std::alloc::System))`
+// compiles and runs with NO feature gate — counter reads 8 after 2 pushes.
 fn main() {
     println!("counted bytes: {}", BYTES.load(Ordering::Relaxed));
 }
@@ -620,7 +833,34 @@ fn main() {
 `alloc` recurses infinitely; use raw pointers and atomics only. On
 bare metal, `alloc` also needs `#[alloc_error_handler]` or the
 `alloc-error-handler` configuration of your runtime crate.
-**Checkpoint:** Can a stable 1.100.1 crate use `Vec<T, MyAllocator>`? *(Answers: no — `core::alloc::Allocator` needs `#![feature(allocator_api)]` on nightly; `#[global_allocator]`/`GlobalAlloc` is the stable option.)*
+**Checkpoint:** Can a stable 1.100.1 crate use `Vec<T, MyAllocator>`? *(Yes — `core::alloc::Allocator` is stable since 1.100.0; `Vec::new_in` verified. `#[global_allocator]` remains the way to replace the process-wide default.)*
+
+**Quick check** (try it before peeking):
+
+Contrary to §18.12's checkpoint, write
+    three lines that, on **stable** rustc 1.100.1 with no `#![feature]`,
+    create a `Vec<u8>` carrying a custom (counting) allocator per
+    container, and push one byte.
+
+<details>
+<summary>Answer</summary>
+
+
+    ```text
+    let mut v: Vec<u8, Counting<System>> = Vec::new_in(Counting(System));
+    v.push(7);
+    ```
+    with the lesson's own `Counting<A>(A)` + `unsafe impl Allocator`
+    block above it. (Compiled and ran on stable 1.100.1: `Vec = [7]`,
+    counting wrapper over two pushes reads 8 bytes. No `#![feature]`
+    anywhere.) ★★ The §18.12 checkpoint answer ("no — nightly needed")
+    is wrong for this toolchain; rustc itself warns the feature "has been
+    partially stabilized since 1.100.0."
+
+---
+
+</details>
+
 
 ---
 

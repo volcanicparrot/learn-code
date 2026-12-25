@@ -28,6 +28,21 @@ pub fn ndarray_summary() -> (Vec<usize>, f64, f64, f64) {
 **Gotcha:** `.mean()` returns `Option` (empty arrays) — handle it.
 **Checkpoint:** `a[[1, 2]]` indexes (row, col) — order? *(row slice, then column)*
 
+
+**Quick check** (try it before peeking):
+
+`let e: Array2<f64> = Array2::zeros((0, 3)); e.mean()`
+   evaluates to:
+   A. `Some(0.0)`  B. `None`  C. NaN  D. it panics
+
+<details>
+<summary>Answer</summary>
+
+B (`None`). Empty arrays have no mean; `mean()` is an
+   `Option`. (Compiled: `(0,3)` zeros → `mean() == None`, `sum() == 0`.)
+
+</details>
+
 ### 16.2 Linalg with `nalgebra`
 
 **Idea:** `Vector3`/`Matrix3` linear algebra for graphics/science: dot, cross, norms, solves.
@@ -49,6 +64,23 @@ pub fn linalg_summary() -> (f64, Vector3<f64>, f64, Vector3<f64>) {
 **Try it:** normalize (guard zero vector) + determinant of a 2×2.
 **Gotcha:** column-major storage surprises C-trained eyes — check `Matrix3::new` arg order (row-major listing, column-major memory).
 **Checkpoint:** `a.norm()` of (3,4,0)? *(5.0)*
+
+
+**Quick check** (try it before peeking):
+
+With `m = Matrix3::new(1.0, 2.0, 3.0, 0.0, 1.0, 4.0, 5.0, 6.0, 0.0)`,
+   what is `m * Vector3::new(1.0, 0.0, 0.0)`?
+   A. `(1, 2, 3)`  B. `(1, 0, 5)`  C. `(3, 4, 0)`  D. `(14, 14, 17)`
+
+<details>
+<summary>Answer</summary>
+
+B. `(1, 0, 5)` `Matrix3::new` lists rows; multiplying by e₁
+   extracts the first *column*, (1, 0, 5). The row-major trap: (1, 2, 3)
+   is the first row, not the answer. (Row entries verified by compiled
+   probe: dot 32, cross (−3, 6, −3), m·a = (14, 14, 17), det = 1.)
+
+</details>
 
 ### 16.3 Statistics with `statrs`
 
@@ -72,6 +104,26 @@ pub fn normal_summary() -> (f64, f64, f64) {
 **Gotcha:** `Normal::new(std=0)` is `Err` — validate parameters at construction.
 **Checkpoint:** cdf vs pdf? *(area-under-curve vs density at a point)*
 
+
+**Quick check** (try it before peeking):
+
+This fails to compile. Fix it with one changed
+   line.
+   ```text
+   use statrs::distribution::{ContinuousCDF, Normal};
+   fn f() -> f64 { let n = Normal::new(0.0, 1.0).unwrap(); n.pdf(1.0) }
+   ```
+
+<details>
+<summary>Answer</summary>
+
+add `Continuous` to the import:
+   `use statrs::distribution::{Continuous, ContinuousCDF, Normal};`
+   `pdf` is a `Continuous` trait method; `cdf` is `ContinuousCDF`. The
+   trait-in-scope trap is the most common statrs beginner error.
+
+</details>
+
 ### 16.4 `polars` DataFrames
 
 **Idea:** `polars` (Rust core — mind the build weight): read CSV, group-by aggregate, sort, head. DataFrame SQL-like ergonomics.
@@ -93,6 +145,29 @@ fn main() { println!("polars shape — see comment"); }
 **Try it:** tiny in-memory `df!` frame → group sum (no file needed).
 **Gotcha:** feature flags change the API surface — pin the version in Cargo.toml.
 **Checkpoint:** Lazy vs eager? *(lazy builds a plan; collect() executes — optimization happens at collect)*
+
+
+**Quick check** (try it before peeking):
+
+In three lines (polars lazy API): read
+   `data.csv` as a lazy frame, group by `cat` summing `val` as `total`,
+   then sort by `total` descending and `collect()` only the head 5 rows.
+
+<details>
+<summary>Answer</summary>
+
+
+   ```text
+   let df = CsvReader::from_path("data.csv")?.finish()?;
+   let out = df.lazy().group_by(["cat"]).agg([col("val").sum().alias("total")])
+       .sort(["total"], SortMultipleOptions::new().with_order_descending(true)).head(Some(5));
+   out.collect()?
+   ```
+   (Definitionally the §16.4 shape; **not compiled** — polars API spelling
+   drifts per minor; check your locked version's docs. The point being
+   tested is plan-vs-collect, not the spelling.)
+
+</details>
 
 ### 16.5 `linfa` Classical ML
 
@@ -125,6 +200,27 @@ pub fn linear_regression_at_four() -> f64 {
 **Try it:** R² score on train data; overfit demo (degree-2 features).
 **Checkpoint:** Classical ML vs deep learning split? *(linfa = tabular/linear; candle/burn = tensors/nets)*
 
+
+**Quick check** (try it before peeking):
+
+Your code builds a `Dataset` from an
+   `ndarray::Array2<f64>` where your crate depends on ndarray 0.17, and
+   rustc rejects it (E0277). Why?
+   A. linfa's `Dataset` wants `(n_features × n_samples)` shape
+   B. linfa 0.9 is built against ndarray 0.16; the 0.17 array is simply a
+   different type — use a renamed 0.16 copy to build datasets
+   C. `Dataset::new` needs `&dyn` targets
+   D. linfa requires f32 features
+
+<details>
+<summary>Answer</summary>
+
+B. linfa 0.9 pins ndarray 0.16; a 0.17 array is a different
+   type no matter how identical the numbers look. The companion's renamed
+   `ndarray16` copy is the sanctioned workaround. ★ version-pin trap.
+
+</details>
+
 ### 16.6 `candle` Tensors
 
 **Idea:** `candle` (HuggingFace): tensors + autograd on CPU/GPU. `Tensor::new`, `matmul`, `backward()`.
@@ -146,6 +242,25 @@ fn main() -> candle_core::Result<()> {
 **Gotcha:** shape errors are runtime `Result`s — validate shapes at construction.
 **Checkpoint:** `reshape` needs same element count? *(yes — total elements invariant)*
 
+
+**Quick check** (try it before peeking):
+
+The 16.6 code builds
+   `a = Tensor::new(&[1f32, 2.0, 3.0, 4.0], &dev)?.reshape((2, 2))?` and
+   multiplies by `Tensor::ones((2, 2), DType::F32, &dev)`. What does
+   `println!("{}", a.matmul(&b)?)` print?
+   A. `[[3, 3], [7, 7]]`  B. `[[1, 1], [1, 1]]`  C. `[[5, 5], [5, 5]]`
+   D. an error — ones can't matmul
+
+<details>
+<summary>Answer</summary>
+
+A. `[[3, 3], [7, 7]]` a = [[1,2],[3,4]]; a·1 = row sums
+   duplicated: [[1+2, 1+2], [3+4, 3+4]]. (By the definition of matmul;
+   candle not compiled this session — see §1/16.6.)
+
+</details>
+
 ### 16.7 `burn` Framework Sketch
 
 **Idea:** `burn` — backend-flexible DL (CPU/GPU/Wasm): `Tensor` + `Module` derive + autodiff, one API many backends.
@@ -166,9 +281,26 @@ fn main() { println!("burn sketch — backend-flexible DL"); }
 **Try it:** pick backend by feature flag; same model code, three runners.
 **Checkpoint:** burn vs candle in one line? *(burn = backend abstraction; candle = HF-native tensors)*
 
+
+**Quick check** (try it before peeking):
+
+With `burn = "0.18"` in Cargo.toml (no features),
+   `type Backend = burn::backend::NdArray<f32>;` fails: "cannot find type
+   `NdArray` in module `backend`." Fix the Cargo.toml line.
+
+<details>
+<summary>Answer</summary>
+
+** `burn = { version = "0.18", features = ["ndarray"] }`. The
+   `NdArray` backend type exists only behind the feature. (Config-level
+   fix; burn's exact module path confirmed only against the lesson's own
+   comment — treat the path with the same skepticism as §1/16.7.)
+
+</details>
+
 ### 16.8 `tch` (Libtorch Bindings)
 
-**Idea:** `tch` wraps PyTorch’s C++ libtorch: full fidelity, heavy toolchain (downloads libtorch ~hundreds MB). Prefer candle/burn unless you need exact PyTorch parity.
+**Idea:** `tch` wraps PyTorch’s C++ libtorch: full fidelity, heavy toolchain (GB-scale libtorch download; needs an MSVC C++ toolchain on Windows and an exact version match — its `download-libtorch` feature fetches the matching build). Prefer candle/burn unless you need exact PyTorch parity.
 
 <!-- SNIP:FRAG — needs tch + libtorch -->
 ```rust
@@ -184,9 +316,33 @@ fn main() { println!("tch = libtorch parity at toolchain cost"); }
 
 **Checkpoint:** When is tch the right call? *(exact PyTorch model fidelity beats build weight)*
 
+
+**Quick check** (try it before peeking):
+
+Write the three lines (Cargo.toml + shell)
+   that get a `tch = "0.20"` dependency building on a Windows box
+   *without* hand-downloading libtorch first.
+
+<details>
+<summary>Answer</summary>
+
+
+   ```toml
+   tch = { version = "0.20", features = ["download-libtorch"] }
+   ```
+   ```powershell
+   cargo build   # downloads + links the matching libtorch (~GB; needs MSVC C++ toolchain)
+   ```
+   Third line conceptually: verify with `echo $env:LIBTORCH` *unset* —
+   the feature manages it. ★ toolchain trap: without the feature you
+   must hand-install libtorch and set `LIBTORCH` to a version-matched
+   directory.
+
+</details>
+
 ### 16.9 `tokenizers` (HF)
 
-**Idea:** `tokenizers` crate (Rust core of HF) — BPE/WPE tokenizers: train/load, `encode` → ids+offsets, `decode`.
+**Idea:** `tokenizers` crate (Rust core of HF) — BPE/WPE tokenizers: train/load, `encode` → ids+offsets, `decode`. (First run downloads tokenizer files — needs network once.)
 
 <!-- SNIP:FRAG — needs tokenizers -->
 ```rust
@@ -203,6 +359,23 @@ fn main() { println!("tokenizers shape"); }
 
 **Try it:** `encode` offsets round-trip (`decode` ids == input).
 **Checkpoint:** Why offsets matter? *(map tokens back to source spans — highlighting, redaction)*
+
+
+**Quick check** (try it before peeking):
+
+First-ever call to
+   `Tokenizer::from_pretrained("bert-base-uncased", None)` on a fresh
+   machine:
+   A. works fully offline  B. downloads the tokenizer into the HF cache
+   (network needed), then works offline  C. needs a GPU  D. needs Python
+
+<details>
+<summary>Answer</summary>
+
+B. First call hits the network and caches; `from_file`
+   thereafter. (Main omits this; appendix 16.9 states it.)
+
+</details>
 
 ### 16.10 Vectorization by Hand (std-only)
 
@@ -228,6 +401,21 @@ fn main() {
 **Gotcha:** bounds checks kill autovec — iterate zipped slices, not indices (4.17).
 **Checkpoint:** `std::simd` status on 1.100? *(evolving — portable-SIMD via std::simd is not yet the stable default path; check docs.rs before relying)*
 
+
+**Quick check** (try it before peeking):
+
+§16.10's `main` runs
+    `saxpy(2.0, &[1.0, 2.0, 3.0, 4.0], &mut y)` on `y = [0.0; 4]` and
+    prints `y`. What prints?
+
+<details>
+<summary>Answer</summary>
+
+`[2.0, 4.0, 6.0, 8.0]`. (Compiled and ran, verbatim lesson
+    code.)
+
+</details>
+
 ### 16.11 Fixed-Point & Big Integers
 
 **Idea:** money/science without floats: `i128` fixed point (scale by 10^digits) or `num-bigint` (FRAG) for arbitrary precision. Durable rule: integers are exact, floats are approximations.
@@ -238,19 +426,54 @@ fn main() {
 const SCALE: i64 = 10_000; // 4 decimal digits
 fn to_fixed(s: &str) -> Option<i64> {
     let (int, frac) = s.split_once('.')?;
-    let whole: i64 = int.parse().ok()?;
+    let sign: i64 = if int.starts_with('-') { -1 } else { 1 };
+    let whole: i64 = int.trim_start_matches(['-', '+']).parse().ok()?;
+    // Pad OR reject: more than 4 fraction digits is data loss unless you
+    // deliberately round — this version truncates explicitly (decide!).
+    let_digits_truncated(frac);
     let f: String = format!("{frac:0<4}").chars().take(4).collect();
     let part: i64 = f.parse().ok()?;
-    Some(whole * SCALE + part)
+    let magnitude = whole.checked_mul(SCALE)?.checked_add(part)?;
+    Some(sign * magnitude) // "-1.5" -> -15000 (NOT -5000: sign applies to the whole)
+}
+fn let_digits_truncated(frac: &str) {
+    if frac.len() > 4 {
+        eprintln!("warning: truncating '{frac}' to 4 digits (explicit choice)");
+    }
 }
 fn main() {
     println!("{:?}", to_fixed("12.5"));   // Some(125000)
+    println!("{:?}", to_fixed("-1.5"));   // Some(-15000)
     // For arbitrary precision: num-bigint (FRAG, LIBRARIES §9).
 }
 ```
 
 **Try it:** add two fixed values with checked arithmetic (`checked_add` on the scaled ints).
 **Checkpoint:** Why not `f64` for money? *(0.1+0.2 ≠ 0.3 — binary floats can’t represent most decimals)*
+
+
+**Quick check** (try it before peeking):
+
+§16.11's `to_fixed("-1.5")` returns
+    `Some(-5000)`. The correct scaled value is −15000. Fix `to_fixed`
+    (smallest change) so negatives come out right, and say in one phrase
+    what else you would guard before trusting it with money.
+
+<details>
+<summary>Answer</summary>
+
+** make the fraction's sign follow the value:
+    ```text
+    let sign = if whole < 0 { -1 } else { 1 };
+    Some(whole * SCALE + sign * part)
+    ```
+    Full marks only if you also guard: `checked_mul`/`checked_add` on the
+    scaling (overflow panics in debug, wraps in release — reproduced),
+    and refuse or round instead of silently truncating >4 fractional
+    digits. ★★ the sign trap: silent wrong answers on negatives are the
+    worst defect class in a money lesson.
+
+</details>
 
 ### 16.12 Choosing the Stack
 
@@ -282,353 +505,32 @@ fn main() { for n in ["arrays", "tensors", "tokens"] { println!("{n} -> {}", pic
 Atlas: [`../LIBRARIES.md` §9, §15`](../LIBRARIES.md)
 ---
 
-## Appendix — Executed Deep Examples (subagent draft, preserved)
+**Quick check** (try it before peeking):
 
-> The examples below were drafted in parallel, compiled **and executed** by their author (16.10 SIMD assert passed; 16.11 fixed-point printed `13.993`). Preserved verbatim after the micro-lessons.
+Write three match arms for `pick_stack`
+    mapping `"dataframe"`, `"tokens"`, and `"pytorch-parity"` to their
+    crates per §16.12's table.
 
-### 16.1 `ndarray` Basics
+**Unit 17 — GUI, Graphics & Games
 
-**Idea:** `ndarray` is numpy for Rust: an `Array2<f64>` is a 2-D array
-with a *shape*; indexing takes `[row, col]`, slicing produces **views**
-(no copy), and reductions (`sum`, `mean`, `mean_axis`) collapse axes.
+<details>
+<summary>Answer</summary>
 
-<!-- SNIP:FRAG — needs ndarray -->
-```rust
-// Cargo.toml: ndarray = "0.16"
-use ndarray::{arr2, s, Axis, Array2};
 
-fn main() {
-    let m: Array2<f64> = arr2(&[[1.0, 2.0, 3.0],
-                                [4.0, 5.0, 6.0]]);   // shape (2, 3)
-    println!("shape = {:?}", m.shape());             // [2, 3]
-    println!("m[[1, 2]] = {}", m[[1, 2]]);           // 6 — [row, col]
+    ```text
+    "dataframe" => "polars",
+    "tokens" => "tokenizers",
+    "pytorch-parity" => "tch",
+    ```
 
-    let row0 = m.row(0);                            // view, zero-copy
-    println!("row0 = {:?}", row0);                  // [1, 2, 3]
+</details>
 
-    let sub = m.slice(s![0..2, 1..]);               // all rows, cols 1..3
-    println!("slice shape = {:?}", sub.shape());     // [2, 2]
 
-    println!("total = {}", m.sum());                 // 21
-    println!("mean = {:?}", m.mean());              // Some(3.5)
-    println!("col sums = {:?}", m.sum_axis(Axis(0))); // [5, 7, 9]
-    println!("row means = {:?}", m.mean_axis(Axis(1))); // [2, 5]
-}
-```
+---
 
-**Try it:** build a 3×3 `arr2`, compute `mean_axis(Axis(0))` (one value
-per column) and verify by hand.
-**Gotcha:** `row()`/`slice()`/`s![]` return **views** that borrow the
-data — `.to_owned()` (or `.into_owned()`) copies when you need an
-independent array. `s!` must be imported (`use ndarray::s;`).
-**Checkpoint:** `mean()` vs `mean_axis(Axis(1))` — what shape does each
-return? *(scalar `Option<f64>` vs one mean per row, shape `(nrows,)`)*
+## Appendix — Executed Deep Examples (kept)
 
-### 16.2 Linear Algebra with `nalgebra`
-
-**Idea:** `nalgebra` = fixed-size vectors/matrices with const-generic
-dimensions: `Vector3<f64>` is 3 elements, `Matrix3<f64>` is 3×3 — no
-heap allocation. dot, cross, norms, matrix×vector, determinant.
-
-<!-- SNIP:FRAG — needs nalgebra -->
-```rust
-// Cargo.toml: nalgebra = "0.34"
-use nalgebra::{Matrix3, Vector3};
-
-fn main() {
-    let a = Vector3::new(1.0, 2.0, 3.0);
-    let b = Vector3::new(4.0, 5.0, 6.0);
-
-    println!("dot   = {}", a.dot(&b));        // 1*4+2*5+3*6 = 32
-    println!("cross = {:?}", a.cross(&b));    // [-3, 6, -3]
-    println!("|a|   = {:.4}", a.norm());      // euclidean length ~3.7417
-    println!("|a|²  = {}", a.norm_squared()); // 14 — no sqrt
-
-    let m = Matrix3::new(1.0, 2.0, 3.0,     // rows, in order
-                         0.0, 1.0, 4.0,
-                         5.0, 6.0, 0.0);
-    let mv = m * a;                          // matrix × column vector
-    println!("m*a = {:?}", mv);
-    println!("det = {}", m.determinant());   // 1
-    let inv = m.try_inverse().expect("singular");
-    println!("m*m⁻¹ ≈ {:?}", m * inv);
-}
-```
-
-**Try it:** replace `a`/`b` with 2-D points (`Vector2`) and compute the
-signed area via the 2-D cross product (z-component).
-**Gotcha:** `Matrix3::new(...)` takes arguments **row by row**; `dot`
-takes `&b` (borrow), `cross` same. Sizes are part of the type — a
-3×3 times a 4-vector is a compile error, not a runtime one.
-**Checkpoint:** Why does `Matrix3 × Vector4` fail to compile? *(dimensions
-are in the type — shape errors move to compile time)*
-
-### 16.3 Statistics with `statrs`
-
-**Idea:** `statrs` provides probability distributions as types:
-`Normal::new(mean, std_dev)` gives `mean()`/`std_dev()`/`cdf(x)` — the
-CDF answers "what fraction of samples fall ≤ x".
-
-<!-- SNIP:FRAG — needs statrs + rand -->
-```rust
-// Cargo.toml: statrs = "0.18", rand = "0.10"
-use statrs::distribution::{ContinuousCDF, Normal};
-use rand::distr::Distribution;
-
-fn main() {
-    let n = Normal::new(0.0, 1.0).unwrap();   // standard normal
-    println!("mean = {}, std = {}", n.mean().unwrap(), n.std_dev());
-
-    // P(X <= 1.96) ≈ 0.975 — the classic 95% two-sided cutoff
-    println!("cdf(1.96) = {:.4}", n.cdf(1.96));
-    println!("cdf(0.0)  = {:.4}", n.cdf(0.0));      // 0.5 by symmetry
-
-    // sampling: rand 0.9+ keeps Distribution in rand::distr
-    let mut rng = rand::rng();
-    let draws: Vec<f64> = (0..5).map(|_| n.sample(&mut rng)).collect();
-    println!("samples = {:?}", draws);
-}
-```
-
-**Try it:** shift to `Normal::new(100.0, 15.0)` (IQ-ish) and print
-`cdf(115.0)` — should be ≈0.8413.
-**Gotcha:** `Normal::new` returns `Result` — σ ≤ 0 is an error, not a
-panic. `cdf` comes from the `ContinuousCDF` trait, so the trait must be
-in scope. API of `rand` moved between 0.8 and 0.9+ (`rand::distr`) —
-match your locked version.
-**Checkpoint:** `cdf(1.96)` on a standard normal ≈? *(0.975 — 97.5th percentile)*
-
-### 16.4 `polars` DataFrame
-
-**Idea:** `polars` is the Rust-core dataframe: read CSV → `lazy()` →
-`group_by(...).agg(...)` → `sort` → `limit` → `collect()`. Lazy means
-the plan is built first and executed in one optimized pass.
-
-<!-- SNIP:FRAG — needs polars -->
-```rust
-// Cargo.toml: polars = { version = "0.4x", features = ["csv", "lazy"] }
-use polars::prelude::*;
-
-fn main() -> PolarsResult<()> {
-    let df = CsvReadOptions::default()
-        .try_into_reader_with_file_path(Some("sales.csv".into()))?
-        .finish()?;
-
-    let top = df
-        .lazy()
-        .group_by([col("region")])                      // split by region
-        .agg([col("amount").sum().alias("total")])      // sum per group
-        .sort(["total"], SortMultipleOptions::default()) // smallest first
-        .limit(5)                                       // head 5
-        .collect()?;
-    println!("{top}");
-    Ok(())
-}
-```
-
-**Try it:** make a 5-row `sales.csv` (`region,amount`) by hand and run
-it; then swap `sort` order to get the *largest* regions first.
-**Gotcha:** build cost is real — polars pulls arrow + rayon, first
-`cargo build` takes minutes (cached after). Sort/limit argument shapes
-drift between 0.4x releases: this lesson teaches the **pipeline shape**,
-check docs.rs for your locked version's exact signatures.
-**Checkpoint:** Why does `collect()` appear only at the end? *(lazy plan
-is built by the chain, executed in one pass at collect)*
-
-### 16.5 `linfa` — Classical ML
-
-**Idea:** `linfa` is scikit-learn for Rust: datasets are `(features,
-targets)` arrays, models are `.fit(&dataset)` returning a model, then
-`.predict(&new_features)`. Linear regression here is ordinary least squares.
-
-<!-- SNIP:FRAG — needs linfa + linfa-linear + ndarray -->
-```rust
-// Cargo.toml: linfa = "0.8", linfa-linear = "0.8", ndarray = "0.16"
-use linfa::DatasetArray;
-use linfa_linear::LinearRegression;
-use ndarray::array;
-
-fn main() {
-    // features: 4 samples × 1 feature; targets: y = 2x
-    let x = array![[0.0f64], [1.0], [2.0], [3.0]];
-    let y = array![0.0f64, 2.0, 4.0, 6.0];
-    let ds: DatasetArray<f64, f64> = (x, y).into();   // tuple → dataset
-
-    let model = LinearRegression::new().fit(&ds).unwrap();
-    println!("slope = {:?}", model.params());         // [2.0]
-    println!("intercept = {:?}", model.intercept());  // ~0.0
-
-    let pred = model.predict(&array![[4.0f64], [5.0]]);
-    println!("predictions = {:?}", pred);             // [8, 10]
-}
-```
-
-**Try it:** add noise to `y`, refit, and watch slope/intercept drift;
-print residual sum with `model.predict(&x) - y`.
-**Gotcha:** features are **columns** — shape is `(n_samples, n_features)`.
-`fit` borrows the dataset (no copy). linfa is built on `ndarray`, so
-16.1 skills transfer directly; tuple→`DatasetArray` conversion is the
-glue.
-**Checkpoint:** What shape must `x` have? *(rows = samples, cols = features)*
-
-### 16.6 `candle` — Tensor Basics
-
-**Idea:** `candle` (HuggingFace) is a pure-Rust tensor library: build
-`Tensor`s on a `Device`, do `matmul`, and for learning attach a
-gradient with a `Var`, call `loss.backward()`, read `var.grad()`,
-step the variable — one SGD update, no framework ceremony.
-
-<!-- SNIP:FRAG — needs candle-core + candle-nn -->
-```rust
-// Cargo.toml: candle-core = "0.9", candle-nn = "0.9"
-use candle_core::{Device, Tensor};
-use candle_nn::Var;
-
-fn main() -> candle_core::Result<()> {
-    let dev = Device::Cpu;
-
-    // forward: (2,1) × (1,2) → (2,2)
-    let x = Tensor::new(&[[1.0f32], [2.0]], &dev)?;
-    let w = Var::new(&[[0.5f32, -0.5]], &dev)?;       // trainable param
-    let y = Tensor::new(&[[1.0f32, 0.0], [2.0, 0.0]], &dev)?;
-
-    let pred = x.matmul(w.as_tensor())?;              // (2,2)
-    let loss = (&pred - &y)?.sqr()?.sum_all()?;       // MSE-ish scalar
-    println!("loss = {:?}", loss.to_scalar::<f32>()?);
-
-    loss.backward()?;                                 // one backprop pass
-    let grad = w.grad().expect("grad flows to Var");
-    w.set(&(w.as_tensor() - 0.1 * &grad)?)?;          // SGD step
-
-    println!("w after step = {:?}", w.as_tensor().to_vec2::<f32>()?);
-    Ok(())
-}
-```
-
-**Try it:** run twice and confirm the loss drops; print `grad` before
-the step to see the direction of update.
-**Gotcha:** tensors are **immutable** — every op returns a new tensor
-(`&a - &b` yields a `Result`). Gradients land on the `Var` you created,
-not on plain `Tensor`s; `.to_vec2()`/`.to_scalar()` are the escape to
-plain Rust numbers.
-**Checkpoint:** Where does the gradient live after `loss.backward()`? *(on the `Var`'s grad slot — read with `w.grad()`)*
-
-### 16.7 `burn` — Framework Sketch
-
-**Idea:** `burn` is a full DL framework over pluggable backends: derive
-`Module` on a struct of layers, the backend `B` is a type parameter —
-swap `NdArray` for `Wgpu`/`Candle`/`Cuda` without touching model code.
-
-<!-- SNIP:FRAG — needs burn -->
-```rust
-// Cargo.toml: burn = { version = "0.18", features = ["ndarray"] }
-use burn::backend::NdArray;
-use burn::module::Module;
-use burn::nn::{Linear, LinearConfig, LinearInput, Relu};
-use burn::tensor::{backend::Backend, Tensor};
-
-#[derive(Module, Debug)]
-struct Mlp<B: Backend> {
-    l1: Linear<B>,
-    act: Relu,
-    l2: Linear<B>,
-}
-
-impl<B: Backend> Mlp<B> {
-    fn forward(&self, x: Tensor<B, 2>) -> Tensor<B, 2> {
-        let h = self.act.forward(self.l1.forward(LinearInput::new(x)));
-        self.l2.forward(LinearInput::new(h))
-    }
-}
-
-fn main() {
-    type B = NdArray<f32>;                     // the backend is one line
-    let dev = Default::default();
-    let model = Mlp {
-        l1: LinearConfig::new(4, 8).init(&dev),
-        act: Relu::new(),
-        l2: LinearConfig::new(8, 1).init(&dev),
-    };
-    let x = Tensor::<B, 2>::from_arr([[1.0, 2.0, 3.0, 4.0]]);
-    let y = model.forward(x);
-    println!("{:?}", y.to_data());
-}
-```
-
-**Try it:** change `type B` to another feature-gated backend and
-recompile — model code stays byte-identical.
-**Gotcha:** `#[derive(Module)]` generates the parameter tree (params,
-save/load, grads) — hand-rolling it is the whole framework. Burn's
-layer input types (`LinearInput::new`) changed across minor versions;
-read docs.rs for your locked version.
-**Checkpoint:** What does `B: Backend` buy you? *(same model, many
-runtimes — ndarray for CPU, wgpu for GPU, candle for HF compat)*
-
-### 16.8 `tch` / libtorch — Bindings Note
-
-**Idea:** `tch` is Rust over the real C++ PyTorch (libtorch). Maximum
-op coverage and `.pt` checkpoint loading — at the price of a ~GB C++
-dependency, ABI/version pinning, and a heavier toolchain.
-
-<!-- SNIP:FRAG — needs tch (+ libtorch) -->
-```rust
-// Cargo.toml: tch = "0.19"   — needs libtorch: the "download-libtorch"
-// feature fetches it at build time, or link a system install (env TORCH_LIBDIR).
-use tch::{Device, Tensor};
-
-fn main() {
-    let a = Tensor::from_slice(&[1.0f32, 2.0, 3.0], &[3, 1], Device::Cpu);
-    let b = Tensor::from_slice(&[4.0f32, 5.0, 6.0], &[3, 1], Device::Cpu);
-
-    println!("dot = {:?}", a.dot(&b));            // 32
-    let m = a.matmul(&b.reshape(&[1, 3]));        // (3,1)×(1,3) → (3,3)
-    println!("{m:?}");
-}
-```
-
-**Try it:** (needs libtorch downloaded) build with
-`tch = { version = "0.19", features = ["download-libtorch"] }` and run
-the dot product; note build time and disk used.
-**Gotcha:** tch's minor version must match the libtorch it binds —
-version drift is the classic failure. Prefer **candle** (pure Rust,
-small, HF-native) or **burn** (backend-flexible) unless you specifically
-need PyTorch `.pt`/`.pth` checkpoints or the full op catalogue.
-**Checkpoint:** When is `tch` the right pick? *(loading PyTorch
-checkpoints / needing PyTorch op parity — everything else: candle/burn)*
-
-### 16.9 `tokenizers` — Text → IDs
-
-**Idea:** before any NLP model, text becomes integer IDs. HuggingFace's
-`tokenizers` (Rust core) loads a pretrained vocab, `encode` gives IDs +
-subword tokens, `decode` maps back to text.
-
-<!-- SNIP:FRAG — needs tokenizers -->
-```rust
-// Cargo.toml: tokenizers = "0.21"
-use tokenizers::Tokenizer;
-
-fn main() -> Result<(), Box<dyn std::error::Error>> {
-    // from_pretrained downloads vocab (HF cache); offline: from_file("tokenizer.json")
-    let mut tok = Tokenizer::from_pretrained("bert-base-uncased", None)?;
-
-    let enc = tok.encode("hello world", true)?;   // true = add [CLS]/[SEP]
-    println!("ids   = {:?}", enc.get_ids());
-    println!("tokens= {:?}", enc.get_tokens());
-
-    let text = tok.decode(enc.get_ids(), true)?;  // true = skip specials
-    println!("round-trip = {text}");
-    Ok(())
-}
-```
-
-**Try it:** encode `"unbelievable"` — count the subword pieces; decode
-and confirm the text survives the round trip.
-**Gotcha:** `from_pretrained` hits the network on first use (cached
-after); air-gapped builds use `Tokenizer::from_file("tokenizer.json")`.
-Batch encode needs padding/truncation configured (`PaddingParams`) —
-ragged batches are the classic runtime bug.
-**Checkpoint:** Why must padding be configured before batching? *(tensors
-are rectangular — ragged ID lists can't stack)*
+> Kept after Wave-2 audit (2026-12-25): the other ten appendix drafts were deleted — they pinned superseded crate versions duplicating the main lessons. These two are std-only and were executed-verified by their author and re-verified by the audit.
 
 ### 16.10 SIMD Without Nightly
 
@@ -741,61 +643,3 @@ is the silent-bug option: it flips sign instead of failing — prefer
 `saturating_*` or `checked_*` at boundaries.
 **Checkpoint:** `checked_mul` vs `saturating_mul` on overflow? *(`None`
 vs clamped `MAX` — pick per call site, never `wrapping_*` for money)*
-
-### 16.12 Choosing the Stack
-
-**Idea:** one decision table + one checklist beats memorising twelve
-crates. Match the *shape* of the problem to the crate; everything else
-is build time and taste. The table below is data — print it, edit it,
-own it.
-
-<!-- SNIP:OK -->
-```rust
-// std-only: the decision table as data, printed. Edit the rows freely.
-struct Row(&'static str, &'static str, &'static str); // need, crate, note
-
-const STACKS: &[Row] = &[
-    Row("n-d arrays / numpy work", "ndarray",       "LIBRARIES 9 — views, axes"),
-    Row("fixed-size linalg / 3D",  "nalgebra",      "LIBRARIES 9 — compile-time shapes"),
-    Row("distributions & tests",   "statrs",        "LIBRARIES 9 — Normal, cdf, sampling"),
-    Row("tabular data",            "polars",        "LIBRARIES 15 — group/join/agg; heavy build"),
-    Row("classical ML",            "linfa",         "LIBRARIES 15 — fit/predict, ndarray-based"),
-    Row("tensors, pure Rust",      "candle",        "LIBRARIES 15 — small, HF-native"),
-    Row("training framework",      "burn",          "LIBRARIES 15 — backend = type param"),
-    Row("PyTorch checkpoints",     "tch",           "LIBRARIES 15 — libtorch, version-pinned"),
-    Row("text → token IDs",        "tokenizers",    "LIBRARIES 15 — HF vocab, fast"),
-    Row("hot numeric loops",       "std + chunks",  "this unit 16.10 — no crate needed"),
-    Row("exact decimal / big ints", "i128 scale",   "this unit 16.11 — num-bigint beyond"),
-];
-
-fn main() {
-    println!("{:<28} {:<14} {}", "NEED", "CRATE", "NOTE");
-    println!("{}", "-".repeat(72));
-    for Row(need, krate, note) in STACKS {
-        println!("{:<28} {:<14} {}", need, krate, note);
-    }
-}
-```
-
-**Try it:** add your own rows (your capstone's needs), print the table,
-and star the two crates you'd pick for the next project — with a
-one-line reason each.
-**Gotcha:** the table is a *starting point* — benchmark your own data
-before committing (polars' first build is minutes; ndarray vs raw
-`Vec` matters only past the hot-loop stage). Build cost, compile times
-and binary size are part of the choice, not an afterthought.
-**Checkpoint (Unit 16 gate):** pick by shape — dataframe→polars,
-tensors→candle/burn, `.pt`→tch, distributions→statrs, exact money→i128
-scale; name which of the twelve lessons your capstone will lean on and
-why. *(Answers: shapes above; capstone answer is yours — justify with
-build cost + std-vs-crate tradeoff.)*
-
-**Unit 16 done-check:** arrays sliced, linalg shaped, stats distributed,
-dataframes grouped, models fitted, tensors stepped, SIMD honest,
-integers saturating. → [Unit 17](u17-gui-games.md)
-
----
-
-**Next:** [Unit 17 — GUI & Games](u17-gui-games.md) ·
-Reference: [`LIBRARIES.md` §9, §15](../LIBRARIES.md) ·
-back: [Unit 15 — Graduation](u15-graduation.md)
