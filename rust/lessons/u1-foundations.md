@@ -649,8 +649,9 @@ With the lesson's `classify`, what do `classify(2)`, `classify(15)`,
 <details>
 <summary>Answer</summary>
 
-2 → `1 | 2 | 3`; 15 →
-`n @ 10..=19`; −1 → guard `x if x < 0`.
+`classify(2)` = `"low"` (or-arm `1 | 2 | 3`); `classify(15)` =
+`"teens-ish"` (`n @ 10..=19`); `classify(-1)` = `"negative"` (guard
+`x if x < 0`).
 
 </details>
 
@@ -911,4 +912,3 @@ println!("attempts: {attempts}");
 (Any placement inside the win arm that bumps-then-prints attempts counts.)
 
 </details>
-

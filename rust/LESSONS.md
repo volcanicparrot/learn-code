@@ -26,6 +26,16 @@ these lessons are the guided path through it.
    check `SYNTAX.md` for the exact construct.
 4. Read **Gotchas** *before* they bite you.
 5. Answer the **Checkpoint** out loud. Wrong twice = re-read, don't guess.
+6. Do the **Quick check** under the checkpoint before opening its answer.
+7. **Build, don't just read:** after each unit, do its exercise crate —
+   `cargo test --manifest-path ../exercises/uNN-…/Cargo.toml` — stubs are
+   red on purpose; green = you own it. Worked answers live in
+   `../solutions/` (two stuck attempts first). Closed-book unit quizzes
+   (timed, 80% pass bar) are in `../quizzes/`.
+
+**The project-first loop:** read a little → type a little → Quick check →
+exercise crate → quiz. If you can pass the exercise tests from memory,
+you learned it; if you only recognize the words, you didn't — yet.
 
 **The full lesson map (micro-lessons)**
 

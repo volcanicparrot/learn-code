@@ -850,4 +850,3 @@ the lesson files can be fixed by the editor (reviewer must not edit them).
 ---
 
 </details>
-

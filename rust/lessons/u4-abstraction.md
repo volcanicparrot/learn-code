@@ -1871,4 +1871,3 @@ A:**
     `dyn Circle`-erasure comes from the `Box<dyn Area>` return type (4.24 gate Q1).
 
 </details>
-
