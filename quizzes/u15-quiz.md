@@ -1,7 +1,9 @@
 # Unit 15 — Closed-Book Quiz (12 questions)
 
 Timed, closed-book: 30 seconds per MCQ/predict item, 2 minutes per
-fix/write item. No scrolling up, no compiler. Write answers on paper,
+fix/write item (timing includes listening and typing time). No heading
+navigation back inside the quiz, no compiler. Write answers in a typed
+plain-text file (or on paper),
 then check `u15-answer-key.md`. Pass bar: 80%. Re-drill misses.
 
 ## Q1 (lesson 15.1)

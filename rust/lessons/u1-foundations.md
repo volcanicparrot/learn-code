@@ -50,6 +50,23 @@ A) `rustc hello`  B) `cargo new hello_rust`  C) `rustup new hello_rust`  D) `win
 
 </details>
 
+
+**Screen-reader check** (linear format — answer aloud or in a typed file):
+
+Question: Which command creates a brand-new Rust project?
+
+Option A: rustc hello_rust, which compiles one file named hello_rust.
+Option B: cargo new hello_rust, which creates a new project folder
+named hello_rust.
+Option C: rustup new hello_rust, which would install a new toolchain
+named hello_rust.
+Option D: winget new hello_rust, which would install a program named
+hello_rust.
+
+**Screen-reader answer:** Correct option: Option B, cargo new hello_rust. Reason: cargo creates
+and runs projects. rustc compiles one file. rustup manages toolchains.
+winget installs programs in general.
+
 ### 1.2 `println!` Hello
 
 **Idea:** `fn main()` is the entry point. `println!("…")` prints a line; `{name}` interpolates variables.
@@ -83,6 +100,27 @@ evaluates to 4 before printing.
 
 </details>
 
+
+**Screen-reader check** (linear format — answer aloud or in a typed file):
+
+Code, line by line:
+
+Line 1: f n main, open parenthesis, close parenthesis, open brace.
+Line 2: println, open parenthesis, quote, open brace, close brace,
+space, open brace, close brace, quote, comma, space, 1, comma, space,
+2, close parenthesis, semicolon.
+Line 3: println, open parenthesis, quote, 2 space plus space 2 space
+equals space, open brace, close brace, quote, comma, space, 2 plus 2,
+close parenthesis, semicolon.
+Line 4: close brace.
+
+Question: State the two output lines, in order, exactly as printed.
+
+**Screen-reader answer:** Printed line 1: 1 2
+Printed line 2: 2 + 2 = 4
+Reason: each empty-brace placeholder fills in order, and 2 + 2 is
+evaluated to 4 before printing.
+
 ### 1.3 `let` Variables
 
 **Idea:** `let x = 5;` binds a name. Variables are **immutable** by default — reassignment is a compile error (E0384), by design.
@@ -115,6 +153,26 @@ fn main() { let apples = 5; apples = 6; println!("{apples}"); }
 `let` also works, but the one-word fix asked for is `mut`).
 
 </details>
+
+
+**Screen-reader check** (linear format — answer aloud or in a typed file):
+
+Code, line by line:
+
+Line 1: f n main, open parenthesis, close parenthesis, open brace.
+Line 2: let apples equals 5 semicolon.
+Line 3: apples equals 6 semicolon.
+Line 4: println, open parenthesis, quote, open brace apples close
+brace, quote, close parenthesis, semicolon.
+Line 5: close brace.
+
+Question: This code is refused with error E0384, cannot assign twice
+to an immutable variable. Fix it with the smallest change: add exactly
+one word, on exactly one line. State the line number and the full
+corrected line.
+
+**Screen-reader answer:** Change line 2. Corrected line 2: let mut apples = 5;
+This adds the single word mut. The program then prints 6.
 
 ### 1.4 `mut` vs Immutable
 
@@ -152,6 +210,19 @@ Prints `15`. Box must be `mut` to change.
 
 </details>
 
+
+**Screen-reader check** (linear format — answer aloud or in a typed file):
+
+Question: Inside main, write exactly 3 statements, in this order.
+Statement 1: create a mutable integer variable named score with
+starting value 10. Statement 2: add 5 to score. Statement 3: print the
+value of score. Then state the printed value.
+
+**Screen-reader answer:** Line 1: let mut score = 10;
+Line 2: score += 5;
+Line 3: println!("{score}");
+Printed value: 15
+
 ### 1.5 Shadowing + Type Change
 
 **Idea:** a second `let x = …` creates a *new* binding hiding the old — and may change type. Shadowing ≠ mutating.
@@ -188,6 +259,33 @@ Second `let` = new box hiding the old; kind may change.
 
 </details>
 
+
+**Screen-reader check** (linear format — answer aloud or in a typed file):
+
+Given code, line by line:
+
+Line 1: let x equals quote, 42, quote, semicolon. The quote text is the
+two digits 4 and 2, so x starts as text.
+Line 2: let x equals 42 semicolon. The new value is the number 42.
+
+Question: After this code, what kind of thing is x, and what happened
+to the first x?
+
+Option A: x is still text, because the second let overwrote the same
+box and kept the original kind.
+Option B: x is now a number, because the second let created a new box
+named x that hides the first text box.
+Option C: x is now a number, and the first text box was erased from
+memory at the second let.
+Option D: The code is an error, because a name can never be reused
+with let.
+
+**Screen-reader answer:** Correct option: Option B, x is now a number, because the second let
+created a new box named x that hides the first text box. Reason: a
+second let creates a new binding. The kind may change when the kind
+changes by shadowing. The first binding is unreachable after that
+point, not erased and not overwritten.
+
 ### 1.6 `const` / `static`
 
 **Idea:** a `const` is a sticky note: the value gets photocopied at every
@@ -218,6 +316,28 @@ Underscores in `100_000` are just
 reading aids; the value is 100000.
 
 </details>
+
+
+**Screen-reader check** (linear format — answer aloud or in a typed file):
+
+Given declarations, line by line:
+
+Line 1: const MAX_POINTS colon u32 equals 100 underscore 000 semicolon.
+The value is one hundred thousand; the underscore is a separator for
+reading only.
+Line 2: static APP_NAME colon ampersand str equals quote, lessons,
+quote, semicolon.
+Line 3: println, open parenthesis, quote, open brace APP_NAME close
+brace, space, m a x, equals sign, open brace MAX_POINTS close brace,
+quote, close parenthesis, semicolon.
+
+Question: State the one printed line, exactly, including the number
+with no underscores.
+
+**Screen-reader answer:** Printed line: lessons max=100000
+Reason: the static value is the text lessons, substituted once. The
+const value 100000 is copied at the use site. Underscores in the
+literal are separators for reading and do not print.
 
 ### 1.7 Integer Types & Ranges
 
@@ -462,6 +582,29 @@ C) Because `String` needs `mut` always  D) To make it print faster
 
 </details>
 
+
+**Screen-reader check** (linear format — answer aloud or in a typed file):
+
+Code, line by line. The crate uses the standard library input module,
+imported on a line before this code.
+
+Line 1: f n main, open parenthesis, close parenthesis, open brace.
+Line 2: let input equals String colon colon new, open parenthesis,
+close parenthesis, semicolon.
+Line 3: stdin, call, dot read_line, open parenthesis, ampersand mut
+input, close parenthesis, semicolon. The full call is io colon colon
+stdin, open parenthesis, close parenthesis, dot read_line.
+Line 4: close brace.
+
+Question: This code is refused because the call on line 3 needs a
+mutable borrow of input, but line 2 did not create a mutable binding.
+Fix it by adding exactly one word on line 2. State the full corrected
+line 2.
+
+**Screen-reader answer:** Change line 2. Corrected line 2: let mut input = String::new();
+This adds the single word mut. The call read_line with a mutable
+borrow is then legal.
+
 ### 1.14 EOF `Ok(0)`
 
 **Idea:** at end-of-input `read_line` returns `Ok(0)` — doesn't block or error. Loops must break on 0 or they spin forever on piped input.
@@ -502,6 +645,30 @@ One line read and printed; then `Ok(0)` breaks the loop silently. No spin.
 
 </details>
 
+
+**Screen-reader check** (linear format — answer aloud or in a typed file):
+
+Given context, stated in words: inside a loop in main, a mutable String
+variable named buf already exists, cleared at the top of each round.
+One call to read from standard input into buf has just been made, and
+its result, of type Result holding a byte count, is about to be matched.
+
+Question: Write exactly 3 statements. These 3 statements form one match
+on that result. Statement 1: a pattern arm for the value zero, meaning
+end of input, whose action is break out of the loop. Statement 2: a
+pattern arm for any other successful count, whose action is print the
+text got colon space followed by the trimmed contents of buf.
+Statement 3: a pattern arm for the error case, binding the error to
+the name e, whose action is print e to standard error and then break.
+End each statement with a comma, as match arms require.
+
+**Screen-reader answer:** Statement 1: Ok(0) => break,
+Statement 2: Ok(_) => println!("got: {}", buf.trim()),
+Statement 3: Err(e) => { eprintln!("{e}"); break; }
+Reason: zero bytes read means end of input, so break avoids spinning
+forever on piped input. Any successful count prints the trimmed line.
+An error prints and breaks.
+
 ### 1.15 Parse Numbers Safely
 
 **Idea:** `"42".parse::<u32>()` → `Result<u32, ParseIntError>`. `trim()` first (trailing `\n` breaks parse). Typing letters is not a number yet: `.parse()` translates text into a number and might fail ("nope"!), handing back `Ok(number)` or `Err(…)` — Ok/Err properly in Unit 2. Think of `42\n` as "42" wearing a muddy boot — trim takes the boot off.
@@ -537,6 +704,28 @@ fn main() { match "42\n".parse::<u32>() { Ok(n) => println!("{n}"), Err(_) => pr
 newline `\n` would make parse fail with Err.
 
 </details>
+
+
+**Screen-reader check** (linear format — answer aloud or in a typed file):
+
+Question: A program reads a line of input, then calls parse to turn
+the text into an unsigned 32-bit integer. The input text is the two
+digits 4 and 2 followed by a newline character. Why must trim be
+called before parse?
+
+Option A: Parse ignores no characters, but it silently skips a trailing
+newline, so trim is only a style preference.
+Option B: The newline character is not a digit, so parse fails with an
+error unless trim removes the newline first.
+Option C: Trim changes the text type from owned String to borrowed
+str, and parse only accepts borrowed str input.
+Option D: Trim makes parse run faster by shortening the input before
+conversion.
+
+**Screen-reader answer:** Correct option: Option B, the newline character is not a digit, so
+parse fails with an error unless trim removes the newline first.
+Reason: parse accepts digits and an optional sign only. Spaces and a
+trailing newline both cause an error result, which trim prevents.
 
 ### 1.16 `if` Expressions
 
@@ -575,6 +764,26 @@ completes "3 lines" in the lesson's counting. Key point: `if` hands back a
 value, both arms `"big"`/`"small"` are `&str`.)
 
 </details>
+
+
+**Screen-reader check** (linear format — answer aloud or in a typed file):
+
+Code, line by line:
+
+Line 1: f n main, open parenthesis, close parenthesis, open brace.
+Line 2: let n equals 12 semicolon.
+Line 3: let label equals if n greater-than 10 open brace quote, big,
+quote, close brace else open brace quote, small, quote, close brace
+semicolon.
+Line 4: println, open parenthesis, quote, open brace label close
+brace, quote, close parenthesis, semicolon.
+Line 5: close brace.
+
+Question: State the one printed line.
+
+**Screen-reader answer:** Printed line: big
+Reason: n is 12, which is greater than 10, so the if expression yields
+the text big, stored in label and then printed.
 
 ### 1.17 `match` Basics
 
@@ -617,6 +826,31 @@ catches the rest.
 
 </details>
 
+
+**Screen-reader check** (linear format — answer aloud or in a typed file):
+
+Code, line by line. The variable n in this code has integer type i32.
+
+Line 1: f n main, open parenthesis, close parenthesis, open brace.
+Line 2: let n equals 2 semicolon.
+Line 3: let word equals match n open brace.
+Line 4: 1 fat-arrow quote, one, quote, comma.
+Line 5: 2 fat-arrow quote, two, quote, comma.
+Line 6: close brace semicolon. This close brace ends the match.
+Line 7: println, open parenthesis, quote, open brace word close brace,
+quote, close parenthesis, semicolon.
+Line 8: close brace.
+
+Question: This code is refused with error E0004, non-exhaustive
+patterns, because some integer values have no arm. Fix it by adding
+exactly one new arm line inside the match, after line 5. State the full
+added line.
+
+**Screen-reader answer:** Added line, after the arm for 2:
+_ => "other",
+Reason: a match on i32 must cover every possible value. The wildcard
+arm covers all remaining values and removes error E0004.
+
 ### 1.18 Guards & Ranges
 
 **Idea:** patterns: or-patterns `1 | 2`, ranges `4..=9`, guards `x if x > 0`, `@` bindings `n @ 10..=19`.
@@ -654,6 +888,26 @@ With the lesson's `classify`, what do `classify(2)`, `classify(15)`,
 `x if x < 0`).
 
 </details>
+
+
+**Screen-reader check** (linear format — answer aloud or in a typed file):
+
+Given context, stated in words: a function named classify already
+exists. It takes one i32 argument and returns a static string slice.
+Its arms are: 0 gives zero; 1, 2, or 3 give low; 4 to 9 inclusive give
+mid; 10 to 19 inclusive give teens-ish; a negative value gives
+negative; any other value gives other.
+
+Question: Inside main, write exactly 3 statements, in this order.
+Statement 1: print the result of classify applied to 2. Statement 2:
+print the result of classify applied to 15. Statement 3: print the
+result of classify applied to negative 1. Each statement prints on its
+own line.
+
+**Screen-reader answer:** Line 1: println!("{}", classify(2));
+Line 2: println!("{}", classify(15));
+Line 3: println!("{}", classify(-1));
+Printed lines, in order: low, then teens-ish, then negative.
 
 ### 1.19 Let Chains (2024)
 
@@ -694,6 +948,30 @@ Prints `1 2` — wait: `x = Some(1), y = Some(2)` → `a=1, b=2` → `1 2`. ✔
 
 </details>
 
+
+**Screen-reader check** (linear format — answer aloud or in a typed file):
+
+Question: In edition 2024, a let-chain combines two optional checks
+and one comparison in a single if condition. Let a and b each hold an
+optional integer. Which condition is the valid let-chain form?
+
+Option A: if, open parenthesis, let Some of a, or, let Some of b, close
+parenthesis — the two let patterns joined by the or operator inside
+parentheses.
+Option B: if let Some of a ampersand ampersand let Some of b ampersand
+ampersand a less-than b — the two let patterns and the comparison
+joined by double ampersand at the top level, with no parentheses.
+Option C: if let Some of a, let Some of b, a less-than b — the three
+parts separated by commas.
+Option D: if let Some of a semicolon let Some of b semicolon a
+less-than b — the three parts separated by semicolons.
+
+**Screen-reader answer:** Correct option: Option B, the two let patterns and the comparison
+joined by double ampersand at the top level, with no parentheses.
+Reason: let-chains join top-level conditions with double ampersand
+only. Parentheses around the whole chain and the or operator do not
+parse in this position.
+
 ### 1.20 `loop` + Break Value
 
 **Idea:** `loop` runs forever until `break`; `break value;` makes the loop *yield* that value.
@@ -732,6 +1010,29 @@ Prints `found 42`. Only `loop` hands back a break value.
 
 </details>
 
+
+**Screen-reader check** (linear format — answer aloud or in a typed file):
+
+Code, line by line:
+
+Line 1: f n main, open parenthesis, close parenthesis, open brace.
+Line 2: let mut n equals 0 semicolon.
+Line 3: let found equals loop open brace.
+Line 4: n plus-equals 1 semicolon.
+Line 5: if n equals equals 3 open brace break n times 10 semicolon
+close brace.
+Line 6: close brace semicolon. This close brace and semicolon end the
+loop and store its break value in found.
+Line 7: println, open parenthesis, quote, found space, open brace
+found close brace, quote, close parenthesis, semicolon.
+Line 8: close brace.
+
+Question: State the one printed line.
+
+**Screen-reader answer:** Printed line: found 30
+Reason: n increments to 1, then 2, then 3. At n equals 3, break yields
+n times 10, which is 30, and the loop stores 30 in found.
+
 ### 1.21 `while`
 
 **Idea:** `while cond { … }` repeats while true; `while let` repeats while the pattern matches.
@@ -765,6 +1066,33 @@ first); `loop` never tests.
 
 </details>
 
+
+**Screen-reader check** (linear format — answer aloud or in a typed file):
+
+Code, line by line:
+
+Line 1: f n main, open parenthesis, close parenthesis, open brace.
+Line 2: let mut n equals 0 semicolon.
+Line 3: loop open brace.
+Line 4: n minus-equals 1 semicolon.
+Line 5: close brace. This close brace ends the loop.
+Line 6: println, open parenthesis, quote, done, quote, close
+parenthesis, semicolon.
+Line 7: close brace.
+
+Question: As written, this program never finishes cleanly: the loop
+has no exit, and n keeps decreasing forever. The intention is: check
+the condition before the first round, run zero rounds when n is 0, and
+print done. Fix it by changing exactly one line, line 3, so the loop
+tests n greater than 0 before each round. State the full corrected
+line 3, and state the printed output after the fix.
+
+**Screen-reader answer:** Change line 3. Corrected line 3: while n > 0 {
+Printed output after the fix: done
+Reason: while tests the condition before the first round. With n at
+0, zero rounds run, and the program prints done and ends. The original
+loop form tested nothing and ran forever.
+
 ### 1.22 `for` Ranges
 
 **Idea:** `for i in 0..10` (exclusive end), `0..=10` (inclusive). `for &x in &v` borrows; `for x in v` consumes.
@@ -796,6 +1124,24 @@ What prints? `for i in 0..3 { print!("{i}"); }` (no spaces, no newline)
 `0..3` excludes the end 3.
 
 </details>
+
+
+**Screen-reader check** (linear format — answer aloud or in a typed file):
+
+Question: Inside main, write exactly 3 statements that together print
+the digits 0, 1, and 2 with no spaces and no newline between them.
+Statement 1: a for loop header iterating i over the range starting at
+0 and ending before 3, followed by an open brace. Statement 2: print
+with the print form that does not add a newline, printing the value of
+i. Statement 3: the closing brace that ends the loop. Then state the
+printed text.
+
+**Screen-reader answer:** Line 1: for i in 0..3 {
+Line 2: print!("{i}");
+Line 3: }
+Printed text, with no newline: 012
+Reason: the range 0..3 excludes its end value 3, giving i values 0, 1,
+and 2.
 
 ### 1.23 Labelled Break
 
@@ -843,6 +1189,28 @@ then `escaped` after outer rounds — the fix makes it print `00 ` then
 
 </details>
 
+
+**Screen-reader check** (linear format — answer aloud or in a typed file):
+
+Given context, stated in words: two nested for loops run. The outer
+loop variable is i. The inner loop variable is j. The outer loop has
+the label outer, written as an apostrophe, the word outer, and a colon,
+before the outer loop header. Inside the inner loop body there is one
+unlabelled break statement.
+
+Question: When the unlabelled break executes, which loop or loops end?
+
+Option A: Only the innermost loop ends. The outer loop continues with
+its next round.
+Option B: Only the outermost loop ends. The inner loop continues.
+Option C: Both loops end, because break always exits all loops.
+Option D: The whole function ends, because break returns from main.
+
+**Screen-reader answer:** Correct option: Option A, only the innermost loop ends. The outer loop
+continues with its next round. Reason: an unlabelled break exits the
+innermost enclosing loop only. A labelled break naming the outer-loop
+label is required to exit both loops at once.
+
 ### 1.24 Unit 1 Project: Guessing Game
 
 **Idea:** everything from this unit in one program: input + EOF, parse, compare (`std::cmp::Ordering`), loop until win.
@@ -887,6 +1255,26 @@ value + labelled break · overflow-behind-a-fn-boundary demo.
 **Unit 1 done-check:** you run programs, store/shadow values, ask and
 parse input safely, decide, and repeat. → [Unit 2](u2-functions-data.md)
 
+**Screen-reader check** (linear format — answer aloud or in a typed file):
+
+Given context, stated in words: a guessing game loop compares each
+guess with a secret number using the compare method, which returns one
+of three ordering values. If the ordering is Less, the program prints
+too small. If the ordering is Greater, the program prints too big. If
+the ordering is Equal, the program prints you win and breaks out of
+the loop. End of input also breaks the loop, but that case does not
+occur here. In this run, the secret number is 42. The player enters
+three guesses, in this order: 10, then 90, then 42.
+
+Question: State the three printed lines, in order.
+
+**Screen-reader answer:** Printed line 1: too small
+Printed line 2: too big
+Printed line 3: you win
+Reason: 10 compares Less than secret 42. 90 compares Greater than 42.
+42 compares Equal to 42, prints the win message, and breaks the loop.
+
+
 ---
 
 **Next:** [Unit 2 — Functions & Data](u2-functions-data.md) ·
@@ -895,11 +1283,9 @@ codes: [`ERROR_INDEX.md`](../ERROR_INDEX.md)
 
 **Quick check** (try it before peeking):
 
-The game loop is running. Write 3 lines that (inside the `Ok(guess)` arm)
-count attempts: bump `attempts`, and after the win message also print
-`attempts: {attempts}`. Assume `let mut attempts = 0;` already exists.
-
-#### Unit 2 — Functions & Data
+The game loop is running. Write 3 statements in this order (inside the
+`Ok(guess)` arm): first bump `attempts`, then print the win message, then
+print `attempts: {attempts}`. Assume `let mut attempts = 0;` already exists.
 
 <details>
 <summary>Answer</summary>
@@ -909,6 +1295,6 @@ attempts += 1;
 println!("you win");
 println!("attempts: {attempts}");
 ```
-(Any placement inside the win arm that bumps-then-prints attempts counts.)
+(Any placement inside the win arm that bumps-then-prints counts.)
 
 </details>

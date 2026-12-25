@@ -80,6 +80,52 @@ you learned it; if you only recognize the words, you didn't — yet.
 [`lessons/u18-systems-embedded.md`](lessons/u18-systems-embedded.md) ·
 [`EXERCISES.md`](EXERCISES.md) (answer-keyed drills)
 
+**Lesson list (linear — one line per unit, outcome first):**
+
+1. Unit 1, First Steps (24): run programs, store data, ask + parse input,
+   decide, repeat — `lessons/u1-foundations.md`
+2. Unit 2, Functions & Data (22): name/reuse functions, transform text,
+   query collections, fail gracefully — `lessons/u2-functions-data.md`
+3. Unit 3, Ownership (20): survive the borrow checker the intended way —
+   `lessons/u3-ownership.md`
+4. Unit 4, Abstraction (24): design reusable, testable code —
+   `lessons/u4-abstraction.md`
+5. Unit 5, Real Programs (20): ship a tested, documented CLI —
+   `lessons/u5-real-programs.md`
+6. Unit 6, Advanced Language (16): read/write advanced signatures with
+   stated invariants — `lessons/u6-advanced-language.md`
+7. Unit 7, Ecosystem (16): adopt crates by checklist; test/bench/debug
+   professionally — `lessons/u7-ecosystem.md`
+8. Unit 8, Mastery (16): publish a crate and ship a capstone —
+   `lessons/u8-mastery.md`
+9. Unit 9, Operators & Patterns (12): own the full operator + pattern
+   catalogue — `lessons/u9-operators-patterns.md`
+10. Unit 10, Stdlib Tour (12): navigate all of `std` deliberately —
+    `lessons/u10-stdlib-tour.md`
+11. Unit 11, Error Clinic (10): recognize every big-family diagnostic on
+    sight — `lessons/u11-error-clinic.md`
+12. Unit 12, Project Studio (16): shipped artefacts per project —
+    `lessons/u12-projects-deep.md`
+13. Unit 13, Drills & Gauges (12): timed, scored, artefact-based proof —
+    `lessons/u13-drills-gauges.md`
+14. Unit 14, Track Primers (12): one specialisation chosen and ramped
+    correctly — `lessons/u14-track-primers.md`
+15. Unit 15, Graduation (12): the auditable mastery bar — published +
+    capstone + PR + teach-back — `lessons/u15-graduation.md`
+16. Unit 16, Data/ML/Scientific (12): arrays → frames → tensors —
+    `lessons/u16-data-ml.md`
+17. Unit 17, GUI/Graphics/Games (12): windows, pixels, sound — right stack
+    per job — `lessons/u17-gui-games.md`
+18. Unit 18, Systems/no_std/Embedded (12): bare metal to mmap — invariants
+    stated, sizes measured — `lessons/u18-systems-embedded.md`
+
+**Accessibility notes:** checkpoint answers sit in collapsible blocks for
+sighted skimming *and* in `quizzes/uNN-answer-key.md` as plain linear lists
+(screen-reader friendly — jump by heading). Quiz timing includes listening
+and typing time; write answers in a typed plain-text file instead of paper.
+Unit 17's visual outcomes each have a text verification path (pipeline logs,
+numeric values, keyboard activation) stated in the lesson.
+
 **Reference shelf (use together):** [`SYNTAX.md`](SYNTAX.md) desk reference ·
 [`ERROR_INDEX.md`](ERROR_INDEX.md) when the compiler complains ·
 [`STACKOVERFLOW.md`](STACKOVERFLOW.md) for the fix patterns ·

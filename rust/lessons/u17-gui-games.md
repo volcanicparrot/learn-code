@@ -3,6 +3,11 @@
 > **Before you start:** Units 1–12. FRAG = needs the named crate
 > (`cargo add <crate>`); OK = std-only verified here.
 > Atlas: [`LIBRARIES.md` §13–§14`](../LIBRARIES.md)
+> **Text verification:** every visual outcome in this unit can be checked
+> without sight — pipeline step logs, exact pixel/size numbers, button
+> focus + activation by keyboard, and one spoken sentence per framework on
+> its accessibility support. If a Try-it says "look at the window", the
+> pass criterion is the logged numeric/text result stated next to it.
 
 ---
 
@@ -54,6 +59,29 @@ C. eframe's creator closure returns
 
 </details>
 
+
+**Screen-reader check** (linear format — answer aloud or in a typed file):
+
+Given context, stated in words: an egui application uses the creator
+closure form of the native runner. The closure currently ends with the
+expression Box colon colon new applied to a closure whose body returns
+Box colon colon new applied to the application value App with count 0.
+The compiler refuses this with error E0308, because the creator
+closure must return a Result holding a boxed trait object of the App
+trait with an error type, not a bare boxed concrete application value.
+
+Question: Fix the closure body by changing the returned expression so
+it matches the required Result form, following the pattern of wrapping
+the boxed application value in Ok. State the full corrected return
+expression.
+
+**Screen-reader answer:** Corrected return expression: Ok(Box::new(App { count: 0 }))
+Reason: the creator closure must return a Result holding a boxed App
+trait object. Wrapping the boxed value in Ok supplies the success
+case of that Result and removes error E0308. If the compiler still
+requires an explicit trait-object annotation in your version, annotate
+the boxed value as a boxed dyn App trait object on the same line.
+
 ### 17.2 `iced` (Elm Architecture)
 
 **Idea:** `iced` — Elm-style `State + Message -> update -> view`. Predictable data flow; pure `view(&self)`.
@@ -94,6 +122,31 @@ Ignoring whether it compiles, run the §17.2
 
 </details>
 
+
+**Screen-reader check** (linear format — answer aloud or in a typed file):
+
+Given context, stated in words: an Elm-style model holds an integer
+field named n. A message enum named Msg has two cases, Inc and Dec.
+An update method exists, taking self by mutable reference and one
+message parameter named m. Inside that method is where state changes;
+the view method never changes state.
+
+Question: Inside the update method, write exactly 3 statements, in this
+order. Statement 1: begin a match on m, followed by an open brace.
+Statement 2: one match arm line for the Inc case, which adds 1 to self
+field n, ending with a comma. Statement 3: one match arm line for the
+Dec case, which subtracts 1 from self field n, ending with a comma
+and the closing brace of the match on the same statement. In accepted
+answers, the closing brace may stand on its own following line without
+counting against the 3 statements; the 3 counted statements are the
+match header and the two arms.
+
+**Screen-reader answer:** Statement 1: match m {
+Statement 2: Msg::Inc => self.n += 1,
+Statement 3: Msg::Dec => self.n -= 1, }
+Resulting behaviour: starting from n at 0, applying Inc, Inc, then Dec
+leaves n at 1, and the pure view displays the text 1.
+
 ### 17.3 Tauri (Web Frontend + Rust Backend)
 
 **Idea:** Tauri = static web frontend + Rust backend commands (`#[tauri::command]`), packaged as a desktop app. JS calls Rust via `invoke`.
@@ -132,6 +185,30 @@ The Rust side registers
     `greet`). One line, as asked.
 
 </details>
+
+
+**Screen-reader check** (linear format — answer aloud or in a typed file):
+
+Question: In a Tauri application, how does the JavaScript frontend ask
+the Rust backend to run a command function?
+
+Option A: The frontend writes Rust code directly in the page, and the
+build merges it into the backend at compile time.
+Option B: The frontend calls invoke with the command name as a string
+and an arguments object. The Rust side must register a function with
+exactly that name in the invoke handler, and the command function
+carries the tauri command attribute.
+Option C: The frontend sends an ordinary HTTP request to localhost,
+and a built-in web server routes it to any Rust function.
+Option D: The frontend and backend share one memory space, so the
+frontend notation calls the Rust function through a shared variable.
+
+**Screen-reader answer:** Correct option: Option B, the frontend calls invoke with the command
+name and an arguments object, and the Rust side registers a function
+with exactly that name in the invoke handler, with the tauri command
+attribute on the function. Reason: registration by name is the bridge.
+A name mismatch between the frontend call and the handler registration
+produces a command-not-found error at run time.
 
 ### 17.4 `wgpu` (Clear + Triangle)
 
@@ -175,6 +252,28 @@ Write the three `pollster::block_on` lines
     current wgpu.)
 
 </details>
+
+
+**Screen-reader check** (linear format — answer aloud or in a typed file):
+
+Given context, stated in words: a wgpu program runs these steps in
+order. Step 1: create the instance. Step 2: request the adapter, in a
+blocking call, and unwrap the result. Step 3: request the device and
+the queue together, in a blocking call, and unwrap the result. Step 4:
+configure the surface. Step 5: begin a render pass on an encoder and
+set its clear colour. Step 6: has not happened yet. The encoder has not
+been submitted, and no frame has been presented to the surface.
+
+Question: At this point in the program, what is visible on the window,
+and what single next action makes the cleared frame appear?
+
+**Screen-reader answer:** Visible result at this point: nothing new. The window still shows
+whatever it showed before, because the encoded clear has not been
+submitted to the queue and no frame has been presented. Next action:
+submit the encoder to the queue, then present the frame. Only after
+submission and presentation does the cleared colour become visible,
+and the program can log each step name and the frame count as its
+text verification.
 
 ### 17.5 `bevy` ECS Basics
 
@@ -520,8 +619,6 @@ Atlas: [`../LIBRARIES.md` §13–§14`](../LIBRARIES.md)
 `fixed_step(&mut acc, 0.05, 1.0 / 60.0)`
     with `acc = 0.0`: how many steps does the `while` loop run?
     (*Rotation bent here: this float trap is the heading's real lesson.*)
-
-**Unit 18 — Systems, `no_std` & Embedded
 
 <details>
 <summary>Answer</summary>
