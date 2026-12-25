@@ -28,9 +28,11 @@ fn take(p: &Point) {
 }
 ```
 
-**Fix (verified):** `let Point { x, y } = &p;` already binds references
-(`x: &T`) — even for `Copy` fields; adding `&` to the pattern does *not*
-copy out. To own: `.clone()`, `mem::take`, `mem::replace`.
+**Fix (verified):** matching by value — `let Point { name: _, x } = p;`
+or `let Point { name: _, x } = &p;` — binds **`x` by copy** for `Copy`
+fields (match ergonomics copies `Copy` fields out; only non-`Copy`
+fields bind by reference behind `&`). To own a non-`Copy` field:
+`.clone()`, `mem::take`, `mem::replace`.
 
 <!-- SNIP:OK -->
 ```rust
@@ -43,7 +45,28 @@ fn main() { let p = Point2 { name: "ada".into(), x: 1 }; println!("{}", take2(&p
 ```
 
 **Try it:** 2024 trap: writing `ref name` on that pattern → compile error (“cannot explicitly borrow within an implicitly-borrowing pattern”).
-**Checkpoint:** `let &Point{x,..} = &p` for a `Copy` field copies it out — true or false? *(False — still binds by ref; verified.)*
+**Checkpoint:** `let &Point{x,..} = &p` for a `Copy` field copies it out — true or false? *(True — `Copy` fields are copied out by match ergonomics in both spellings; verified prints 42. Only non-`Copy` fields bind by reference.)*
+
+
+**Quick check** (try it before peeking):
+
+E0507 [MCQ · A★]**
+`p: &Point`, `Point { name: String, x: i32 }`, `x` is `Copy`:
+```text
+let &Point { x, .. } = &p;
+println!("{}", x + 1);
+```
+A. Compile error: `x` is `&i32`.
+B. Compiles; `x` is the copied `i32`.
+C. E0507: cannot move out of borrowed content.
+D. Compiles only after adding `ref`.
+
+<details>
+<summary>Answer</summary>
+
+B.** Probe-verified twice (`let &Point{x,..} = &p` and `let Point{x,..} = p` both print `42` from `x+1`): match ergonomics copies `Copy` fields out; only non-`Copy` fields bind by reference. ★ Directly contradicts §11.1's checkpoint answer.
+
+</details>
 
 ### 11.2 E0599 — No Method Named
 
@@ -53,29 +76,52 @@ fn main() { let p = Point2 { name: "ada".into(), x: 1 }; println!("{}", take2(&p
 <!-- SNIP:ERR -->
 ```rust
 fn count_bytes(r: &mut dyn std::io::Read) -> usize {
-    r.bytes().count()      // ERROR E0599: no method `bytes` (needs use std::io::Read in scope? no — bytes() is Read's... see fix)
+    r.bytes().count()      // ERROR (verified): NOT E0599 — trait-object/Sized error; bytes() needs Self: Sized
 }
 ```
 
-**Fix:** the trait providing the method must be in scope. `Read::bytes`
-needs `use std::io::Read;` (prelude covers `Iterator` methods, not all traits).
+**Fix:** two different diseases. (1) A method exists but errors: the **trait
+must be in scope** — `use std::io::Read;` brings `bytes()` with it; the
+prelude covers `Iterator`/`ToOwned`, not every trait. Without the import
+on a *concrete* type you get E0599 ("no method named … trait … is not in
+scope"). (2) On a `dyn Trait` receiver you additionally hit a
+Sized/trait-object error: `bytes()` consumes `self`, so use a concrete
+generic parameter instead (verified: `bytes` on `&[u8]` prints 3).
 
 <!-- SNIP:OK -->
 ```rust
 use std::io::Read;
-fn count_bytes2(mut r: impl Read) -> std::io::Result<[u8; 3]> {
-    let mut buf = [0u8; 3];
-    r.read_exact(&mut buf)?;
-    Ok(buf)
+fn count_bytes(mut r: impl Read) -> usize {
+    r.bytes().count() // same method as the broken version — import + concrete type fix it
 }
 fn main() {
     let data: &[u8] = b"abc";
-    println!("{:?}", count_bytes2(data).unwrap_or([0; 3]));
+    println!("{}", count_bytes(data));
 }
 ```
 
 **Try it:** call `.to_uppercase()` on `&str` without `ToOwned` in scope — prelude has it; break something else and read the `similar` suggestion.
 **Checkpoint:** Method exists on the type but error persists — first check? *(trait import)*
+
+
+**Quick check** (try it before peeking):
+
+E0599 [Predict · A★]**
+```text
+fn count_bytes(r: &mut dyn std::io::Read) -> usize { r.bytes().count() }
+fn main() {
+    let mut data: &[u8] = b"abc";
+    println!("{}", count_bytes(&mut data));
+}
+```
+(No `use std::io::Read;` anywhere.) Does it compile? If not, give the first error. Then: does *only adding* `use std::io::Read;` (changing nothing else) fix it, and what does it print?
+
+<details>
+<summary>Answer</summary>
+
+** Does not compile. First error (probe): *"the `bytes` method cannot be invoked on a trait object"* — `Sized` requirement — with help suggesting `use std::io::Read;`. **Not E0599.** Adding only the import fixes the identical body: compiles and prints `3`. ★ The lesson's named code and its replacement fix are both wrong; the real fix is one import line.
+
+</details>
 
 ### 11.3 E0106 — Missing Lifetime Specifier
 
@@ -106,16 +152,28 @@ fn main() {
 **Try it:** add a third input ref — which lifetimes must unify now?
 **Checkpoint:** E0106 fix pattern in one line? *(name the shared lifetime)*
 
+
+**Quick check** (try it before peeking):
+
+E0106 [Fix · B]**
+Fix the signature so it compiles: `fn pick(x: &str, y: &str) -> &str` (E0106).
+
+<details>
+<summary>Answer</summary>
+
+** `fn pick<'a>(x: &'a str, y: &'a str) -> &'a str`. One shared lifetime for both inputs and the output.
+
+</details>
+
 ### 11.4 E0503 — Used While Mutably Borrowed (and NLL)
 
-**Idea:** E0502 = conflicting *borrows* at creation; E0503 = *using* a
-value while a `&mut` to it is still live. Verified on 1.100.1: reading
-the owner while `m` is still needed later fails as **E0502** (the read
-is a new immutable borrow conflicting with the live `&mut`) — and when
-`m` is dead (NLL: last use was the `push`), the same read **compiles**.
-E0503 proper appears when the *owner itself* is used (moved/read as a
-value) during the `&mut`’s live range. Two habits fix all of it: read
-through `m` (`*m`), or end `m`’s borrow (last use / `drop(m)`) first.
+**Idea:** the live-&mut family, verified on 1.100.1 — *read* the owner
+while `m` is still needed later: **E0502**; *move* the owner: **E0505**;
+*assign* the owner: **E0506**. (E0503 is the older "used while mutably
+borrowed" code; NLL diagnoses the same shapes as E0502/E0505/E0506 — the
+fix family is identical.) When `m` is dead (NLL: last use was the
+`push`), the same read **compiles**. Two habits: read through `m`
+(`*m`), or end `m`’s borrow (last use / `drop(m)`) first.
 
 <!-- SNIP:ERR -->
 ```rust
@@ -144,7 +202,26 @@ fn main() { fixed(); }
 
 **Try it:** delete the `println!("{v:?}")` *before* `m`’s use and watch
 the error vanish (NLL) — then re-add a later `m` use and watch E0502 return.
-**Checkpoint:** E0502 vs E0503? *(E0502: conflicting borrow at creation; E0503: using the value while `&mut` live — same fix family: end the borrow or go through it.)*
+**Checkpoint:** read vs move vs assign the owner while `&mut` is live — which codes? *(read = E0502, move = E0505, assign = E0506; E0503 is the legacy label for the same family. Fix: end the borrow or go through it.)*
+
+
+**Quick check** (try it before peeking):
+
+E0502/E0503/NLL [Write-3 · A]**
+Setup: `let mut v = vec![1,2,3]; let m = &mut v;` Write ≤3 statements that push `4` via `m`, print `v` through `m`, and then print `v` itself — with no borrowck error.
+
+<details>
+<summary>Answer</summary>
+
+**
+```text
+m.push(4);
+println!("{:?}", *m);
+drop(m);
+```
+Read/write through `m` while its borrow lives; `drop(m)` (or simply making the println `m`'s last use) ends the borrow so the following `v` print is legal under NLL. The error avoided is **E0502** (probe-verified for the read-owner-while-live shape), not E0503.
+
+</details>
 
 ### 11.5 E0596 / E0384 / E0594 — Mutability Trio
 
@@ -178,6 +255,23 @@ fn main() {
 **Try it:** E0596: `let s = String::new(); s.push('x');` — add `mut`, read the fix hint.
 **Checkpoint:** `&self` mutating a field via `RefCell` — legitimate? *(yes — interior mutability, deliberate (4.21))*
 
+
+**Quick check** (try it before peeking):
+
+Mutability trio [MCQ · B]**
+`fn bump(&self) { self.n += 1; }` errors E0594. With no interior mutability, the correct receiver is:
+A. `&self` (already)
+B. `&mut self`
+C. `mut self`
+D. `self` by value is the only option
+
+<details>
+<summary>Answer</summary>
+
+B.** `&mut self` is the receiver that permits field mutation without interior mutability. `mut self` would consume `self` (a different, ownership-changing mistake).
+
+</details>
+
 ### 11.6 E0505 — Cannot Move Out Because Borrowed
 
 **Idea:** a live borrow blocks *moving* the owner (not just mutating).
@@ -208,6 +302,33 @@ fn main() { fixed2(); }
 **Try it:** same shape with `vec![…]` + `iter()` held across the move.
 **Checkpoint:** E0505 vs E0502? *(move-blocked vs borrow-conflict)*
 
+
+**Quick check** (try it before peeking):
+
+E0505 [Predict · B]**
+```text
+fn fixed2() {
+    let s = String::from("hi");
+    let r = &s;
+    println!("{r}");
+    let t = s;
+    println!("{t}");
+}
+```
+Exact stdout?
+
+<details>
+<summary>Answer</summary>
+
+**
+```
+hi
+hi
+```
+Probe-verified: `r`'s last use precedes the move, so NLL ends the borrow and `let t = s;` is legal.
+
+</details>
+
 ### 11.7 E0658 — Unstable Feature
 
 **Idea:** `E0658` = needs nightly (or newer stable). Examples on 1.100:
@@ -229,6 +350,19 @@ fn main() { println!("stable spelling wins"); }
 
 **Try it:** `rustc --explain E0658` — read which channel/feature it names.
 **Checkpoint:** `#[optimize(size)]` on 1.100.1? *(E0658 — stabilised in 1.101)*
+
+
+**Quick check** (try it before peeking):
+
+E0658 [Fix · A★]**
+Fix the bound: `fn future_bound<F: AsyncFn<Output = i32>>(_f: F) {}`. Give the stable spelling and name every error the original produces on 1.100.1.
+
+<details>
+<summary>Answer</summary>
+
+** Stable spelling: `fn future_bound<F: AsyncFn() -> i32>(_f: F) {}` (probe compiles). The original produces **three** errors on 1.100.1 (probe): E0658 precise-format-of-Fn-traits, E0658 unstable `async_fn_traits`, and E0107 (trait takes 1 generic argument, 0 supplied) — fixing the first error's `help:` (parenthesised notation) clears all three. ★
+
+</details>
 
 ### 11.8 E0061 / E0412 / E0432 / E0433 — Arity & Names
 
@@ -262,6 +396,24 @@ fn main() { fixed_callsite(); }
 **Try it:** `use std::collections::Nope;` → E0432; `totally_made_up::thing()` → E0433. Read both helps.
 **Checkpoint:** E0432 vs E0433? *(item-in-import vs whole path/crate missing)*
 
+
+**Quick check** (try it before peeking):
+
+Arity & names [Write-3 · B]**
+Write ≤3 lines that import the map type and build a `HashMap<&str, i32>` containing `"x" -> 1`, starting from the broken name `HashMapMissing`.
+
+<details>
+<summary>Answer</summary>
+
+**
+```text
+use std::collections::HashMap;
+let mut m: HashMap<&str, i32> = HashMap::new();
+m.insert("x", 1);
+```
+
+</details>
+
 ### 11.9 E0107 — Wrong Number of Generic Arguments
 
 **Idea:** generic params/args count must match the definition. Turbofish
@@ -286,6 +438,23 @@ fn main() {
 
 **Try it:** drop the turbofish (`Wrap2(7)`) — inference fills `i32` from the literal. When must you pin it?
 **Checkpoint:** E0107 fix pattern? *(match the definition’s parameter count)*
+
+
+**Quick check** (try it before peeking):
+
+E0107 [MCQ · B]**
+`struct Wrap<T>(T);` then `let _w: Wrap<i32, String> = Wrap(1);` fails because:
+A. `i32` needs a turbofish here.
+B. The definition takes 1 generic parameter; 2 were supplied.
+C. `String` is not `Copy`.
+D. Generic arguments cannot be named in a type annotation.
+
+<details>
+<summary>Answer</summary>
+
+B.** `Wrap` is defined with one parameter; supplying two type arguments is E0107. (Too *few* would infer.)
+
+</details>
 
 ### 11.10 Clinic Protocol (Put It Together)
 
@@ -322,6 +491,26 @@ planted error in under two minutes.
 
 **Unit 11 done-check:** every big-family error has a shape you recognise
 on sight. → [Unit 8](u8-mastery.md) for the summit.
+
+**Quick check** (try it before peeking):
+
+Clinic protocol [Predict · A]**
+Run the lesson's `clinic` loop over `["42", "", "nope", "999999999999999999"]`. Exact stdout (4 lines)?
+
+<details>
+<summary>Answer</summary>
+
+**
+```
+"42" -> 42
+"" -> Err: empty input
+"nope" -> Err: bad number "nope": invalid digit found in string
+"999999999999999999" -> Err: bad number "999999999999999999": number too large to fit in target type
+```
+Probe-verified line-for-line.
+
+</details>
+
 
 ---
 

@@ -32,6 +32,33 @@ fn main() { let _ = Cli::parse(); println!("parsed (run with --help)"); }
 **Try it:** `--help` output review — every flag documented? Defaults sane?
 **Checkpoint:** Exit codes for usage vs IO errors documented in `--help`? *(state them)*
 
+
+**Quick check** (try it before peeking):
+
+CLI Track I — MCQ [B] †**
+With 14.1's clap derive (`Done { index: usize }`, `List { done_only }`)
+using `Cli::parse()`: what happens on `done abc`, and what is the
+testable alternative?
+A. Returns `Err` from `parse()` (exit 1); use `Cli::try_parse()` and inspect `ErrorKind`
+B. Process exits itself with usage code 2 and prints usage to stderr; use `Cli::try_parse()` to capture the error in tests
+C. `index` defaults to 0; pass `--index=abc` next time
+D. Panics with a Rust backtrace; no alternative exists
+
+<details>
+<summary>Answer</summary>
+
+· 14.1 MCQ [B] † — B.**
+Clap `parse()` handles errors/help by exiting the process (usage
+errors exit 2, usage text to stderr); `try_parse()` returns the
+`Result` (`ErrorKind::ValueValidation`, exit_code 2 — probed: `done abc`
+→ kind=ValueValidation, process exit 2; `list --done-only` →
+parsed `List { done_only: true }`, exit 0) so tests can assert
+without killing the harness.
+`done abc` never reaches your `match` — exhaustiveness protects
+subcommand handling, not argument validation, which clap owns.
+
+</details>
+
 ### 14.2 CLI Track II: Exit Codes & Stderr
 
 **Idea:** exit codes are API: 0 ok, 1 runtime/IO failure, 2 usage
@@ -54,6 +81,28 @@ fn main() -> ExitCode {
 **Gotcha:** PowerShell prints cargo noise on stderr even on success (1.1) — judge by exit code + output, not colour.
 **Checkpoint:** Data on stdout, diagnostics on stderr — why? *(piping `tool > out.txt` must stay clean)*
 
+
+**Quick check** (try it before peeking):
+
+Exit Codes & Stderr — Predict [A] ★ †**
+You run 14.2's snippet (`run()` errs, main prints `error: …`,
+returns `ExitCode::from(1)`) from PowerShell, then immediately print
+both `$?` and `$LASTEXITCODE`. Predict both values and which stream
+got `error: demo failure`.
+
+<details>
+<summary>Answer</summary>
+
+· 14.2 Predict [A] ★ † — `$?=False`, `$LASTEXITCODE=1`, stderr.**
+Probed with the lesson's exact main returning `ExitCode::from(1)`:
+stderr gets `error: demo failure`; immediate `$?` is `False`
+(PowerShell boolean, PS7 semantics), `$LASTEXITCODE` is `1`.
+Examiners: any answer quoting `$? = 1` has imported bash semantics
+into pwsh — the exact trap. Data/diagnostics rule stands (pipe
+test: stdout redirect must not capture the error line).
+
+</details>
+
 ### 14.3 CLI Track III: Shipping the Binary
 
 **Idea:** `cargo build --release`, `strip = true` + `lto` (5.16),
@@ -71,6 +120,35 @@ fn main() { println!("{}", version_line()); }
 
 **Try it:** release-build the 12.2 counter; compare debug/release size + strip effect; record in README.
 **Checkpoint:** Binary size question answered with numbers? *(SO thread: debuginfo + no strip by default)*
+
+
+**Quick check** (try it before peeking):
+
+Shipping the Binary — Fix [B]**
+```text
+fn version_line() -> String { format!("wc-lite {}", "0.1.0") }
+```
+This is 14.3's snippet. You bump `Cargo.toml` to `0.2.0`, rebuild
+`--release`, and `--version` still prints 0.1.0. Give the one-line
+fix (for use inside a cargo package) and state when the new version
+will actually appear in binaries.
+
+<details>
+<summary>Answer</summary>
+
+· 14.3 Fix [B] — fix line + timing.**
+```text
+format!("wc-lite {}", env!("CARGO_PKG_VERSION"))
+```
+Inside a cargo package this expands at compile time from
+`Cargo.toml`; the new version appears only after a rebuild with
+the bumped manifest (stale binaries keep the old string — probed
+shape: scratch `env!("CARGO_PKG_VERSION")` under cargo prints the
+manifest version). The `SNIP:OK` hardcode passes the snippet
+harness precisely because it avoids the cargo env — name that
+trade-off to pass.
+
+</details>
 
 ### 14.4 Web Track I: Axum Shape
 
@@ -107,11 +185,41 @@ pub fn build_app() -> Router {
 **Gotcha:** `Path<i64>` parse failures are 400s from axum (verified: `/users/nope` -> 400) — your health route proves extraction works.
 **Checkpoint:** TraceLayer gives you? *(request/response spans in tracing)*
 
+
+**Quick check** (try it before peeking):
+
+Web Track I — Write-3 [A] ★**
+In exactly 3 sentences, explain to an Express developer: what
+happens on `GET /users/nope` against 14.4's `Path<i64>` handler
+(status, does the handler run, what body), and the one sentence
+that warns them `req.params`-style "handler always runs" thinking
+is wrong here.
+
+<details>
+<summary>Answer</summary>
+
+· 14.4 Write-3 [A] ★ — model (3 sentences).**
+"(1) `GET /users/nope` returns 400 Bad Request with body
+`Invalid URL: Cannot parse nope to a i64` (probed) and the handler
+never runs — axum's `Path<i64>` extractor rejects before dispatch.
+(2) Unlike Express, where `req.params.id` is always a string and
+your handler always executes (validation is your job), a typed
+extractor makes parse failure a framework rejection. (3) Your
+handler code only ever sees values that already parsed — domain
+rules (e.g. negative ids, probed 200 for `/users/-3`) are still
+yours to enforce."
+
+</details>
+
 ### 14.5 Web Track II: SQLx Safety
 
-**Idea:** compile-time-checked queries, **parameterized binds only**:
-`query("… WHERE id = ?").bind(id)`. String-formatted SQL is injection —
-grep-prove zero occurrences. Migrations via sqlx-cli; SQLite for dev,
+**Idea:** runtime queries with **parameterized binds only**:
+`query("… WHERE id = ?").bind(id)`. (Compile-time checking against a
+schema is the *macro* API — `query!`/`query_as!`, needs `DATABASE_URL`
+or a `.sqlx` cache at build time; the function forms below are runtime
+strings, checked by the tests, not the compiler.) String-formatted SQL
+is injection — grep-prove zero occurrences. SQLite uses `?` placeholders;
+Postgres uses `$1`, `$2`, … Migrations via sqlx-cli; SQLite for dev,
 Postgres for prod shape.
 
 <!-- SNIP:FRAG — companion-verified: companions/async-web (sqlx 0.9.1 sqlite bundled, executed in-memory); needs its crate, see companions/ -->
@@ -144,11 +252,38 @@ pub async fn sqlx_round_trip() -> Result<(i64, String), sqlx::Error> {
 **Try it:** `cargo install sqlx-cli`; one migration up/down on a temp SQLite file.
 **Checkpoint:** Audit command? *(`grep -rn "format!" src/` zero SQL hits)*
 
+
+**Quick check** (try it before peeking):
+
+Web Track II — MCQ [B] ★**
+Which sqlx call is compile-time-checked against the database schema?
+A. `sqlx::query("SELECT … WHERE id = ?").bind(id)`
+B. `sqlx::query_as("SELECT … WHERE id = ?").bind(id)`
+C. `sqlx::query!(…)` (macro, needs DATABASE_URL or .sqlx cache at build)
+D. All three — sqlx checks every query string at compile time
+
+<details>
+<summary>Answer</summary>
+
+· 14.5 MCQ [B] ★ — C.**
+Only `query!`/`query_as!` macros check SQL against a live schema
+(or `.sqlx` offline cache) at compile time. `query()`/`query_as()`
+(A/B) are runtime-checked strings — the lesson's headline applied
+to its own snippet is the trap (see §1, 14.5). Bonus discriminator
+for oral follow-up: Postgres placeholders are `$1…`, not `?`.
+
+</details>
+
 ### 14.6 Web Track III: Auth Done Right
 
 **Idea:** passwords hashed with `argon2` (never plaintext, never `sha256`
-for passwords); sessions/JWTs signed; errors don’t leak which field
-failed. `password-hash` crate for salt+hash storage format.
+for passwords); errors don’t leak which field failed. `password-hash`
+crate for salt+hash storage format. (Sessions/JWTs are a following step —
+not covered by the snippet below.) Async note: hashing is *slow by
+design* (hundreds of ms) — in an axum handler run it via
+`tokio::task::spawn_blocking` so a login can't stall a worker thread;
+the `expect` in `hash_pw` is acceptable only because params are constants
+— in a library API return the error instead.
 
 <!-- SNIP:FRAG — companion-verified: companions/async-web (argon2 0.5.3); needs its crate, see companions/ -->
 ```rust
@@ -180,6 +315,35 @@ pub fn verify_pw(pw: &str, stored: &str) -> bool {
 **Try it:** sign-up → stored `SaltString` hash (inspect DB — no plaintext); wrong password → generic 401.
 **Checkpoint:** Why argon2 over sha256 for passwords? *(memory-hard, salted — GPU-resistant by design)*
 
+
+**Quick check** (try it before peeking):
+
+Web Track III — Predict [A] ★ †**
+With 14.6's `hash_pw`/`verify_pw` and stored hash `h = hash_pw("hunter2")`,
+predict the tuple `(verify_pw("hunter2",&h), verify_pw("WRONG",&h),
+verify_pw("hunter2","notaphc"))` and whether calling `hash_pw`
+directly inside an async axum handler is safe (one clause).
+
+<details>
+<summary>Answer</summary>
+
+· 14.6 Predict [A] ★ † — (true, false, false); not safe direct.**
+`verify_pw` correct→`true`, wrong→`false`, garbage PHC→`false`
+(companion assertions; outside-probe tuple recorded in Appendix
+A). Stored hash contains no plaintext substring (PHC string with
+salt). Direct call in an async handler: **unsafe-by-blocking** —
+argon2 at default params is synchronous CPU/memory-hard work
+(probe-timed; tens-to-hundreds of ms class) occupying a tokio
+worker thread — probed one `hash_pw` at 715 ms on this host in
+the debug build (params `m=19456,t=2,p=1` visible in the PHC
+string; release will be faster but remains a blocking-class
+cost per login); production shape is
+`tokio::task::spawn_blocking(move || hash_pw(&pw)).await` (and
+`verify_pw` likewise), plus returning typed errors instead of
+`hash_pw`'s internal `.expect` panic.
+
+</details>
+
 ### 14.7 Systems Track I: mmap & Fast IO
 
 **Idea:** memory-map files (`memmap2`) for zero-copy scanning; hashing
@@ -203,11 +367,43 @@ pub fn count_err_triples(path: &std::path::Path) -> std::io::Result<usize> {
 **Try it:** count lines via mmap vs `BufReader` (12.8) — Criterion table decides.
 **Checkpoint:** `Mmap::map` is unsafe because? *(file can change under you — SIGBUS/invalidation is your invariant)*
 
+
+**Quick check** (try it before peeking):
+
+Systems Track I — Fix [B]**
+14.7's `count_err_triples` returns `Ok(0)` for an empty file on this
+Windows host, but the identical call errors on Linux CI (zero-length
+`mmap` is invalid there). Give the minimal guard (code) that makes
+the function portable — `Ok(0)` for empty on both platforms —
+without changing counts for non-empty files.
+
+<details>
+<summary>Answer</summary>
+
+· 14.7 Fix [B].**
+```text
+if std::fs::metadata(path)?.len() == 0 { return Ok(0); }
+let file = std::fs::File::open(path)?;
+```
+Probed on this Windows host: unguarded empty → `Ok(0)` (Windows
+tolerates the zero-length map), `"ER"→Ok(0)`, `"ERRERR"→Ok(2)`,
+`"ok ERR fine ERR!"→Ok(2)`. The guard's value is POSIX
+portability: there, `Mmap::map` on len 0 errors (zero-length
+mapping invalid), so unguarded code is `Err` on Linux CI and
+`Ok(0)` at home — a platform-divergent bug tests on one OS
+cannot catch. (Metadata-then-open has a TOCTOU flavour; cleaner
+portable form: open the `File`, check `file.metadata()?.len()`
+before mapping — same guard, one handle.)
+
+</details>
+
 ### 14.8 Systems Track II: Signals & Platform Handles
 
-**Idea:** Unix: `signal-hook` for SIGINT/SIGTERM graceful shutdown.
-Windows (this host): `std::os::windows::io` handles; `std::os::fd` is
-Unix-only — gate with `#[cfg(unix)]`, never assume.
+**Idea:** async shutdown works cross-platform today: `tokio::signal::ctrl_c().await`
+races your accept loop on Windows *and* Unix (use that first). Unix-only
+raw signals: `signal-hook` for SIGINT/SIGTERM. Platform handles: Windows
+(this host) `std::os::windows::io`; `std::os::fd` is Unix-only — gate
+with `#[cfg(unix)]`, never assume.
 
 <!-- SNIP:FRAG — needs signal-hook (Unix) -->
 ```rust
@@ -220,9 +416,35 @@ Unix-only — gate with `#[cfg(unix)]`, never assume.
 fn main() { println!("platform handles are cfg-gated — 14.8 map"); }
 ```
 
-**Try it:** `#[cfg(windows)] use std::os::windows::io::AsHandle;` smoke-check both cfgs compile (`cargo check` host = windows here).
+**Try it:** `#[cfg(windows)] use std::os::windows::io::AsHandle;` — check the windows branch with `cargo check`, the `#[cfg(unix)]` branch with `cargo check --target x86_64-unknown-linux-gnu` (host `cargo check` on Windows cannot see the unix branch).
 **Gotcha:** the ROADMAP originally said `std::os::fd` — on this Windows host the counterpart is `std::os::windows::io`.
 **Checkpoint:** Graceful shutdown = ? *(stop accepting, drain in-flight, flush, exit 0)*
+
+
+**Quick check** (try it before peeking):
+
+Systems Track II — Write-3 [A] ★**
+In exactly 3 sentences, give a graceful-shutdown plan that works on
+**both** this Windows host and Linux: name the cross-platform
+mechanism, what `#[cfg]` still guards, and how you verify both
+cfgs compile on this machine.
+
+<details>
+<summary>Answer</summary>
+
+· 14.8 Write-3 [A] ★ — model (3 sentences).**
+"(1) Use `tokio::signal::ctrl_c()` (and `unix::signal` SIGTERM
+behind `#[cfg(unix)]` where needed) — it works on Windows
+consoles and Unix alike, unlike `signal-hook` iterators (Unix) or
+raw `std::os::fd` handles. (2) `#[cfg]` guards only the
+platform-specific signal/handle imports; shutdown logic (stop
+accepting → drain → flush → exit 0) is shared. (3) Verify both
+cfgs on this host with `cargo check --target
+x86_64-unknown-linux-gnu` (target installed here; probed both
+targets compile) plus host `cargo check` — 14.8's bare-host-check
+instruction cannot see the unix branch."
+
+</details>
 
 ### 14.9 Systems Track III: no_std Awareness
 
@@ -230,20 +452,47 @@ fn main() { println!("platform handles are cfg-gated — 14.8 map"); }
 crates + `heapless` fixed collections trade convenience for control.
 Read-level mastery here; embedded track goes deeper with hardware.
 
-<!-- SNIP:OK -->
+<!-- SNIP:FRAG — shape only (a real no_std binary needs #![no_main] + a panic handler + allocator; verified: this shape fails standalone) -->
 ```rust
-#![no_std] // shape marker for this lesson's snippet crate only
+#![no_std]
 extern crate alloc;
 use alloc::vec::Vec as AVec;
 fn sum(v: &[i32]) -> i32 { v.iter().sum() }
-fn no_std_demo() {
+fn no_std_demo() -> i32 {
     let v = AVec::from([1, 2, 3]);
-    println!("sum={} (compiled WITH std in this harness — no_std is the shape)", sum(&v));
+    sum(&v) // 6 — no println! available without std
 }
 ```
 
 **Try it:** `cargo check --target thumbv7em-none-eabihf` after `rustup target add …` (needs the target; errors are the lesson).
 **Checkpoint:** `core` vs `alloc`? *(core = no heap; alloc = heap collections without std)*
+
+
+**Quick check** (try it before peeking):
+
+Systems Track III — MCQ [A]**
+You paste 14.9's snippet verbatim into a new bin crate
+(`#![no_std]`, `extern crate alloc;`, `println!` in `no_std_demo`,
+`fn main`). What happens first?
+A. Compiles and prints `sum=6 …` — marker attributes are ignored
+B. `cannot find macro println in this scope` (then allocator/panic-handler/lang-item failures behind it)
+C. Only a warning — `extern crate alloc;` re-enables std macros
+D. Runtime panic on first `println!`
+
+<details>
+<summary>Answer</summary>
+
+· 14.9 MCQ [A] — B.**
+Probed verbatim (standalone bin and repo-verifier lib mode):
+first failure `cannot find macro println in this scope`; behind
+it, no-global-allocator, missing `#[panic_handler]`, unwinding
+unsupported, and `fn main` needs std's lang item (real embedded
+bins use `#![no_main]` + panic handler + allocator). `extern
+crate alloc;` gives `alloc::vec::Vec`, not std macros (C wrong).
+The lesson's own comment concedes the harness compiles it "WITH
+std" — the `SNIP:OK` marker is therefore false (§1, 14.9).
+
+</details>
 
 ### 14.10 Wasm Track I: wasm-bindgen
 
@@ -271,6 +520,28 @@ pub fn add(a: i32, b: i32) -> i32 { a + b }
 **Gotcha:** `&str` across the boundary copies — pass owned/id-sized data at the seam.
 **Checkpoint:** Why keep DOM code thin? *(untestable natively; logic must live in plain fns)*
 
+
+**Quick check** (try it before peeking):
+
+Wasm Track I — Predict [B] †**
+From Node against the companion wasm build: predict outcomes of
+`greet("ada")`, `add(2,3)`, `greet(7)`, `add(2147483647, 1)` (values
+or throws — name the error type where it throws).
+
+<details>
+<summary>Answer</summary>
+
+· 14.10 Predict [B] † — values, 5, trap, trap.**
+Node-executed against companion pkg: `greet("ada")→"hello, ada"`,
+`add(2,3)→5`, `greet(7)` throws `RuntimeError: unreachable`
+(wasm trap — JS callers get no friendly TypeError and no partial
+value), `add(2147483647,1)` traps `unreachable` in the debug
+build (overflow panic lowers to unreachable in wasm; release
+wraps). Passing numbers/ids rather than strings across the seam
+avoids both the copy cost and this whole failure class.
+
+</details>
+
 ### 14.11 Wasm Track II: Shipping Static
 
 **Idea:** `trunk build --release` → `dist/` static assets; deploy to
@@ -280,11 +551,35 @@ Wasm profile) reported in README.
 ```powershell
 cargo install trunk wasm-bindgen-cli
 trunk build --release
-# <meta viewport> + <base href="/"> in index.html for Pages subpath deploys
+# <meta viewport> in index.html; for Pages PROJECT sites (subpath /repo/)
+# use <base href="./"> or trunk --public-url /repo/ — href="/" breaks subpaths.
+# wasm-bindgen-cli version must match the crate's wasm-bindgen version.
 ```
 
 **Try it:** serve `dist/` locally; verify zero console errors; record bundle size.
 **Checkpoint:** Deploy artefact? *(dist/ static files — no server code)*
+
+
+**Quick check** (try it before peeking):
+
+Wasm Track II — Fix [B] ★**
+Your trunk site deploys to a GitHub Pages *project* site
+(`https://you.github.io/rust-demo/`). Following 14.11 literally you
+added `<base href="/">`. Assets 404. Give the corrected line(s)
+(any correct option) and the one-sentence reason.
+
+<details>
+<summary>Answer</summary>
+
+· 14.11 Fix [B] ★ — model fix.**
+Project Pages: use `<base href="./">` (or `trunk build
+--public-url ./` / `/rust-demo/`). Reason: Pages project sites
+serve under the `/rust-demo/` subpath, so root-absolute `/`
+resolves assets outside the repo path → 404. `/` is correct only
+for a user/root site. (Vite `base: './'` analogue — the JS
+instinct the lesson overrides.)
+
+</details>
 
 ### 14.12 Embedded Track: Cross-Compile Loop
 
@@ -301,6 +596,29 @@ cargo embed
 **Try it:** blink + one `defmt::info!` line in probe output; README carries the photo/log.
 **Gotcha:** no `std`, no heap by default — `heapless` collections (LIBRARIES §16); panics halt (handler), they don’t unwind to a shell.
 **Checkpoint (Unit 14 gate):** chosen track’s 3 lessons done + primer written + first artefact running (binary serves / page loads / board blinks).
+
+**Quick check** (try it before peeking):
+
+Embedded Track — Write-3 [A]**
+In exactly 3 lines, order a board bring-up loop for a learner whose
+board is Cortex-M0: target triple you must match to the board,
+first verification that needs no hardware, first artefact that
+proves the loop end-to-end.
+
+<details>
+<summary>Answer</summary>
+
+· 14.12 Write-3 [A] — model (3 lines).**
+Target: Cortex-M0 ⇒ `thumbv6m-none-eabihf` (not 14.12's
+M4F/M7 `thumbv7em-none-eabihf` — match the board or `cargo check`
+lies). No-hardware first proof: `cargo check --target
+thumbv6m-none-eabihf` green (catches std/alloc leakage).
+End-to-end proof: flash via probe-rs (`cargo embed`/probe-rs run)
+and capture one `defmt::info!` line (with `defmt-rtt` logger
+installed) in targed output/README log.
+
+</details>
+
 
 ---
 

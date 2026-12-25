@@ -534,11 +534,12 @@ regression test → small API. Reproduce first, discuss scope in the
 issue, changelog entry included.
 
 ```powershell
-gh repo clone <owner>/<repo> fork; cd repo
+gh repo fork <owner>/<repo> --clone; cd <repo>   # fork first — you can push to YOUR fork, not upstream
 git switch -c fix-short-name
 cargo test            # baseline green/yours
 # change + regression test + CHANGELOG line
-gh pr create --fill
+git push -u origin fix-short-name
+gh pr create --base <upstream-branch> --fill
 ```
 
 **Try it:** open a *question* issue with a minimal repro (ROADMAP App. C protocol) — counts as contribution practice.

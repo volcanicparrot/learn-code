@@ -53,6 +53,27 @@ fn converts() {
 **Build:** stdin loop (EOF-safe, 1.14) calling `convert`; ≥4 tests incl. both directions + both error kinds.
 **Checkpoint:** no `unwrap` outside tests/`main`; errors name the bad token.
 
+
+**Quick check** (try it before peeking):
+
+Temperature converter [Fix · A★]**
+The starter `convert` accepts `"NaN c"`, `"inf c"`, and `"100 c extra"`, and reports `"100c"` as `BadUnit("missing")`. Rewrite the validation portion so: non-finite numbers are `BadNumber`, extra tokens are rejected, and `"100c"` is not blamed on a missing unit.
+
+<details>
+<summary>Answer</summary>
+
+**
+```text
+let toks: Vec<&str> = input.split_whitespace().collect();
+if toks.is_empty() { return Err(TempErr::Empty); }
+if toks.len() != 2 { return Err(TempErr::BadUnit(input.trim().into())); }
+let n: f64 = toks[0].parse().map_err(|_| TempErr::BadNumber(toks[0].into()))?;
+if !n.is_finite() { return Err(TempErr::BadNumber(toks[0].into())); }
+```
+Probe of the starter: `"NaN c"` → `Ok("NaNF")`, `"inf c"` → `Ok("infF")`, `"100 c extra"` → `Ok("212.0F")`, `"100c"` → `Err(BadUnit("missing"))`. Token-count-first ordering fixes the misattributed error; `is_finite` closes the f64 parse hole (`"1e3 c"` remains legitimately accepted). ★
+
+</details>
+
 ### 12.2 Project: File Word Counter
 
 **Idea:** Unit 5.20's skeleton, finished properly: `wc-lite` counting words/chars/lines with match-first IO (2.20).
@@ -99,6 +120,26 @@ fn missing_is_usage_not_panic() {
 **Build:** compare against `wc`/`wc -w` on three fixtures (empty, unicode, CRLF); README table.
 **Checkpoint:** missing file = usage error exit 1, never a backtrace.
 
+
+**Quick check** (try it before peeking):
+
+Word counter [Write-3 · A]**
+Given `let text = String::from("héllo\r\nwörld\n");`, write ≤3 lines printing `words chars bytes` in the `wc` sense (bytes = `wc -c`), and state the three numbers.
+
+<details>
+<summary>Answer</summary>
+
+**
+```text
+println!("{} {} {}",
+    text.split_whitespace().count(),
+    text.chars().count(),   // wc -m (chars)
+    text.len());            // wc -c (bytes)
+```
+Output: `2 13 15` (probe-verified: é/ö are 2-byte chars; `\r` counts as a char/byte).
+
+</details>
+
 ### 12.3 Project: CSV Summariser
 
 **Idea:** parse `name,value` rows (no `csv` crate yet — hand-split first), group by name with the Entry API, print sorted totals.
@@ -130,6 +171,23 @@ fn sums() {
 
 **Build:** then redo with the `csv` crate (`cargo add csv`, FRAG wiring in LIBRARIES §1) — same output, less hand code. README compares.
 **Checkpoint:** malformed rows skipped *and counted* in a `skipped: N` line.
+
+
+**Quick check** (try it before peeking):
+
+CSV summariser [MCQ · A]**
+`summarize` as written handles the malformed rows `"bogus-row"` and `"x,zz"` by:
+A. Counting them and returning the count alongside the map.
+B. Silently skipping them; the `HashMap`-only return type cannot report them.
+C. Panicking on the parse.
+D. Treating the header row as data.
+
+<details>
+<summary>Answer</summary>
+
+B.** `summarize` `continue`s past both bad rows and returns only `HashMap<String, i64>` — the skipped count is unrepresentable without changing the signature (the Build checkpoint implicitly requires that redesign; the lesson never says so).
+
+</details>
 
 ### 12.4 Project: Log Analyser Pipeline
 
@@ -166,6 +224,24 @@ fn main() -> std::io::Result<()> {
 **Build:** point it at a real 10k-line log (generate one); benchmark vs the manual-index version (7.9 Criterion table in README).
 **Checkpoint:** one pipeline, zero `for i in 0..len` loops, streaming (no whole-file `read_to_string`).
 
+
+**Quick check** (try it before peeking):
+
+Log analyser [Predict · A★]**
+With the lesson's `top_errors` (count-only sort) over `"INFO boot\nERROR net: timeout\nERROR db: locked\nERROR net: reset"`, exact stdout (2 lines)? And would the answer be stable across runs if `net` and `db` both counted 2?
+
+<details>
+<summary>Answer</summary>
+
+**
+```
+net: 2
+db: 1
+```
+Probe-verified (distinct counts → fully determined). **No**, it would not be stable with tied counts: probe across 6 runs rotated `db/io/net` orders (all `2`) because HashMap iteration order feeds a count-only sort with no tiebreak. ★
+
+</details>
+
 ### 12.5 Project: Expense Tracker
 
 **Idea:** persistent categories via `HashMap` + a tiny text format you define (one `cat|amount|note` per line) — the std-only version before serde (7.1 upgrades it later).
@@ -194,9 +270,29 @@ fn sums_cents() { assert_eq!(totals("a|100|x\na|50|y")["a"], 150); }
 **Build:** add/load commands (`add <cat> <cents> <note>`, `list`), file persistence, ≥3 tests. Exit codes: usage errors → 2, IO → 1 (document them).
 **Checkpoint:** money in integer cents end-to-end — no float sums anywhere.
 
+
+**Quick check** (try it before peeking):
+
+Expense tracker [Fix · B]**
+Replace `println!("{cat}: ${:.2}", cents as f64 / 100.0);` with integer-only formatting. Your fix must print `-450` cents as `-$4.50` and `5` as `$0.05`.
+
+<details>
+<summary>Answer</summary>
+
+**
+```text
+println!("{cat}: {}{}.{:02}",
+    if cents < 0 { "-$" } else { "$" },
+    cents.unsigned_abs() / 100,
+    cents.unsigned_abs() % 100);
+```
+Probe-verified formatting: `1299 -> $12.99`, `-450 -> -$4.50`, `5 -> $0.05`, `0 -> $0.00`. (Beware `div_euclid`/`rem_euclid` on negatives: `-1299` → `-13` + `1` ⇒ `-13.01` — wrong sign placement.)
+
+</details>
+
 ### 12.6 Project: Bank Account (Invariants)
 
-**Idea:** struct + methods where invariants are *types*: balance never negative, withdraw returns typed errors, transfer is atomic-or-nothing.
+**Idea:** struct + methods where invariants are *types*: balance never negative, withdraw returns typed errors, transfer is atomic-or-nothing **provided both operations are checked** — plain `+=` can overflow mid-transfer (debit done, credit panics/wraps: verified `a=9, b=i64::MAX` after a panic). The version below credit-checks first; try the naive two-line version and watch it break.
 
 <!-- SNIP:OK -->
 ```rust
@@ -225,8 +321,11 @@ impl Account {
         self.cents -= amt; Ok(())
     }
     fn transfer(&mut self, to: &mut Account, amt: i64) -> Result<(), BankErr> {
-        self.withdraw(amt)?;          // if this fails, `to` untouched
-        to.cents += amt;
+        if amt <= 0 { return Err(BankErr::BadAmount(amt)); }
+        if amt > self.cents { return Err(BankErr::Insufficient { have: self.cents, want: amt }); }
+        // pre-flight BOTH sides (verified trap: naive withdraw-then-+= debits, then credit overflows)
+        to.cents = to.cents.checked_add(amt).ok_or(BankErr::BadAmount(amt))?;
+        self.cents -= amt;
         Ok(())
     }
 }
@@ -241,6 +340,25 @@ fn main() {
 
 **Try it:** failed transfer leaves *both* balances unchanged — test it.
 **Checkpoint:** invariant list in README + a test per invariant.
+
+
+**Quick check** (try it before peeking):
+
+Bank account [Write-3 · A★]**
+Write ≤3 lines for `deposit`'s mutation step that reject `amt <= 0` *and* refuse an overflowing balance without mutating `self.cents` on failure. (You may assume a suitable error variant exists or name one.)
+
+<details>
+<summary>Answer</summary>
+
+**
+```text
+if amt <= 0 { return Err(BankErr::BadAmount(amt)); }
+self.cents = self.cents.checked_add(amt).ok_or(BankErr::Overflow)?;
+Ok(())
+```
+Probe of the starter's unchecked version: transfer into a maxed account panics *after* debiting (`a=9`, `b=i64::MAX` unchanged) in debug, and wraps to a negative balance in release — "atomic-or-nothing" and "never negative" both fail. `checked_add` on *both* the debit-credit pair (or pre-checking the credit side before `withdraw`) is the invariant-preserving shape. ★
+
+</details>
 
 ### 12.7 Project: To-Do Workspace
 
@@ -281,6 +399,23 @@ fn main() {
 **Build:** storage = one line per task (`open|title` / `done|title`) via `load_or_empty` (2.20); CLI: `add/list/done <n>`; integration test in `crates/cli/tests/`.
 **Checkpoint:** `cargo run -p todo-cli -- add "x"` works; core has zero `println!`.
 
+
+**Quick check** (try it before peeking):
+
+To-do workspace [MCQ · A]**
+`complete_line(&mut list, idx) -> bool` returns `false` in two different situations:
+A. Out-of-bounds index and already-`done` line — indistinguishable to the caller.
+B. Out-of-bounds and empty-title.
+C. It returns `false` only on parse errors.
+D. `bool` here fully encodes the error.
+
+<details>
+<summary>Answer</summary>
+
+A.** `list.get_mut(idx)` → `None` (out of bounds) and `Some(line)` not starting with `"open|"` (already done) both fall into `_ => false`. The caller cannot distinguish "no such task" from "already completed" — the typed-error promise in the Idea line is not kept by a `bool`.
+
+</details>
+
 ### 12.8 Project: Parallel Word Counter
 
 **Idea:** Unit 5's tools at real scale: scoped threads over file chunks + `mpsc` results, then the rayon one-liner version with a benchmark table (7.6).
@@ -310,9 +445,22 @@ fn main() {
 **Gotcha:** threads for CPU work < file count just add overhead — measure the crossover.
 **Checkpoint:** scoped version borrows the text (no `Arc` needed) — say why.
 
+
+**Quick check** (try it before peeking):
+
+Parallel word counter [Predict · A★]**
+Run the lesson's scoped-thread starter verbatim (it prints `words={total}`). Exact stdout?
+
+<details>
+<summary>Answer</summary>
+
+** `words=801` (probe-verified running the starter verbatim; probe also showed 9 chunks). Why not 900: `"the quick … dog".repeat(100)` concatenates without a trailing space, merging `dog`+`the` into `dogthe` at all 99 seams — 900 − 99 = 801 tokens. ★ The lesson never states the expected total.
+
+</details>
+
 ### 12.9 Project: Async HTTP Client
 
-**Idea:** 5.9's pinned wiring, completed: N URLs concurrently, per-request timeout, failures listed not fatal.
+**Idea:** 5.9's pinned wiring, completed to an N-URL client: the shape below is *sequential* (honesty: one loop, one URL at a time) — your Build step makes it concurrent; per-request timeout, failures listed not fatal.
 
 <!-- SNIP:FRAG — companion-verified parts: companions/async-web (reqwest 0.12 fetch against local axum + timeout pattern); full multi-URL client below is the project shape, see companions/ -->
 ```rust
@@ -335,9 +483,39 @@ async fn main() {
 **Build:** bounded concurrency (`Semaphore`, 8.8) + `join_all` (`futures`); print a summary table. C-compiler prerequisite from 5.9 applies.
 **Checkpoint:** one bad URL never kills the run; timeout per request, not global.
 
+
+**Quick check** (try it before peeking):
+
+Async HTTP client [Fix · A]**
+The starter awaits each URL inside a plain `for` loop. Rewrite the fetch loop so the requests run concurrently with a bounded limit of 8, keeping the per-request 5-second timeout and the three-way outcome reporting.
+
+<details>
+<summary>Answer</summary>
+
+**
+```text
+let client = reqwest::Client::new();
+let sem = Arc::new(Semaphore::new(8));
+let futs = urls.iter().map(|url| {
+    let (client, sem) = (client.clone(), sem.clone());
+    async move {
+        let _permit = sem.acquire_owned().await.unwrap();
+        match timeout(Duration::from_secs(5), client.get(*url).send()).await {
+            Ok(Ok(resp)) => println!("{url} -> {}", resp.status()),
+            Ok(Err(e)) => eprintln!("{url} failed: {e}"),
+            Err(_) => eprintln!("{url} timed out"),
+        }
+    }
+});
+futures::future::join_all(futs).await;
+```
+(FRAG — reqwest/futures wiring per the lesson's Build note; not compiled in this review.) The starter's plain `for … await` is sequential despite the "concurrently" Idea line. Note the 5 s timeout still covers only `send()`, not body reads.
+
+</details>
+
 ### 12.10 Project: TCP Echo Server
 
-**Idea:** tiny async TCP server: accept loop + per-connection spawned tasks, echo lines back, graceful shutdown on Ctrl+C (signal concept).
+**Idea:** tiny async TCP server: accept loop + per-connection spawned tasks, echo lines back. Graceful shutdown on Ctrl+C is your Build step (14.8: `tokio::signal::ctrl_c()` races the accept loop) — the shape below runs until aborted.
 
 <!-- SNIP:FRAG — companion-verified: companions/async-web (tokio 1.55); needs its crate, see companions/ -->
 ```rust
@@ -365,6 +543,26 @@ pub async fn run_echo_server(listener: tokio::net::TcpListener) -> std::io::Resu
 
 **Build:** test with two clients (`nc`/PowerShell `TcpClient`); add a max-connections semaphore (8.8).
 **Checkpoint:** serves 2 clients concurrently; disconnect of one doesn’t kill the accept loop.
+
+
+**Quick check** (try it before peeking):
+
+TCP echo server [Write-3 · A]**
+Rewrite the accept loop's head in ≤3 lines so Ctrl+C breaks the loop gracefully (instead of running until aborted), while accepted connections still spawn their echo tasks.
+
+<details>
+<summary>Answer</summary>
+
+**
+```text
+tokio::select! {
+    conn = listener.accept() => { let (sock, _) = conn?; tokio::spawn(echo(sock)); }
+    _ = tokio::signal::ctrl_c() => break,
+}
+```
+As an accept-loop head inside `loop { … }`. The lesson's code has no signal handling at all (§1/§12.10); `conn?` here still propagates accept errors — a production loop would log-and-continue, which is a fine discussion point.
+
+</details>
 
 ### 12.11 Project: Shape Engine (Final Form)
 
@@ -412,6 +610,23 @@ fn main() -> Result<(), ParseErr> {
 **Try it:** add `Rect` (two numbers) — parse signature change is the lesson.
 **Checkpoint:** parse errors are typed; unknown shape never panics.
 
+
+**Quick check** (try it before peeking):
+
+Shape engine [MCQ · A★]**
+Under the starter `parse`, `parse("circle -1")` yields:
+A. `Err(BadNumber("-1"))`
+B. `Ok` circle of radius `-1` (area ≈ 3.14)
+C. A panic in `area()`
+D. `Err(Unknown("circle"))`
+
+<details>
+<summary>Answer</summary>
+
+B.** Probe of the starter's `parse` verbatim: `"circle -1" -> Ok(3.141592653589793)`, `"square -2" -> Ok(4.0)`, `"circle NaN" -> Ok(NaN)`. Negative and non-finite dimensions are accepted; no `BadNumber` fires because `-1`/`NaN` parse fine as `f64`. ★
+
+</details>
+
 ### 12.12 Project: Published Micro-Crate
 
 **Idea:** the smallest useful crate, published properly (8.12 checklist): e.g. `human-bytes` — `fn fmt_bytes(n: u64) -> String` (“1.2 KiB”).
@@ -439,6 +654,24 @@ fn formats() {
 **Build:** `cargo new --lib`, `#![warn(missing_docs)]`, README+CHANGELOG, `cargo publish --dry-run` green in CI, then publish. MSRV pinned.
 **Checkpoint:** docs.rs page builds; README has a doctest that passes.
 
+
+**Quick check** (try it before peeking):
+
+Micro-crate [Predict · A★]**
+Using the lesson's `fmt_bytes` verbatim, exact outputs for `fmt_bytes(1_048_575)` and `fmt_bytes(u64::MAX)`?
+
+<details>
+<summary>Answer</summary>
+
+**
+```
+1024.0 KiB
+16384.0 PiB
+```
+Probe-verified (with the `n ->` prefix in the probe). `1_048_575` is 1023.999… KiB: the promotion loop stops below 1024.0, then `{:.1}` rounds the display up to `1024.0` instead of promoting to MiB. `u64::MAX` exhausts the 6-entry unit table at PiB. ★
+
+</details>
+
 ### 12.13 Project: FFI Wrapper
 
 **Idea:** Unit 8.2 completed: safe wrapper over one C function with an invariant table, `build.rs`+`cc`, tests incl. error paths.
@@ -459,6 +692,27 @@ fn main() { println!("{}", checked_abs(-7)); }
 **Build:** invariant table in README (per `unsafe` block: what/why/how); `cargo +nightly miri test` on the Rust-side parts (8.4).
 **Checkpoint:** every `unsafe` block names its guarantee; no raw calls leak into `main`.
 
+
+**Quick check** (try it before peeking):
+
+FFI wrapper [Fix · A★]**
+`checked_abs(x: i32) -> i32` calls C `abs_int` (`x < 0 ? -x : x`). For which input is this UB, and rewrite the wrapper's signature/guard so the Rust side actually checks it.
+
+<details>
+<summary>Answer</summary>
+
+** `x == i32::MIN`: C's `-x` overflows `int` (UB), so the "checked" name is false advertising. Honest wrapper:
+```text
+pub fn checked_abs(x: i32) -> Option<i32> {
+    let v = x.checked_abs()?;
+    // SAFETY: v >= 0 fits i32; abs_int is pure and total on non-negative inputs.
+    Some(unsafe { abs_int(v) })
+}
+```
+(Or simply return `x.checked_abs()` and delete the FFI — a legitimate answer if the point is the guard.)
+
+</details>
+
 ### 12.14 Project: Web API (One Framework + One DB)
 
 **Idea:** the narrowed ROADMAP track: *one* framework (`axum` **or** `actix-web`), *one* DB (`sqlx` **or** `diesel`), parameterized queries only, hashed passwords (argon2), migrations, tracing. Shape only — you wire the real thing.
@@ -468,7 +722,7 @@ fn main() { println!("{}", checked_abs(-7)); }
 // Cargo.toml: axum = "0.8", tokio = { version = "1", features = ["full"] }
 //             sqlx = { version = "0.8", features = ["runtime-tokio", "tls-rustls", "sqlite"] }
 // Router sketch (parameterized queries ONLY):
-//   .route("/users/:id", get(|Path(id): Path<i64>, State(pool): State<Pool>| async move {
+//   .route("/users/{id}", get(|Path(id): Path<i64>, State(pool): State<Pool>| async move {
 //       sqlx::query("SELECT id, name FROM users WHERE id = ?").bind(id).fetch_optional(&pool).await
 //   }))
 fn main() { println!("wire axum+sqlx per LIBRARIES §5/§7 — see README steps"); }
@@ -476,6 +730,25 @@ fn main() { println!("wire axum+sqlx per LIBRARIES §5/§7 — see README steps"
 
 **Build:** CRUD + auth (argon2 hashes, no plaintext passwords), migrations via sqlx-cli, `tracing` spans on handlers, integration tests with a temp DB. Prerequisite primer (SQL/schema) written first.
 **Checkpoint:** grep your code: zero string-formatted SQL; zero stored passwords in plaintext.
+
+
+**Quick check** (try it before peeking):
+
+Web API [Write-3 · A★]**
+Write ≤3 lines registering `GET /users/<id>` on axum **0.8** with a parameterized sqlx query. (The lesson's sketch will not survive first boot — yours must.)
+
+<details>
+<summary>Answer</summary>
+
+**
+```text
+.route("/users/{id}", get(|Path(id): Path<i64>, State(pool): State<Pool>| async move {
+    sqlx::query("SELECT id, name FROM users WHERE id = ?").bind(id).fetch_optional(&pool).await
+}))
+```
+Probe on axum 0.8.9: `"/users/:id"` **panics at router construction** ("Path segments must not start with `:`… use `{capture}`"); `"/users/{id}"` answers `200` with `id=7` for `/users/7`. The `?` bind (vs formatting SQL) is what the checkpoint greps for. ★
+
+</details>
 
 ### 12.15 Project: Wasm Browser Demo
 
@@ -496,6 +769,23 @@ fn main() {}
 **Build:** interactive widget (button → Rust fn → DOM update); deploy the `dist/` output (GitHub Pages). README links the live demo.
 **Checkpoint:** demo loads with no console errors; Rust fn is unit-tested natively first.
 
+
+**Quick check** (try it before peeking):
+
+Wasm demo [MCQ · B]**
+For `#[wasm_bindgen] pub fn greet(name: &str) -> String`, which statement about the JS boundary is correct?
+A. wasm-bindgen copies `&str`/`String` across the boundary; JS never holds a Rust reference.
+B. JS receives a live reference to the Rust `String`.
+C. Any `String` crossing requires manual `unsafe extern`.
+D. The function can only be tested inside a browser.
+
+<details>
+<summary>Answer</summary>
+
+A.** wasm-bindgen marshals `&str`/`String` by copying across the boundary (allocating on the other side); JS never retains a Rust reference, and simple conversions need no `unsafe`. Pure logic like `greet` is also callable from native `cargo test`.
+
+</details>
+
 ### 12.16 Project: Embedded Blink + Sensor
 
 **Idea:** `embedded-hal` + cross-compile (`thumbv7em-none-eabihf`) + `probe-rs`: blink an LED, read a sensor, log over RTT/defmt. Needs real hardware — no board, no fake.
@@ -509,6 +799,25 @@ cargo embed                    # or probe-rs run (per board crate docs)
 **Try it:** on-target `panic!` handler + `defmt` log line visible in the probe output; photo/screenshot in README.
 **Gotcha:** `std` does not exist here — `core`+`alloc` only; heapless collections (LIBRARIES §16).
 **Checkpoint (Unit 12 gate — portfolio):** published crate (12.12) + track capstone (12.9–12.15, one) both shipped with tests/CI/docs/README; workspace of 12.7 green.
+
+**Quick check** (try it before peeking):
+
+Embedded [Predict · A★]**
+For a `#![no_std]` lib crate (edition 2024):
+```text
+pub fn make<'a>(s: &'a str) -> String { s.to_string() }
+```
+Name the first two compiler errors.
+
+<details>
+<summary>Answer</summary>
+
+** Probe-verified (`--crate-type lib`, edition 2024): **E0425** "cannot find type `String` in this scope" and **E0599** "no method named `to_string` found for reference `&'a str`". Fix: `alloc::string::String` + `alloc::borrow::ToOwned` (with `extern crate alloc;`) — `core`'s prelude has neither. ★
+
+---
+
+</details>
+
 
 ---
 
