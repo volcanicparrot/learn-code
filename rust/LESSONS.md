@@ -39,6 +39,15 @@ these lessons are the guided path through it.
 Quick check → exercise crate → quiz. Reading without performing is
 recognizing, not learning.
 
+**Do X the best way (anti-slop rule):** every **Do it now** must follow
+the Best Way row for its topic in [`BEST_PRACTICE.md`](BEST_PRACTICE.md)
+— the smallest correct, idiomatic, tested form, not the first thing
+that compiles. Slop (bare `unwrap`, string-built SQL, float money,
+clone-to-silence-the-checker) fails the lesson even if the output
+looks right. Before moving on, run BEST_PRACTICE.md's five checks:
+clippy clean, no unjustified `unwrap`, typed errors with `source()`
+chains, boundary validation, proven-by-test output.
+
 **The full lesson map (micro-lessons)**
 
 | Unit | Micro-lessons | You will be able to… |

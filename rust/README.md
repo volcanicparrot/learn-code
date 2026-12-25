@@ -12,6 +12,7 @@ write safe `unsafe` code when it is actually justified.
   0. [`LESSONS.md`](LESSONS.md) — **start here**: the Duolingo-style course.
      280 micro-lessons (explain → example → do-it-now → hidden problem → checkpoint + quick check) + 9 appendix lessons,
      each one small concept, fully guided, in `lessons/`.
+  0b. [`BEST_PRACTICE.md`](BEST_PRACTICE.md) — the best way to do each recurring task (anti-slop standard every Do-it-now must follow).
   1. [`ROADMAP.md`](ROADMAP.md) — the phased plan: what to learn, in what
      order, projects to build, and the gate you must pass before moving on.
   2. [`SYNTAX.md`](SYNTAX.md) — the syntax extraction: every type, keyword,
