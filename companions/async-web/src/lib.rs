@@ -154,6 +154,41 @@ pub async fn run_echo_server(listener: tokio::net::TcpListener) -> std::io::Resu
     }
 }
 
+// ---- 5.9/12.9: reqwest client (rustls, needs C compiler for `ring`) -------
+
+/// GET `url` and return the body text (5.9 shape, executed against a
+/// local axum server in tests — no external network).
+pub async fn fetch_text(url: &str) -> Result<String, reqwest::Error> {
+    reqwest::get(url).await?.text().await
+}
+
+// ---- 14.5: sqlx binds-only queries (sqlite bundled, in-memory) ------------
+
+/// CREATE + INSERT with binds + `query_as` SELECT with a bind.
+/// In-memory SQLite: pool capped at 1 connection (each extra connection
+/// would be a separate empty `:memory:` database).
+pub async fn sqlx_round_trip() -> Result<(i64, String), sqlx::Error> {
+    let pool = sqlx::sqlite::SqlitePoolOptions::new()
+        .max_connections(1)
+        .connect("sqlite::memory:")
+        .await?;
+    sqlx::query("CREATE TABLE users (id INTEGER PRIMARY KEY, name TEXT NOT NULL)")
+        .execute(&pool)
+        .await?;
+    sqlx::query("INSERT INTO users (id, name) VALUES (?, ?)")
+        .bind(7i64)
+        .bind("ada")
+        .execute(&pool)
+        .await?;
+    // Parameterized binds only — never format! SQL text (14.5).
+    let row: Option<(i64, String)> = sqlx::query_as("SELECT id, name FROM users WHERE id = ?")
+        .bind(7i64)
+        .fetch_optional(&pool)
+        .await?;
+    pool.close().await;
+    row.ok_or(sqlx::Error::RowNotFound)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -253,6 +288,23 @@ mod tests {
         assert_eq!(reply, "echo: hello companion");
 
         server.abort();
+    }
+
+    #[tokio::test]
+    async fn reqwest_against_local_axum() {
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let addr = listener.local_addr().unwrap();
+        let server = tokio::spawn(async move {
+            let _ = axum::serve(listener, build_app()).await;
+        });
+        let text = fetch_text(&format!("http://{addr}/health")).await.unwrap();
+        assert_eq!(text, "ok");
+        server.abort();
+    }
+
+    #[tokio::test]
+    async fn sqlx_binds_round_trip() {
+        assert_eq!(sqlx_round_trip().await.unwrap(), (7, "ada".to_string()));
     }
 
     #[test]

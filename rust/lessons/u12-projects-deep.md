@@ -314,7 +314,7 @@ fn main() {
 
 **Idea:** 5.9's pinned wiring, completed: N URLs concurrently, per-request timeout, failures listed not fatal.
 
-<!-- SNIP:FRAG — needs tokio + reqwest -->
+<!-- SNIP:FRAG — companion-verified parts: companions/async-web (reqwest 0.12 fetch against local axum + timeout pattern); full multi-URL client below is the project shape, see companions/ -->
 ```rust
 // Cargo.toml: tokio = { version = "1", features = ["full"] }
 //             reqwest = { version = "0.12", default-features = false, features = ["rustls-tls"] }
@@ -463,7 +463,7 @@ fn main() { println!("{}", checked_abs(-7)); }
 
 **Idea:** the narrowed ROADMAP track: *one* framework (`axum` **or** `actix-web`), *one* DB (`sqlx` **or** `diesel`), parameterized queries only, hashed passwords (argon2), migrations, tracing. Shape only — you wire the real thing.
 
-<!-- SNIP:FRAG — needs axum + sqlx + a Postgres/SQLite -->
+<!-- SNIP:FRAG — companion-verified parts: companions/async-web (axum app + sqlx sqlite binds executed separately); full wired API below is the project shape, see companions/ -->
 ```rust
 // Cargo.toml: axum = "0.8", tokio = { version = "1", features = ["full"] }
 //             sqlx = { version = "0.8", features = ["runtime-tokio", "tls-rustls", "sqlite"] }
@@ -481,7 +481,7 @@ fn main() { println!("wire axum+sqlx per LIBRARIES §5/§7 — see README steps"
 
 **Idea:** `wasm-bindgen` + `trunk`: pure Rust logic compiled to Wasm, driven from JS/HTML. Prerequisite primer: basic HTML/JS.
 
-<!-- SNIP:FRAG — needs wasm-bindgen + trunk -->
+<!-- SNIP:FRAG — companion-verified parts: companions/wasm (wasm32 build + Node execution); trunk browser-demo wiring below is the project shape, see companions/ -->
 ```rust
 // Cargo.toml: wasm-bindgen = "0.2", web-sys = "0.3" (features as needed)
 // lib.rs:

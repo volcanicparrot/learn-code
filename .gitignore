@@ -33,3 +33,6 @@ venv/
 
 # Logs
 *.log
+
+# Local toolchain (mingw-w64 gcc, see companions/README)
+.toolchain/

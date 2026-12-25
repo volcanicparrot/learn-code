@@ -165,13 +165,15 @@ pub fn parallel_square_sum_upto(n: u64) -> u64 {
 
 **Idea:** `proptest` generates hundreds of cases (shrinks failures to
 minimal examples). `prop_assert_eq!`, strategies `0..100u32`, `any::<String>()`.
-**Host note (verified 2026-12):** proptest pulls `alloca`, whose build
-script needs a C compiler (`gcc`/`clang`). This host has MinGW binutils
-(`dlltool`) but no C compiler, so the companion keeps it behind
-`--features heavy` (`companions/tools`). On a normal dev machine it’s a
-plain dev-dependency as below.
+**Host note (verified 2026-12-25):** proptest pulls `alloca`, whose build
+script needs a C compiler. This repo now carries one locally
+(`.toolchain/mingw64/bin/gcc`, gitignored — prepend it to `PATH` and set
+`CC=gcc`), so the companion’s `heavy` tests execute here. First run found
+a real bug: unrestricted `u64` inputs made `add` panic on overflow; the
+shrinker showed the exact boundary, and the property now uses bounded
+strategies (`tests/property.rs` in the companion).
 
-<!-- SNIP:FRAG — needs proptest (dev-dependency) + a C compiler on the host -->
+<!-- SNIP:FRAG — companion-verified: companions/tools (proptest 1.12, executed with local gcc); needs its crate, see companions/ -->
 ```rust
 // Cargo.toml [dev-dependencies]: proptest = "1.12"
 // Companion: companions/tools (feature "heavy") — tests/property.rs
@@ -230,7 +232,7 @@ fn tax_snapshot() {
 (the libtest bench harness is nightly-only). `Criterion` groups give
 regression-tracked timings.
 
-<!-- SNIP:FRAG — needs criterion (dev-dependency) + benches/bench.rs -->
+<!-- SNIP:FRAG — companion-verified: companions/tools (criterion 0.8, bench executed in --test mode with local gcc); needs its crate, see companions/ -->
 ```rust
 // Cargo.toml:
 // [dev-dependencies] criterion = "0.5"
@@ -246,9 +248,11 @@ fn main() { println!("cargo bench"); }
 
 **Try it:** benchmark a `clone` vs borrow version; keep the table in your README.
 **Gotcha:** micro-benches lie — measure end-to-end where it matters; release profile on.
-**Host note:** Criterion also pulls `alloca` (needs a C compiler), so the
-companion gates it behind `--features heavy` (`companions/tools/benches/clone_vs_borrow.rs`, harness=false). Shapes below are API-verified by
-`cargo tree`/manifest; the bench binary itself needs the C compiler.
+**Host note:** Criterion also pulls `alloca`; with the repo-local gcc
+(`.toolchain/mingw64/bin`) the companion bench builds and runs in
+`--test` mode (`companions/tools/benches/clone_vs_borrow.rs`,
+harness=false) — executed 2026-12-25. A full timing run is
+`cargo bench --features heavy` on your machine.
 **Checkpoint:** Harness flag required? *(harness = false for Criterion)*
 
 ### 7.10 Profiling (Windows Host)

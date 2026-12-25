@@ -203,10 +203,11 @@ fn main() { lazy_demo(); }
 1.100.1). You pick a runtime: `#[tokio::main]`, `Runtime::block_on`, or
 `futures::executor::block_on` (tiny tests). Tokio alone is verified in
 `companions/async-web` (its demo binary uses `Runtime::block_on`, no C
-compiler needed); the reqwest block below stays FRAG — rustls/`ring`
-needs a C compiler on this host.
+compiler needed); reqwest/rustls was executed in `companions/async-web`
+against a local axum server using the repo-local gcc
+(`.toolchain/mingw64/bin`, gitignored) — `ring` needs that C compiler.
 
-<!-- SNIP:FRAG — needs tokio + reqwest crates (wiring in ROADMAP Phase 11) -->
+<!-- SNIP:FRAG — companion-verified: companions/async-web (reqwest 0.12.28 rustls, executed vs local axum); needs its crate, see companions/ -->
 ```rust
 #[tokio::main]
 async fn main() {

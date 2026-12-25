@@ -114,14 +114,31 @@ pub fn build_app() -> Router {
 grep-prove zero occurrences. Migrations via sqlx-cli; SQLite for dev,
 Postgres for prod shape.
 
-<!-- SNIP:FRAG — needs sqlx + tokio -->
+<!-- SNIP:FRAG — companion-verified: companions/async-web (sqlx 0.9.1 sqlite bundled, executed in-memory); needs its crate, see companions/ -->
 ```rust
-// Cargo.toml: sqlx = { version = "0.8", features = ["runtime-tokio", "tls-rustls", "sqlite"] }
-//   let row: Option<(i64, String)> =
-//       sqlx::query_as("SELECT id, name FROM users WHERE id = ?")
-//           .bind(id).fetch_optional(&pool).await.ok().flatten();
-//   // ✗ NEVER: format!("SELECT … WHERE id = {id}")  — injection by construction
-fn main() { println!("sqlx binds only — see 12.14"); }
+// Cargo.toml: sqlx = { version = "0.9", default-features = false,
+//                     features = ["runtime-tokio", "sqlite"] }
+// (add "tls-rustls" + a postgres feature for a hosted Postgres in prod)
+/// CREATE + INSERT with binds + `query_as` SELECT with a bind.
+/// In-memory SQLite: pool capped at 1 connection (each extra connection
+/// would be a separate empty `:memory:` database).
+pub async fn sqlx_round_trip() -> Result<(i64, String), sqlx::Error> {
+    let pool = sqlx::sqlite::SqlitePoolOptions::new()
+        .max_connections(1)
+        .connect("sqlite::memory:")
+        .await?;
+    sqlx::query("CREATE TABLE users (id INTEGER PRIMARY KEY, name TEXT NOT NULL)")
+        .execute(&pool).await?;
+    sqlx::query("INSERT INTO users (id, name) VALUES (?, ?)")
+        .bind(7i64).bind("ada").execute(&pool).await?;
+    // Parameterized binds only — NEVER format! SQL text (injection).
+    let row: Option<(i64, String)> =
+        sqlx::query_as("SELECT id, name FROM users WHERE id = ?")
+            .bind(7i64).fetch_optional(&pool).await?;
+    pool.close().await; // close the in-memory pool
+    row.ok_or(sqlx::Error::RowNotFound)
+}
+// Verified by test: round-trip returns (7, "ada").
 ```
 
 **Try it:** `cargo install sqlx-cli`; one migration up/down on a temp SQLite file.
@@ -233,13 +250,21 @@ fn no_std_demo() {
 **Idea:** `#[wasm_bindgen] pub fn` exports Rust fns to JS; `web-sys`
 wraps DOM APIs. Logic stays testable natively (pure fns first).
 
-<!-- SNIP:FRAG — needs wasm-bindgen + web-sys + trunk -->
+<!-- SNIP:FRAG — companion-verified: companions/wasm (wasm-bindgen 0.2.131 compiled for wasm32 + executed under Node); needs its crate + target, see companions/ -->
 ```rust
-// Cargo.toml: wasm-bindgen = "0.2", web-sys = { version = "0.3", features = ["Document", "Window"] }
-// #[wasm_bindgen]
-// pub fn greet(name: &str) -> String { format!("hello from Rust, {name}!") }
-// index.html loads the module; trunk build --release serves dist/
-fn main() {}
+// Cargo.toml: wasm-bindgen = "0.2" (+ web-sys features as needed for DOM)
+// [lib] crate-type = ["cdylib", "rlib"]
+use wasm_bindgen::prelude::*;
+
+/// Callable from JavaScript: `greet("killywilly")` -> `"hello, killywilly"`.
+#[wasm_bindgen]
+pub fn greet(name: &str) -> String { format!("hello, {name}") }
+
+#[wasm_bindgen]
+pub fn add(a: i32, b: i32) -> i32 { a + b }
+// Verified: `cargo build --target wasm32-unknown-unknown`, glue generated
+// with wasm-bindgen-cli --target nodejs, both fns called under Node.
+// trunk/browser serving (14.11) is NOT installed here — that path stays a Try-it.
 ```
 
 **Try it:** native `cargo test` the pure logic *before* any Wasm build; then `trunk build`.
