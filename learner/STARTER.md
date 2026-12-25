@@ -40,14 +40,18 @@ v4 README with build table and honest limitations. Evidence: repo +
 ## Gate 3 — merged upstream PR
 
 Pick a small crate from `rust/LIBRARIES.md` you actually use, fix one
-thing (docs typo counts), open the PR, address review. Evidence: merged
-PR link. Start from issues labeled `good first issue`.
+thing, open the PR, address review. A docs-only PR counts as practice to
+start; Gate 3 completes only with one **code PR with a regression test**
+(Unit 15.5's bar). Evidence: merged PR link. Start from issues labeled
+`good first issue`.
 
 ## Gate 4 — teach-back + drills
 
-Record yourself explaining one Unit explain-back topic (e.g. ownership)
-in your own words, and run the timed drills in Unit 13. Evidence: the
-recording/file + drill times logged in `rust/LEARNER_REPORT.md` style.
+Record yourself explaining the five rubric topics (Unit 13.7: move/copy,
+E0502 + three fixes, `dyn` vs generics, drop order, `?` conversion) —
+scored 0–2 each with the anchors in 15.7, pass ≥9/10 with zero facts
+wrong — plus the timed drills in Unit 13. Evidence: recording/file +
+drill times logged in `rust/LEARNER_REPORT.md` style.
 
 ## Course order reminder
 

@@ -1,6 +1,6 @@
 # Rust Lessons — Learn in Small Bites
 
-Duolingo-style course: **304 micro-lessons across 18 units** (Units 4, 16 and 17 also carry preserved parallel-draft appendices). One lesson
+Duolingo-style course: **280 micro-lessons across 18 units** (+9 preserved appendix lessons = 289 taught headings; Units 4, 16 and 17 carry those appendices). One lesson
 = one *part* of a chapter — "print hello", "shadow a variable", "break
 on EOF" — never a whole topic. Each lesson teaches that one thing in
 plain words, shows a real example, gives you a `Try it` task, warns you

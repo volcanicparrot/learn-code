@@ -6,121 +6,153 @@ then check `u13-answer-key.md`. Pass bar: 80%. Re-drill misses.
 
 ## Q1 (lesson 13.1)
 
-Parse & Validate — MCQ [B] ★**
-Using 13.1's exact `parse_age` (`trim` → empty check →
-`parse::<u32>` → `u8::try_from`), which row is correct?
-A. `"+21"→Err(not a number)`, `"1_0"→Ok(10)`, `"0x10"→Ok(16)`, `"-1"→Err(age out of range)`
-B. `"+21"→Ok(21)`, `"1_0"→Err(not a number)`, `"0x10"→Err(not a number)`, `"-1"→Err(not a number)`
-C. `"+21"→Ok(21)`, `"1_0"→Ok(10)`, `"0x10"→Err(not a number)`, `"-1"→Err(age out of range)`
-D. All of `"+21"`, `"1_0"`, `"0x10"`, `"-1"` are `Err(age is required)`
+— MCQ [B] ★.** Your candidate's CLI does age intake with 13.1's
+`parse_age` (`trim` → empty check → `parse::<u32>` → `u8::try_from`,
+distinct "not a number" vs "age out of range" messages). On the whiteboard
+he fills the row for `"+21"`, `"1_0"`, `"0x10"`, `"-1"`. Which row is right?
+
+A. `"+21"→Err(not a number)`, `"1_0"→Ok(10)`, `"0x10"→Ok(16)`,
+`"-1"→Err(age out of range)`
+B. `"+21"→Ok(21)`, `"1_0"→Ok(10)`, `"0x10"→Err(not a number)`,
+`"-1"→Err(age out of range)`
+C. `"+21"→Ok(21)`, `"1_0"→Err(not a number)`, `"0x10"→Err(not a number)`,
+`"-1"→Err(not a number)`
+D. All four are `Err(age is required)`
 
 ## Q2 (lesson 13.2)
 
-Iterator Pipelines — Predict [B] †**
-Predict the exact stdout of 13.2's `main` on `data = [3, 1, 4, 1, 5, 9, 2, 6]`.
-A. `evens=[4, 2, 6] total=31 small=[3, 1, 4, 1, 2] big=[5, 9, 6] joined=4,2,6`
-B. `evens=[4, 2, 6] total=31 small=[3, 1, 4, 1] big=[5, 9, 6, 2] joined=4,2,6`
-C. `evens=[2, 4, 6] total=32 small=[3, 1, 4, 1, 2] big=[5, 9, 6] joined=2,4,6`
-D. Compile error: `sum()` cannot sum `&i32` items
+— Predict [A] ★ †.** Whiteboard, no compiler: 13.2's `main` runs on
+`data = [3, 1, 4, 1, 5, 9, 2, 6]` (evens via `filter`, `total` via `sum()`
+over `data.iter()`, `(small, big)` via `partition(|n| *n < 5)`, `joined`
+via `map(to_string).join(",")`). Write the exact stdout line. I will then
+ask you to reproduce it with the turbofish form instead of the annotation.
 
 ## Q3 (lesson 13.3)
 
-Borrow Checker Gauntlet — Fix [A] ★**
+— Fix [B] ★.** Your candidate demos this borrow gauntlet item and
+calls it "just an alias, like Java":
+
 ```text
-struct Pair { inner: String, count: i32 }
-fn main() {
-    let p = Pair { inner: "x".into(), count: 1 };
-    let taken = p.inner;
-    println!("{taken} {}", p.count);
-    println!("{:?}", p.inner);
-}
+let mut s = String::from("hello");
+let head = &s[0..2];
+s.clear();
+println!("{head}");
 ```
-Name the error code + the minimal fix that keeps every print working.
+
+Name the error code and the message's first clause, then give the minimal
+fix that keeps the print working. One sentence on why the Java instinct
+fails here.
 
 ## Q4 (lesson 13.4)
 
-Trait Design — Write-3 [A] ★**
-In exactly 3 sentences: (1) what changes at the call site going from
-`publish<T: Summarize>(item: &T)` to `publish_any(item: &dyn Summarize)`,
-(2) why a trait with a generic method cannot be made `dyn`, (3) when
-you would still pick generics for a backend service trait.
+— Write-3 [A] ★.** In exactly 3 sentences: (1) verdict on this
+design — `trait Handler { fn handle<T>(&self, x: T); }` stored as
+`Vec<Box<dyn Handler>>` for a plugin registry; (2) the compiler-level
+reason it cannot work, with the error code; (3) your redesign that keeps
+runtime registration *and* a generic internal API.
 
 ## Q5 (lesson 13.5)
 
-Async Shapes — MCQ [A] ★**
-Which pairing is correct?
-A. JS `new Promise(exec)` runs `exec` on first `then`; a Rust future never polled sits `Pending`; `Pending` without wake is re-polled by busy-loop
-B. JS `new Promise(exec)` runs `exec` synchronously; a Rust future never polled does nothing (no hang); `Pending` without a wake hangs because nothing re-polls it
-C. JS async fn bodies are lazy like Rust futures; `Pending` without wake panics; a `MutexGuard` across `await` fails to compile at the `await` line
-D. Both are lazy; unpolled Rust futures run on drop; `std::future::block_on` drives them in std
+— MCQ [B] ★.** A JS-heavy candidate writes your async service.
+Which pairing can he defend line-by-line?
+
+A. A Rust future starts running when created, like a JS `Promise`
+executor; `Pending` without a wake is busy-loop re-polled;
+`std::future::block_on` drives it in std.
+B. A Rust future that hits `Pending` panics unless woken; a
+`MutexGuard` held across `await` fails *at the await line*.
+C. An unpolled Rust future runs its body on drop; JS async functions
+are lazy exactly like Rust futures.
+D. A JS `Promise` executor runs synchronously at construction; a Rust
+future is inert until polled; `Pending` with no wake ever registered
+hangs because nothing re-polls it.
 
 ## Q6 (lesson 13.6)
 
-Error Architecture — Predict [B] †**
+— Predict [A] ★ †.** Candidate's error enum compiles in his head:
+
 ```text
 #[derive(Debug)]
 enum StoreErr { Missing(String), Io(std::io::Error) }
-// Display + Error::source implemented as in 13.6; NO From impl
-fn open_it() -> Result<String, StoreErr> {
-    let _f = std::fs::File::open("nope.txt")?;
-    Ok("ok".into())
+impl std::error::Error for StoreErr {
+    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
+        match self { StoreErr::Io(e) => Some(e), StoreErr::Missing(_) => None }
+    }
+}
+impl From<std::io::Error> for StoreErr {
+    fn from(e: std::io::Error) -> Self { StoreErr::Io(e) }
+}
+fn main() {
+    let e: StoreErr = std::fs::File::open("nope.txt").unwrap_err().into();
+    println!("{}", e);
 }
 ```
-Predict: compiles / fails (give code). If it compiled, what would
-`open_it()`'s `source()` be on the error path?
+
+Predict: compiles, or fails — give the error code and the trait the
+compiler says is missing. Which of the three impls present would he
+wrongly blame first in an interview?
 
 ## Q7 (lesson 13.7)
 
-Teach-Back — Fix [B]**
-A candidate says in teach-back: "`?` works via `Into`, so implement
-`impl Into<StoreErr> for std::io::Error` and `?` will convert."
-Rewrite the sentence correctly (one sentence) and name the impl the
-learner must actually write for 13.6's `StoreErr`.
+— Fix [B].** Candidate's recorded teach-back contains: "`String`
+assignment copies the text like a Java `int`, and `&s` hands the callee
+ownership so it can modify the original." Rewrite his two sentences
+correctly (≤2 sentences), naming move, shared borrow, and mut borrow
+precisely. This is scored 0–2 on the 13.7 rubric: what does a 2 require
+that the original lacks?
 
 ## Q8 (lesson 13.8)
 
-Code Review — Write-3 [B]**
-Write 3 lines: the three commands a reviewer runs that `cargo test`
-does **not** run for you, each with its failure effect (what goes
-red).
+— Write-3 [A].** Candidate: "`cargo test` is green — code review
+done." Write the 3 lines you put in `REVIEW.md`: three commands
+`cargo test` does not run for him, exact flags, and what each turns red
+that tests leave green. Line 3 must name where the evidence lives.
 
 ## Q9 (lesson 13.9)
 
-Timed Kata Set — MCQ [A] ★**
-Kata (1) CSV summariser, first attempt uses
-`line.split(',').collect::<Vec<_>>()`. On input line `a,"b,c",d` and
-on `"ERRERR"`-style quoted fields generally, predict:
-A. 3 fields — split respects quotes; kata gate met if tests pass
-B. 4 fields `["a", "\"b", "c\"", "d"]` — naive split breaks quoted commas; spec/tests must cover quoted CSV or explicitly scope it out
-C. Compile error — `split` needs a `char` pattern
-D. 3 fields in Rust, 4 in JS `split(',')` (language difference)
+— MCQ [B] ★.** Kata 1 (CSV summariser), first attempt:
+`line.split(',').collect()`. Hidden tests include quoted fields. On
+`a,"b,c",d` and on quoted-fields generally, which prediction is correct?
+
+A. 4 fields — `["a", "\"b", "c\"", "d"]`; naive split breaks quoted
+commas, so the spec must either adopt a real CSV decision or scope
+quotes out explicitly.
+B. 3 fields — `split` respects quotes; kata gate met if his tests pass.
+C. Compile error — `split` requires a `char` pattern.
+D. 3 fields in Rust but 4 in JS `split(',')` — a language difference.
 
 ## Q10 (lesson 13.10)
 
-30-Second Diagnosis — Predict [A] †**
+— Predict [A] ★ †.** 30-second diagnosis, clock running:
+
 ```text
-fn main() {
-    let mut s = String::new();
-    let _ = writeln!(s, "hi {}", 3);
-    println!("{s}");
+enum Mode { On, Off }
+fn describe(m: Mode) -> &'static str {
+    match m { Mode::On => "on" }
 }
+fn main() { println!("{}", describe(Mode::Off)); }
 ```
-Predict: compiles / fails (give primary error code), and what the
-compiler's first note tells you to do.
+
+Predict: compiles or fails (primary error code), and quote what the
+compiler's first diagnostic/note tells you to do. Name the protocol step
+this tests.
 
 ## Q11 (lesson 13.11)
 
-Publish Gate — Fix [B] ★**
-Fix this README claim: "We yanked v0.1.1, so every user on the old
-lockfile was automatically moved to v0.1.2; the bad version is
-deleted from crates.io." Rewrite it correctly and name the consumer
-action that actually moves a lockfile.
+— Fix [B] ★.** Candidate's portfolio README states: "We yanked
+v0.1.1 and deleted it from crates.io, so every user's old lockfile
+automatically updated to v0.1.2." Rewrite the claim correctly (≤2
+sentences) and name the consumer command that actually moves a lockfile.
+Why does this sentence, as printed, worry me as a hiring manager?
 
 ## Q12 (lesson 13.12)
 
-Portfolio Defence — Write-3 [A]**
-Write the 3-line skeleton of *your* defence opening: problem (1
-line), the one design choice you will defend hardest (dispatch,
-errors, or concurrency — name it and its cost), and one honest
-limitation with its evidence (bench, bug, or missing test).
+— Write-3 [A] ★.** I am your portfolio defence panel. Write the
+3-line opening skeleton of *your* defence: (1) problem in one line with
+a measured pain; (2) the one design choice (dispatch, errors, or
+concurrency) you will defend hardest, with its cost; (3) one honest
+limitation with checkable evidence (bench number, bug, or missing test).
+Each line needs a noun I can verify.
+
+#### Unit 15 — Graduation
 

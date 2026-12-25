@@ -10,7 +10,7 @@ write safe `unsafe` code when it is actually justified.
   that are edition-gated are marked `2024`.
 - **Files**
   0. [`LESSONS.md`](LESSONS.md) — **start here**: the Duolingo-style course.
-     304 micro-lessons (explain → example → try-it → gotchas → checkpoint + quick check),
+     280 micro-lessons (explain → example → do-it-now → hidden problem → checkpoint + quick check) + 9 appendix lessons,
      each one small concept, fully guided, in `lessons/`.
   1. [`ROADMAP.md`](ROADMAP.md) — the phased plan: what to learn, in what
      order, projects to build, and the gate you must pass before moving on.
@@ -30,15 +30,26 @@ write safe `unsafe` code when it is actually justified.
   8. [`LEARNER_REPORT.md`](LEARNER_REPORT.md) — cold-beginner walkthrough evidence + fixes applied.
   9. [`companions/`](../companions/README.md) — runnable crate companions
      (ecosystem/data/tools/async-web/media) whose examples are compiled and executed.
-- **Time:** ~450–600 focused hours. At 2 h/day ≈ 8–10 months. Full-time
-  (6 h/day) ≈ 2.5–3.5 months. Phases are gated by *can you do it unaided*, not
-  by the calendar — do not advance on a failed gate.
-- **Verify the examples yourself:** `python verify_snips.py` (needs Python 3
-  — install it in Phase 0 if you edit the docs; learners don't need it)
-  extracts every ` ```rust ` block and compiles it with `rustc` edition
-  2024. Blocks marked `SNIP:OK` must compile, `SNIP:ERR` must fail (they
-  teach by breaking), `SNIP:FRAG` are illustrations needing external
-  crates/files. Run it after any edit.
+- **Time model (one place, derived):** lessons ≈ 280 × ~8 min ≈ 37 h;
+  per-unit exercise crates + unit projects ≈ 120–180 h; Units 12/13/15
+  projects, drills, publish/PR/teach-back artefacts ≈ 250–350 h.
+  **Total ≈ 450–600 focused hours.** At 2 h/day ≈ 8–10 months; full-time
+  (6 h/day) ≈ 2.5–3.5 months. The merged-PR gate depends on maintainer
+  review latency (outside your control) — plan it early. Phases are gated
+  by *can you do it unaided*, not the calendar — do not advance on a
+  failed gate (gate = that unit's exercise tests green + quiz ≥80%
+  rounded up, i.e. ceil(0.8 × questions)).
+- **Verify the examples yourself:** from `rust/`, run
+  `python verify_snips.py lessons/u1-foundations.md lessons/u2-*.md …`
+  (needs Python 3 — install it in Phase 0 if you edit the docs; learners
+  don't need it). NOTE: with no file arguments the harness defaults to
+  SYNTAX/ROADMAP/STACKOVERFLOW only — pass the lesson files explicitly.
+  It type-checks every ` ```rust ` block with `rustc` edition 2024
+  (`--emit=metadata`, verbatim or wrapped): `SNIP:OK` must compile,
+  `SNIP:ERR` must fail (they teach by breaking), `SNIP:FRAG` are skipped
+  illustrations needing external crates/files (companion-verified only
+  where the marker text says so — the harness never checks companions).
+  Type-checking proves compilation, not printed output. Run it after edits.
 
 ## How to use this roadmap
 

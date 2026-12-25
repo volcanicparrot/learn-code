@@ -1,3 +1,4 @@
+#![doc = include_str!("../README.md")]
 //! `slugify` — publishable-crate starter (Unit 15 gate).
 //! Lowercases, trims, and collapses runs of non-alphanumerics to `-`.
 //! Publish path: fill the FILL fields in Cargo.toml, pass
