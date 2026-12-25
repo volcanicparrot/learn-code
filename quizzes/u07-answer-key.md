@@ -5,101 +5,67 @@ by lesson number and re-run that unit's exercise crate.
 
 ## Q1 (lesson 7.1)
 
-B. Missing non-Option field → deserialize error; unknown fields ignored
-by default (`#[serde(deny_unknown_fields)]` changes the second half).
+— B. A missing non-Option field is a deserialize error by default, and unknown fields are ignored unless denied.
 
 ## Q2 (lesson 7.2)
 
-Annotate the field: `Io(#[from] std::io::Error)` (or `#[source]` on the
-field). Repairs `Error::source()` (and `?`-conversion).
+— `Err(AppError::Io(...))`. The `#[from]` attribute converts the `std::io::Error` into the typed `AppError::Io` variant for `?`.
 
 ## Q3 (lesson 7.3)
 
-clap rejects `--verbose=false`: a bool flag (`SetTrue`) takes no value;
-error to stderr, exit code 2, usage printed. (Not `verbose=false` parsed.)
+— `cargo add clap --features derive`. The `Parser` derive API needs the `derive` feature installed.
 
 ## Q4 (lesson 7.4)
 
-```text
-tracing_subscriber::fmt()
-    .with_env_filter(tracing_subscriber::EnvFilter::from_default_env())
-    .init();
-```
-(Env alone, without a subscriber reading it, filters nothing.)
+— `tracing_subscriber::fmt()` / `.with_env_filter(tracing_subscriber::EnvFilter::from_default_env())` / `.init();`. The environment variable filters nothing until a subscriber reads it in `main`.
 
 ## Q5 (lesson 7.5)
 
-B — non-overlapping at 0 and 2.
+— B. `find_iter` is non-overlapping by contract, so `aa` in `aaaa` matches at 0 and 2 only.
 
 ## Q6 (lesson 7.6)
 
-`140`. Debug (`overflow-checks` on): sum panics with "attempt to add
-with overflow" once partial sums overflow `u64` (huge `n`); release wraps.
+— `140`. The squares 0+1+4+9+16+25+36+49 sum to 140; parallel order does not change integer addition here.
 
 ## Q7 (lesson 7.7)
 
-Use `wrapping_add` on both sides (or bounded strategies) — the property
-then holds. The shrinker reduces any failure to a boundary pair whose sum
-passes `u64::MAX` (one side at/near `u64::MAX`, the other at least 1) —
-`0 + MAX` itself is fine; overflow needs the second operand ≥ 1.
+— `prop_assert_eq!(a.wrapping_add(b), b.wrapping_add(a))`. Plain `+` panics on overflow in debug; the shrinker shows a pair like 1 and `u64::MAX`.
 
 ## Q8 (lesson 7.8)
 
-```text
-#[test]
-fn snap() {
-    insta::assert_debug_snapshot!(vec!["a", "bb"]);
-}
-```
-(first run writes `.snap.new` and fails until reviewed/accepted.)
+— `#[test]` / `fn snap() {` / `insta::assert_debug_snapshot!(vec!["a", "bb"]); }`. The first run writes `.snap.new` and fails until you review and accept it.
 
 ## Q9 (lesson 7.9)
 
-```toml
-[dev-dependencies]
-[[bench]]
-name = "t"
-harness = false
-```
-i.e. criterion under dev-deps **and** `harness = false`.
+— B. Criterion must be a dev-dependency with `harness = false`, because the default libtest harness is nightly-only for benches.
 
 ## Q10 (lesson 7.10)
 
-B. samply on the release binary (flamegraph's Linux `perf` path is not
-this host's reliable route; debug timings lie; println perturbs).
+— Debug builds are unoptimized, so their timings and hot spots differ from release builds and mislead slow-code decisions. (Lesson rule: profile `--release` only.)
 
 ## Q11 (lesson 7.11)
 
-stderr: `[path\p28-style file:line] s.trim() = "8080"`; stdout:
-`Some(8080)`.
+— `$env:RUST_BACKTRACE=1` (then `cargo run`). Backtraces are off by default; this PowerShell line turns them on for the run.
 
 ## Q12 (lesson 7.12)
 
-```text
-fn total_with_tax(price_cents: i64) -> i64 {
-    (price_cents as i128 + (price_cents as i128 * 825) / 10_000) as i64
-}
-```
-(`10_000 → 10825`; i128 intermediate removes the overflow.)
+— `fn total_with_tax(price_cents: i64) -> i64 {` / `(price_cents as i128 + (price_cents as i128 * 825) / 10_000) as i64` / `}`. The `i128` intermediate prevents overflow and 10000 still gives 10825.
 
 ## Q13 (lesson 7.13)
 
-C — `cargo test` runs doc-tests (clippy `--all-targets` does not lint them).
+— C. `cargo test` runs doc-tests; `fmt --check` only checks format and clippy does not lint doc-tests here.
 
 ## Q14 (lesson 7.14)
 
-(a) Fresh resolution: yanked version not selected (all other versions
-fine). (b) Existing lockfile pin: still builds/downloads — yank affects new
-resolutions only.
+— (a) The yanked version is not selected for a new resolution (other versions still work). (b) An existing lockfile pin still builds and downloads; yanking affects new resolutions only.
 
 ## Q15 (lesson 7.15)
 
-Required-absent: `license` (SPDX), `description`, `repository`
-(recommended/CI-warned class), plus version/edition already present; fix by
-adding them to `[package]`.
+— Add `license = "MIT"` (or SPDX licence) and `description = "..."` under `[package]` (`repository = "..."` is also expected). Crates.io requires licence and description for publishing.
 
 ## Q16 (lesson 7.16)
 
-e.g. `Track: CLI`, `First learn: exit-code/error-reporting conventions`,
-`Proof: `cargo bench`/demo run printed in README`.
+— Example: `Track: CLI` / `First learn: exit codes and error messages` / `Proof: demo run printed below`. One finished track with proof beats several unfinished starts.
+
+---
 

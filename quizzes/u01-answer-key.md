@@ -5,151 +5,97 @@ by lesson number and re-run that unit's exercise crate.
 
 ## Q1 (lesson 1.1)
 
-`cargo` builds/runs projects; `rustc` compiles one file;
-`rustup` updates the toolchain; `winget` installs programs.
+— B. `cargo new` makes a project; `rustc` compiles one file, `rustup` manages toolchains.
 
 ## Q2 (lesson 1.2)
 
-`{}` holes fill in order; `2 + 2`
-evaluates to 4 before printing.
+— `1 2`. Each `{}` hole fills in order with 1, then 2.
 
 ## Q3 (lesson 1.3)
 
-`let mut apples = 5;` (shadowing with a second
-`let` also works, but the one-word fix asked for is `mut`).
+— Change line 1 to `let mut apples = 5;`. One word `mut` allows the change; output is 6.
 
 ## Q4 (lesson 1.4)
 
-```text
-let mut score = 10;
-score += 5;
-println!("{score}");
-```
-Prints `15`. Box must be `mut` to change.
+— `let mut score = 10;` / `score += 5;` / `println!("{score}");` prints 15; the box must be `mut` to change.
 
 ## Q5 (lesson 1.5)
 
-Second `let` = new box hiding the old; kind may change.
+— B. The second `let` makes a new number variable that hides the old text variable.
 
 ## Q6 (lesson 1.6)
 
-Underscores in `100_000` are just
-reading aids; the value is 100000.
+— `lessons max=100000`. Underscores in `100_000` are reading aids only and do not print.
 
 ## Q7 (lesson 1.7)
 
-`let b: u16 = 300;` (300 doesn't fit
-`u8`'s 0..=255).
+— `let b: u16 = 300;`. 300 does not fit in `u8` (0 to 255), so widen the type.
 
 ## Q8 (lesson 1.8)
 
-```text
-let a = 7 / 2;
-let b = 7.0 / 2.0;
-println!("{a} {b}");
-```
-Prints `3 3.5` (whole-number division truncates).
+— `let a = 7 / 2;` / `let b = 7.0 / 2.0;` / `println!("{a} {b}");` prints `3 3.5`; whole-number division cuts the fraction.
 
 ## Q9 (lesson 1.9)
 
-`!` flips true↔false.
+— B. `!` flips `true` to `false` (and `false` to `true`).
 
 ## Q10 (lesson 1.10)
 
-`é` is 1 char
-but 2 bytes.
+— `6 5`. `é` is one character but two UTF-8 bytes, so bytes = 6 and chars = 5.
 
 ## Q11 (lesson 1.11)
 
-`let v = [const { String::new() }; 3];` Repeat-init needs
-`Copy` elements; `String` isn't `Copy`, so each of the 3 must be built by
-the `const { … }` block. (Stretch: taught in the lesson's Try-it.)
+— `let v = [const { String::new() }; 3];`. Repeat syntax needs `Copy` elements; `String` is not `Copy`, so build each with a `const` block.
 
 ## Q12 (lesson 1.12)
 
-```text
-let answer = add_bytes(250, 10);
-println!("{:?}", answer);
-println!("{}", 300u16 as u8);
-```
-Any 3 lines printing `None` (checked, no panic) count; bonus line shows
-`as` truncating to `44`.
+— `let answer = add_bytes(250, 10);` / `println!("{:?}", answer);` / `println!("{}", 300u16 as u8);` prints `None` then `44`; checked addition reports overflow safely, `as` cuts 300 to 44.
 
 ## Q13 (lesson 1.13)
 
-`read_line` writes into the bucket, so it needs `&mut`.
+— B. `read_line` writes into the `String`, so it needs a mutable borrow `&mut`.
 
 ## Q14 (lesson 1.14)
 
-```
-got: hi
-```
-One line read and printed; then `Ok(0)` breaks the loop silently. No spin.
+— `got: hi`. One line is read and printed; then `Ok(0)` (end of input) breaks the loop with no spin.
 
 ## Q15 (lesson 1.15)
 
-`"42\n".trim().parse::<u32>()`. The trailing
-newline `\n` would make parse fail with Err.
+— `"42\n".trim().parse::<u32>()`. Trim removes the trailing newline, which is not a digit and would make parse fail.
 
 ## Q16 (lesson 1.16)
 
-```text
-let label = if n > 10 { "big" } else { "small" };
-println!("{label}");
-```
-(Two content lines; a third harmless line — e.g. the closing `}` of main —
-completes "3 lines" in the lesson's counting. Key point: `if` hands back a
-value, both arms `"big"`/`"small"` are `&str`.)
+— `let label = if n > 10 { "big" } else { "small" };` / `println!("{label}");` / `println!("{n}");` prints `big` then `12`; `if` gives a value and both arms are text.
 
 ## Q17 (lesson 1.17)
 
-`match` on `i32` must cover everything; `_`
-catches the rest.
+— B. `match` on `i32` must cover every value; without `_` Rust stops with E0004.
 
 ## Q18 (lesson 1.18)
 
-`classify(2)` = `"low"` (or-arm `1 | 2 | 3`); `classify(15)` =
-`"teens-ish"` (`n @ 10..=19`); `classify(-1)` = `"negative"` (guard
-`x if x < 0`).
+— `low teens-ish negative`. 2 matches the or-pattern, 15 matches `10..=19`, -1 matches the guard `x < 0`.
 
 ## Q19 (lesson 1.19)
 
-```text
-if let Some(a) = x && let Some(b) = y { println!("{a} {b}"); }
-```
-Let-chains join with top-level `&&` only (no parentheses, no `||`).
-Prints `1 2` — wait: `x = Some(1), y = Some(2)` → `a=1, b=2` → `1 2`. ✔
+— `if let Some(a) = x && let Some(b) = y { println!("{a} {b}"); }`. Let-chains join with top-level `&&` only, no parentheses and no `||`.
 
 ## Q20 (lesson 1.20)
 
-```text
-let found = loop { break 42; };
-println!("found {found}");
-```
-Prints `found 42`. Only `loop` hands back a break value.
+— `let found = loop { break 42; };` / `println!("found {found}");` / `println!("done");` prints `found 42` then `done`; only `loop` returns a break value.
 
 ## Q21 (lesson 1.21)
 
-`while` tests before each round (including the
-first); `loop` never tests.
+— B. `while` tests before each repetition including the first; `loop` never tests.
 
 ## Q22 (lesson 1.22)
 
-`0..3` excludes the end 3.
+— `012`. The range `0..3` excludes the end value 3, and `print!` adds no spaces or newline.
 
 ## Q23 (lesson 1.23)
 
-Plain `break` exits only the inner
-`j` loop (prints `00 01 02 10` then hits 1,1… actually prints `00 01 02 10 `
-then `escaped` after outer rounds — the fix makes it print `00 ` then
-`escaped`). One-word fix: add `'outer`.
+— Change `break;` to `break 'outer;`. Plain `break` stops only the inner loop; the label stops both loops.
 
 ## Q24 (lesson 1.24)
 
-```text
-attempts += 1;
-println!("you win");
-println!("attempts: {attempts}");
-```
-(Any placement inside the win arm that bumps-then-prints counts.)
+— `attempts += 1;` / `println!("you win");` / `println!("attempts: {attempts}");`. Inside the Equal arm this counts the win and prints it.
 

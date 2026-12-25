@@ -5,142 +5,81 @@ by lesson number and re-run that unit's exercise crate.
 
 ## Q1 (lesson 3.1)
 
-`let t = &s;` then both print:
-`hello hello`. (Cloning `s.clone()` also accepted.)
+— B. `let t = s;` moves the `String`; after the move only the new owner `t` is usable.
 
 ## Q2 (lesson 3.2)
 
-```text
-let n = 42;
-let m = n;
-println!("{n} {m}");
-```
-Prints `42 42` (numbers are `Copy`).
+— `42 42`. Integers are `Copy` types, so both names stay usable after assignment.
 
 ## Q3 (lesson 3.3)
 
-Only untouched `Copy` fields (`u.age`) stay usable;
-the struct as a whole is partially moved.
+— `let name = &u.name; println!("{name} {}", u.age);` prints `Ada 36`. Borrow the field instead of moving it, so `u` stays usable.
 
 ## Q4 (lesson 3.4)
 
-```
-hello / hello
-[1, 2, 3] [1, 2, 3]
-```
-Clone = deep copy; both originals stay usable.
+— `let c = s.clone();` / `println!("{s} {c}");` / `println!("{}", c.len());` prints `hello hello` then `5`; clone makes a second owned copy.
 
 ## Q5 (lesson 3.5)
 
-declare `_b` first, then `_a` → drops
-run A then B (reverse order). Original prints `drop B` / `drop A`.
+— B. Locals drop in reverse declaration order: B (declared last) drops before A.
 
 ## Q6 (lesson 3.6)
 
-```text
-println!("{}", word_count(&msg));
-println!("{}", word_count(&msg));
-println!("{}", word_count(&msg));
-```
-Prints `2` three times; borrows don't move `msg`.
+— `2`, `2`, `hi there`. Borrowing with `&msg` does not move it, so the count and the text work every time.
 
 ## Q7 (lesson 3.7)
 
-`&String` coerces to `&str` automatically (deref
-coercion) where `&str` is expected.
+— `fn show(s: &str)`. `&String` coerces to `&str` automatically, and `&str` parameters also accept literals.
 
 ## Q8 (lesson 3.8)
 
-`&String` coerces; literals are
-`&str` directly. Both work because the parameter is `&str`.
+— `println!("{}", shout(&owned));` / `println!("{}", shout("lit"));` / `println!("{owned}");` prints `HI!`, `LIT!`, `hi`; borrowed calls never move `owned`.
 
 ## Q9 (lesson 3.9)
 
-```text
-{ let a = &mut s; a.push('!'); }
-let b = &mut s; b.push('?');
-```
-First `&mut` ends at `}` (last use), freeing the second. Prints `hi!?`.
+— C. While a `&mut` borrow is live, no other borrow of the same value can exist.
 
 ## Q10 (lesson 3.10)
 
-```text
-let n = v[0].len();
-v.push(String::from("c"));
-println!("{n}");
-```
-Prints `1`. Copying the `usize` out ends the borrow before mutation (the
-E0502 fix pattern).
+— No; E0502. The slice borrow `first` is still live (printed later) while `s.clear()` tries to mutate.
 
 ## Q11 (lesson 3.11)
 
-`iter_mut()`/`&mut v` hands out one `&mut` at a time —
-the approved way to mutate in a loop.
+— `for item in v.iter_mut() { item.push_str("!"); }`. `iter()` gives shared borrows that cannot change; `iter_mut()` gives one `&mut` per element.
 
 ## Q12 (lesson 3.12)
 
-`first_word` borrows a peek;
-`owned_first` returns its own `String` copy. Same text, different ownership.
+— `let w = owned_first(&text);` / `println!("{w}");` / `println!("{text}");`. The owned copy is independent, so `text` is still usable afterwards.
 
 ## Q13 (lesson 3.13)
 
-```text
-fn g<'a>(x: &'a str, y: &'a str) -> &'a str { if x.len() > y.len() { x } else { y } }
-```
-Two input peeks → Rust can't pick one (no elision); annotate both with `'a`.
+— B. With two input lifetimes and no annotation, elision cannot choose which input the output borrows from.
 
 ## Q14 (lesson 3.14)
 
-```text
-fn longest<'a>(x: &'a str, y: &'a str) -> &'a str {
-    if x.len() > y.len() { x } else { y }
-println!("{}", longest("longer", "short"));
-```
-Prints `longer`. `'a` = x, y, and result all live at least that long.
-(Stretch: lifetimes.)
+— `longer string`. The longer input wins the `if`, and the result borrows from it under lifetime `'a`.
 
 ## Q15 (lesson 3.15)
 
-Literals live in the binary forever; a local `String`
-peek cannot honestly be `'static`.
+— `fn needs_static(s: &str) { println!("{s}"); }`. A local `String` slice is not `'static`; remove the false promise.
 
 ## Q16 (lesson 3.16)
 
-Leaf(1)=1; Branch[Leaf(2)]=2; total 3.
-`Vec<Tree>` inside the variant gives indirection, so the type is sized.
+— `let t = Tree::Leaf(5);` / `let s = sum(&t);` / `println!("{s}");` prints `5`; `sum` reads the leaf value through a borrow.
 
 ## Q17 (lesson 3.17)
 
-`Signal::Slow(_) => "caution",` arm. Prints `caution`.
-Explicit arm beats `_` (future variants then error loudly, E0004).
+— A. `match` must cover every variant; a missing arm without `_` is error E0004.
 
 ## Q18 (lesson 3.18)
 
-```text
-let v = parse_port("80").map(|p| p + 1);
-println!("{:?}", v.unwrap_or(0));
-```
-`parse_port("80")` = `Some(80)` → map → `Some(81)` → prints `81`. Third
-line: any harmless line (closing brace of main counts in lesson style).
+— `0`. `None` stays `None` through `map` (the closure never runs), so `unwrap_or(0)` gives 0.
 
 ## Q19 (lesson 3.19)
 
-`let … else` narrows: after it, `x` is the inner `T`,
-no longer an `Option`.
+— `let Some(x) = opt else { return 0; }; x`. The `else` block must diverge (exit), so return a value from the function.
 
 ## Q20 (lesson 3.20)
 
-Words: the, quick, brown,
-fox, jumps, over = 6? — recount: "the quick brown fox" (4) + "jumps over"
-(2) = **6 words**. Lines = 2. Chars: "the quick brown fox" = 19, + `\n` = 20,
-"jumps over" = 10 → **30 chars**. Correct line:
-`words=6 lines=2 chars=30`. (Reviewer double-checked: lesson text
-`"the quick brown fox\njumps over"` → 30 chars total.)
-
-*Answer-key self-check note:* items 2.3 and 3.20 above contain reviewer
-corrections made during verification — 2.3's printed code compiles as-is
-(see §4-F19), and 3.20's word count is 6, not 5. Both are flagged in §4 so
-the lesson files can be fixed by the editor (reviewer must not edit them).
-
----
+— `let (w, l, c) = stats(text);` / `println!("words={w} lines={l} chars={c}");` / `println!("{l} lines");`. Destructuring splits the tuple; for the lesson text this prints `words=6 lines=2 chars=30` then `2 lines`.
 

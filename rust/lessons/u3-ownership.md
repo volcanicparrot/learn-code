@@ -12,6 +12,12 @@
 can move; borrowing lets others look without taking; a borrowed value
 must outlive every borrow of it.
 
+**Four words, defined (use these all unit):**
+- **owner** = the one variable that holds the value now.
+- **move** = the owner changes; the old name stops working.
+- **borrow** = another part looks at the value. `&` = look. `&mut` = look and change.
+- **lifetime** = how long a borrow stays valid. "Outlive" = stay valid longer than.
+
 ---
 
 ### 3.1 Move a `String`
@@ -29,26 +35,22 @@ fn main() {
 ```
 
 **Do it now (60 seconds, before scrolling):** add `println!("{s}");` — read E0382 + the clone hint.
-**Gotcha:** passing a `String` to a fn moves it too (parameter owns it).
+**Hidden problem — read first:** passing a `String` to a fn moves it too (parameter owns it).
 **Checkpoint:** After `let t = s;`, is `s` usable? *(No — moved.)*
 
 
-**Quick check** (try it before peeking):
 
-`println!("{s}");` after `let t = s;` gives E0382. Fix it by *borrowing*
-instead of moving (change the `let t` line).
-```text
-fn main() { let s = String::from("hello"); let t = s; println!("{t} {s}"); }
-```
+**Quick check** (try first; do not look at the answer yet):
+
+[MCQ·B] After `let t = s;` (`s` is a `String`), what can you use?
+A) Only `s`  B) Only `t`  C) Both  D) Neither
 
 <details>
 <summary>Answer</summary>
 
-`let t = &s;` then both print:
-`hello hello`. (Cloning `s.clone()` also accepted.)
+— B. `let t = s;` moves the `String`; after the move only the new owner `t` is usable.
 
 </details>
-
 ### 3.2 `Copy` Types
 
 **Idea:** integers, floats, `bool`, `char`, `&T`, tuples/arrays thereof,
@@ -67,27 +69,24 @@ fn main() {
 ```
 
 **Do it now (60 seconds, before scrolling):** predict: `(1, "x".to_string())` copied or moved on assign?
-**Gotcha:** a tuple is `Copy` only if *every* field is.
+**Hidden problem — read first:** a tuple is `Copy` only if *every* field is.
 **Checkpoint:** `String` copied? *(No — moves. `char`? Yes.)*
 
 
-**Quick check** (try it before peeking):
 
-Copy style: inside `main`, write 3 lines: `let n = 42;`, copy it to `m`,
-print both as `42 42`.
+**Quick check** (try first; do not look at the answer yet):
+
+[Predict·B] What prints?
+```text
+fn main() { let n = 42; let m = n; println!("{n} {m}"); }
+```
 
 <details>
 <summary>Answer</summary>
 
-```text
-let n = 42;
-let m = n;
-println!("{n} {m}");
-```
-Prints `42 42` (numbers are `Copy`).
+— `42 42`. Integers are `Copy` types, so both names stay usable after assignment.
 
 </details>
-
 ### 3.3 Partial Moves
 
 **Idea:** moving one field out of a struct partially moves the struct —
@@ -104,24 +103,25 @@ fn main() {
 ```
 
 **Do it now (60 seconds, before scrolling):** print `u.name` after the move → E0382 partial move.
-**Gotcha:** struct-update syntax `..u` moves the rest (2.22).
+**Hidden problem — read first:** struct-update syntax `..u` moves the rest (2.22).
 **Checkpoint:** Partially-moved struct — what's still usable? *(untouched Copy fields only)*
 
 
-**Quick check** (try it before peeking):
 
-`let name = u.name;` moves one field. Afterwards, what is still usable?
-A) Nothing  B) `u.age` (untouched `Copy` field) only
-C) Everything except `u.name` as a whole struct  D) `u.name` via the copy
+**Quick check** (try first; do not look at the answer yet):
+
+[Fix·A] Fix so both values print. `User { name: String, age: u32 }` exists.
+```text
+fn main() { let u = User { name: "Ada".into(), age: 36 };
+    let name = u.name; println!("{name} {}", u.name); }
+```
 
 <details>
 <summary>Answer</summary>
 
-Only untouched `Copy` fields (`u.age`) stay usable;
-the struct as a whole is partially moved.
+— `let name = &u.name; println!("{name} {}", u.age);` prints `Ada 36`. Borrow the field instead of moving it, so `u` stays usable.
 
 </details>
-
 ### 3.4 `clone()` Cost
 
 **Idea:** `clone()` is an explicit deep copy — heap allocation + memcpy.
@@ -140,29 +140,21 @@ fn main() {
 ```
 
 **Do it now (60 seconds, before scrolling):** clone a `Vec<String>`; note both vectors own separate strings.
-**Gotcha:** `clone()` on `Rc` is cheap (counter bump) — see 4.20. On `String` it allocates.
+**Hidden problem — read first:** `clone()` on `Rc` is cheap (counter bump) — see 4.20. On `String` it allocates.
 **Checkpoint:** Clone vs move — choose when both owners must live on? *(clone)*
 
 
-**Quick check** (try it before peeking):
 
-What prints?
-```text
-let s = String::from("hello"); let c = s.clone(); println!("{s} / {c}");
-let v = vec![1, 2, 3]; let v2 = v.clone(); println!("{:?} {:?}", v, v2);
-```
+**Quick check** (try first; do not look at the answer yet):
+
+[Write-3·B] `let s = String::from("hello");` exists. Write 3 lines: clone `s` to `c`; print `s` and `c`; print length of `c`.
 
 <details>
 <summary>Answer</summary>
 
-```
-hello / hello
-[1, 2, 3] [1, 2, 3]
-```
-Clone = deep copy; both originals stay usable.
+— `let c = s.clone();` / `println!("{s} {c}");` / `println!("{}", c.len());` prints `hello hello` then `5`; clone makes a second owned copy.
 
 </details>
-
 ### 3.5 Drop Order
 
 **Idea:** locals drop in **reverse declaration order**; a struct's own
@@ -184,24 +176,18 @@ fn main() {
 **Checkpoint:** Two `Guard`s declared A then B drop in which order? *(B, then A)*
 
 
-**Quick check** (try it before peeking):
 
-You want drop messages in order A then B. The code declares A then B (drops
-B, A). Fix it by swapping the two declaration lines only.
-```text
-struct Guard(&'static str);
-impl Drop for Guard { fn drop(&mut self) { println!("drop {}", self.0); } }
-fn main() { let _a = Guard("A"); let _b = Guard("B"); }
-```
+**Quick check** (try first; do not look at the answer yet):
+
+[MCQ·B] `Guard("A")` is declared first, then `Guard("B")`. Drop order?
+A) A, then B  B) B, then A  C) Same time  D) No drop
 
 <details>
 <summary>Answer</summary>
 
-declare `_b` first, then `_a` → drops
-run A then B (reverse order). Original prints `drop B` / `drop A`.
+— B. Locals drop in reverse declaration order: B (declared last) drops before A.
 
 </details>
-
 ### 3.6 Shared Borrow `&`
 
 **Idea:** `&T` looks without owning. Many shared borrows may coexist;
@@ -220,28 +206,26 @@ fn main() {
 ```
 
 **Do it now (60 seconds, before scrolling):** call `word_count` three times on one `String`; also on a literal.
-**Gotcha:** prefer `&str` params over `&String` — accept the *view*, not the container.
+**Hidden problem — read first:** prefer `&str` params over `&String` — accept the *view*, not the container.
 **Checkpoint:** How many `&T` may be live at once? *(Unlimited — while no `&mut` exists.)*
 
 
-**Quick check** (try it before peeking):
 
-With `let msg = String::from("hi there");` and the lesson's `word_count`
-already written, write 3 lines printing its count three times (borrow each
-time).
+**Quick check** (try first; do not look at the answer yet):
+
+[Predict·B] What prints, line by line?
+```text
+fn word_count(text: &str) -> usize { text.split_whitespace().count() }
+fn main() { let msg = String::from("hi there");
+    println!("{}", word_count(&msg)); println!("{}", word_count(&msg)); println!("{msg}"); }
+```
 
 <details>
 <summary>Answer</summary>
 
-```text
-println!("{}", word_count(&msg));
-println!("{}", word_count(&msg));
-println!("{}", word_count(&msg));
-```
-Prints `2` three times; borrows don't move `msg`.
+— `2`, `2`, `hi there`. Borrowing with `&msg` does not move it, so the count and the text work every time.
 
 </details>
-
 ### 3.7 Deref Coercion
 
 **Idea:** `&String` coerces to `&str` automatically where `&str` is
@@ -262,24 +246,25 @@ fn main() {
 ```
 
 **Do it now (60 seconds, before scrolling):** pass `&String` to a `&str` param three ways: coercion, `.as_str()`, `&s[..]`.
-**Gotcha:** field access auto-derefs (`p.x` on `&Point` compiles); only raw pointers need `(*p).x`.
+**Hidden problem — read first:** field access auto-derefs (`p.x` on `&Point` compiles); only raw pointers need `(*p).x`.
 **Checkpoint:** When is explicit `.as_str()` clearer than coercion? *(In generic code / ambiguous types.)*
 
 
-**Quick check** (try it before peeking):
 
-`show(&owned)` works when `show` wants `&str` and `owned: String`. Why?
-A) Rust copies the String  B) `&String` auto-converts (coerces) to `&str`
-C) `show` is special  D) It doesn't work
+**Quick check** (try first; do not look at the answer yet):
+
+[Fix·A] Fix the parameter type. One type word changes.
+```text
+fn show(s: &String) { println!("{s}"); }
+fn main() { let owned = String::from("hello"); show(&owned); }
+```
 
 <details>
 <summary>Answer</summary>
 
-`&String` coerces to `&str` automatically (deref
-coercion) where `&str` is expected.
+— `fn show(s: &str)`. `&String` coerces to `&str` automatically, and `&str` parameters also accept literals.
 
 </details>
-
 ### 3.8 `&str` Parameters (Idiom)
 
 **Idea:** accept `&str` (or `&[T]`, `&dyn Trait`) — the most general view.
@@ -296,24 +281,21 @@ fn main() {
 ```
 
 **Do it now (60 seconds, before scrolling):** rewrite a `&String` fn to `&str`; call it with both a `String` and a literal.
-**Gotcha:** `String` parameters move — only take owned when you must consume/return it.
+**Hidden problem — read first:** `String` parameters move — only take owned when you must consume/return it.
 **Checkpoint:** Read-only fn taking text — parameter type? *(`&str`)*
 
 
-**Quick check** (try it before peeking):
 
-With lesson's `shout`, what prints?
-`println!("{}", shout(&owned)); println!("{}", shout("lit"));`
-(`owned = String::from("hi")`)
+**Quick check** (try first; do not look at the answer yet):
+
+[Write-3·B] `shout(&str)` and `owned = String::from("hi")` exist. Write 3 lines: print `shout(&owned)`; print `shout("lit")`; print `owned`.
 
 <details>
 <summary>Answer</summary>
 
-`&String` coerces; literals are
-`&str` directly. Both work because the parameter is `&str`.
+— `println!("{}", shout(&owned));` / `println!("{}", shout("lit"));` / `println!("{owned}");` prints `HI!`, `LIT!`, `hi`; borrowed calls never move `owned`.
 
 </details>
-
 ### 3.9 `&mut` Exclusive
 
 **Idea:** `&mut T` — exactly **one** writer, no shared borrows while
@@ -334,32 +316,22 @@ fn main() {
 ```
 
 **Do it now (60 seconds, before scrolling):** hold `&mut s` and try to also take `&s` (E0502 preview — next lesson).
-**Gotcha:** two `&mut` in one scope = E0499; reborrow with `&mut *r` to pass it along briefly.
+**Hidden problem — read first:** two `&mut` in one scope = E0499; reborrow with `&mut *r` to pass it along briefly.
 **Checkpoint:** Why must the *binding* be `mut` to borrow `&mut`? *(compiler tracks the grant)*
 
 
-**Quick check** (try it before peeking):
 
-This fails (E0499): two change-borrows at once. Fix by ending the first
-borrowing *room* before the second.
-```text
-fn main() { let mut s = String::from("hi");
-  let a = &mut s; a.push('!');
-  let b = &mut s; b.push('?');
-  println!("{s}"); }
-```
+**Quick check** (try first; do not look at the answer yet):
+
+[MCQ·B] While `&mut s` is live, what else is allowed on `s`?
+A) Shared `&s`  B) Second `&mut s`  C) Nothing  D) Print `s` directly
 
 <details>
 <summary>Answer</summary>
 
-```text
-{ let a = &mut s; a.push('!'); }
-let b = &mut s; b.push('?');
-```
-First `&mut` ends at `}` (last use), freeing the second. Prints `hi!?`.
+— C. While a `&mut` borrow is live, no other borrow of the same value can exist.
 
 </details>
-
 ### 3.10 E0502 Live-Borrow Fix
 
 **Idea:** E0502 fires when a **live** shared borrow overlaps mutation.
@@ -392,29 +364,25 @@ fn broken() {
 ```
 
 
-**Gotcha:** a slice borrows the *whole buffer* — `&s[..5]` blocks any `&mut s` while `first` lives.
+**Hidden problem — read first:** a slice borrows the *whole buffer* — `&s[..5]` blocks any `&mut s` while `first` lives.
 **Checkpoint:** E0502 in one sentence? *(live shared borrow + mutable borrow overlap)*
 
 
-**Quick check** (try it before peeking):
 
-With `let mut v = vec![String::from("a"), String::from("b")];` already
-there, write 3 lines using the *copy-the-number-out* fix: remember first
-length, push `"c"`, print the remembered length.
+**Quick check** (try first; do not look at the answer yet):
+
+[Predict·A] Does it compile? If no, give the error code.
+```text
+fn main() { let mut s = String::from("hello world");
+    let first = &s[..5]; s.clear(); println!("{first}"); }
+```
 
 <details>
 <summary>Answer</summary>
 
-```text
-let n = v[0].len();
-v.push(String::from("c"));
-println!("{n}");
-```
-Prints `1`. Copying the `usize` out ends the borrow before mutation (the
-E0502 fix pattern).
+— No; E0502. The slice borrow `first` is still live (printed later) while `s.clear()` tries to mutate.
 
 </details>
-
 ### 3.11 `iter_mut`
 
 **Idea:** `v.iter_mut()` yields `&mut T` per element — the sanctioned way
@@ -433,23 +401,25 @@ fn main() {
 ```
 
 **Do it now (60 seconds, before scrolling):** `retain` instead of a manual removal loop (`v.retain(|x| !x.is_empty())`).
-**Gotcha:** `for x in &mut v` ≡ `v.iter_mut()`; `split_at_mut` splits disjoint `&mut`s (E0499 fix).
+**Hidden problem — read first:** `for x in &mut v` ≡ `v.iter_mut()`; `split_at_mut` splits disjoint `&mut`s (E0499 fix).
 **Checkpoint:** Mutate every element — which iterator? *(`iter_mut` / `&mut v`)*
 
 
-**Quick check** (try it before peeking):
 
-To change every element in a loop, which iterator do you use?
-A) `v.iter()`  B) `v.iter_mut()` (or `&mut v`)  C) `v.get(0)`  D) `v.into_iter()` on a borrowed vec
+**Quick check** (try first; do not look at the answer yet):
+
+[Fix·A] Fix the iterator so each item can change.
+```text
+fn main() { let mut v = vec![String::from("a")];
+    for item in v.iter() { item.push_str("!"); } println!("{:?}", v); }
+```
 
 <details>
 <summary>Answer</summary>
 
-`iter_mut()`/`&mut v` hands out one `&mut` at a time —
-the approved way to mutate in a loop.
+— `for item in v.iter_mut() { item.push_str("!"); }`. `iter()` gives shared borrows that cannot change; `iter_mut()` gives one `&mut` per element.
 
 </details>
-
 ### 3.12 Return Owned vs Slice
 
 **Idea:** returning `&str` (a slice of the input) ties the caller's
@@ -476,24 +446,21 @@ fn bad() -> &str {
 ```
 
 
-**Gotcha:** `Box::leak` can force `'static` — almost never the right fix; prefer owned/`Arc<str>`.
+**Hidden problem — read first:** `Box::leak` can force `'static` — almost never the right fix; prefer owned/`Arc<str>`.
 **Checkpoint:** Returning a slice of a *local*? *(E0515 — return owned)*
 
 
-**Quick check** (try it before peeking):
 
-With the lesson's `first_word`/`owned_first`, what prints?
-`println!("{} / {}", first_word(&text), owned_first(&text));` where
-`text = String::from("hello world")`.
+**Quick check** (try first; do not look at the answer yet):
+
+[Write-3·B] `owned_first` exists; `text` is a `String`. Write 3 lines: store `owned_first(&text)` in `w`; print `w`; print `text`.
 
 <details>
 <summary>Answer</summary>
 
-`first_word` borrows a peek;
-`owned_first` returns its own `String` copy. Same text, different ownership.
+— `let w = owned_first(&text);` / `println!("{w}");` / `println!("{text}");`. The owned copy is independent, so `text` is still usable afterwards.
 
 </details>
-
 ### 3.13 Elision Rules
 
 **Idea:** lifetimes are usually inferred. Three rules cover 95% of
@@ -515,29 +482,22 @@ fn main() {
 ```
 
 **Do it now (60 seconds, before scrolling):** write `fn first_line(s: &str) -> &str` with elision only.
-**Gotcha:** elision never invents `'static` — outputs borrow inputs.
+**Hidden problem — read first:** elision never invents `'static` — outputs borrow inputs.
 **Checkpoint:** `fn g(x: &str, y: &str) -> &str` — why no elision? *(two input lifetimes; compiler can't pick)*
 
 
-**Quick check** (try it before peeking):
 
-This fails: Rust can't guess which input the output borrows. Fix the
-signature with lifetimes.
-```text
-fn g(x: &str, y: &str) -> &str { if x.len() > y.len() { x } else { y } }
-fn main() {}
-```
+**Quick check** (try first; do not look at the answer yet):
+
+[MCQ·A] `fn g(x: &str, y: &str) -> &str` has no lifetimes. Why does it fail?
+A) Output cannot borrow  B) Rust cannot know which input output uses  C) `&str` forbidden  D) Needs `mut`
 
 <details>
 <summary>Answer</summary>
 
-```text
-fn g<'a>(x: &'a str, y: &'a str) -> &'a str { if x.len() > y.len() { x } else { y } }
-```
-Two input peeks → Rust can't pick one (no elision); annotate both with `'a`.
+— B. With two input lifetimes and no annotation, elision cannot choose which input the output borrows from.
 
 </details>
-
 ### 3.14 Explicit `<'a>`
 
 **Idea:** when elision can't decide which input the output borrows,
@@ -557,30 +517,26 @@ fn main() {
 ```
 
 **Do it now (60 seconds, before scrolling):** reproduce E0597: result of `longest` assigned outside the block where one input dies; fix by hoisting the owner.
-**Gotcha:** bounds `T: 'a` = "contains no refs shorter than `'a`" — advanced APIs (Phase 13).
+**Hidden problem — read first:** bounds `T: 'a` = "contains no refs shorter than `'a`" — advanced APIs (Phase 13).
 **Checkpoint:** In `longest`, what does `'a` promise about x, y, result? *(all live ≥ 'a)*
 
 
-**Quick check** (try it before peeking):
 
-Write 3 lines: the `longest<'a>` signature+body (one line is fine if long),
-a `fn main() {` line is *not* counted — instead: line 1 signature, line 2
-body return, line 3 a `println!` in main calling it with `"longer", "short"`.
-(Assume the `println!` sits inside a `main` you don't need to write.)
+**Quick check** (try first; do not look at the answer yet):
+
+[Predict·A] What prints?
+```text
+fn longest<'a>(x: &'a str, y: &'a str) -> &'a str {
+    if x.len() > y.len() { x } else { y } }
+fn main() { println!("{}", longest("longer string", "short")); }
+```
 
 <details>
 <summary>Answer</summary>
 
-```text
-fn longest<'a>(x: &'a str, y: &'a str) -> &'a str {
-    if x.len() > y.len() { x } else { y }
-println!("{}", longest("longer", "short"));
-```
-Prints `longer`. `'a` = x, y, and result all live at least that long.
-(Stretch: lifetimes.)
+— `longer string`. The longer input wins the `if`, and the result borrows from it under lifetime `'a`.
 
 </details>
-
 ### 3.15 `'static` Honesty
 
 **Idea:** `'static` = valid for the whole program run. Honest for string
@@ -597,24 +553,25 @@ fn main() {
 ```
 
 **Do it now (60 seconds, before scrolling):** write `fn needs_static(s: &'static str)`; try passing a local `String`'s `&str` — read the error; fix by dropping `'static`.
-**Gotcha:** `Box::leak` manufactures `'static` by leaking — smell, not solution.
+**Hidden problem — read first:** `Box::leak` manufactures `'static` by leaking — smell, not solution.
 **Checkpoint:** Honest `'static` source? *(literals, statics, leaked-by-design)*
 
 
-**Quick check** (try it before peeking):
 
-Which is an *honest* `'static`?
-A) `let s: &'static str = &local_string;`  B) `let s: &'static str = "hi";`
-C) Any `String` you leak on purpose, always  D) Function parameters in general
+**Quick check** (try first; do not look at the answer yet):
+
+[Fix·B] Fix the function so a local `String` works.
+```text
+fn needs_static(s: &'static str) { println!("{s}"); }
+fn main() { let s = String::from("hi"); needs_static(&s); }
+```
 
 <details>
 <summary>Answer</summary>
 
-Literals live in the binary forever; a local `String`
-peek cannot honestly be `'static`.
+— `fn needs_static(s: &str) { println!("{s}"); }`. A local `String` slice is not `'static`; remove the false promise.
 
 </details>
-
 ### 3.16 Recursion + Enum Data
 
 **Idea:** enums carry per-variant data; recursive enums need indirection
@@ -638,23 +595,21 @@ fn main() {
 ```
 
 **Do it now (60 seconds, before scrolling):** `enum List { Nil, Cons(i32, Box<List>) }` — why does `Box` fix E0072?
-**Gotcha:** `enum List { Next(List) }` is E0072 (infinite size) — indirect it.
+**Hidden problem — read first:** `enum List { Next(List) }` is E0072 (infinite size) — indirect it.
 **Checkpoint:** Why is `Vec<Tree>` inside the variant legal? *(heap indirection breaks the cycle)*
 
 
-**Quick check** (try it before peeking):
 
-With the lesson's `Tree`/`sum`, what prints for the lesson's `t`
-(Branch of Leaf(1) and Branch of Leaf(2))? `println!("sum={}", sum(&t));`
+**Quick check** (try first; do not look at the answer yet):
+
+[Write-3·A] `Tree` and `sum` exist (Lesson 3.16). Write 3 lines in `main`: make `t = Tree::Leaf(5)`; store `sum(&t)` in `s`; print `s`.
 
 <details>
 <summary>Answer</summary>
 
-Leaf(1)=1; Branch[Leaf(2)]=2; total 3.
-`Vec<Tree>` inside the variant gives indirection, so the type is sized.
+— `let t = Tree::Leaf(5);` / `let s = sum(&t);` / `println!("{s}");` prints `5`; `sum` reads the leaf value through a borrow.
 
 </details>
-
 ### 3.17 Exhaustive `match`
 
 **Idea:** `match` must cover every variant (E0004 otherwise). The compiler
@@ -675,29 +630,22 @@ fn main() { println!("{}", action(&Signal::Slow(30))); }
 ```
 
 **Do it now (60 seconds, before scrolling):** add a variant, delete its arm, read E0004, fix exhaustively.
-**Gotcha:** `_ =>` silences E0004 and *future* variants — new cases pass silently. Explicit arms > `_`.
+**Hidden problem — read first:** `_ =>` silences E0004 and *future* variants — new cases pass silently. Explicit arms > `_`.
 **Checkpoint:** Missing arm error? *(E0004 non-exhaustive patterns)*
 
 
-**Quick check** (try it before peeking):
 
-New variant added, arm missing (E0004). Add the missing arm so `Slow(30)`
-prints `caution`.
-```text
-enum Signal { Stop, Go, Slow(u32), }
-fn action(s: &Signal) -> &'static str { match s {
-    Signal::Stop => "halt", Signal::Go => "proceed", } }
-fn main() { println!("{}", action(&Signal::Slow(30))); }
-```
+**Quick check** (try first; do not look at the answer yet):
+
+[MCQ·B] `match` on `Signal` misses `Slow` arm, no `_`. What happens?
+A) Error E0004  B) Compiles  C) Panic  D) Result `()`
 
 <details>
 <summary>Answer</summary>
 
-`Signal::Slow(_) => "caution",` arm. Prints `caution`.
-Explicit arm beats `_` (future variants then error loudly, E0004).
+— A. `match` must cover every variant; a missing arm without `_` is error E0004.
 
 </details>
-
 ### 3.18 `Option` Combinators
 
 **Idea:** `map`/`and_then`/`filter`/`unwrap_or` chain without `unwrap`
@@ -718,30 +666,24 @@ fn main() {
 ```
 
 **Do it now (60 seconds, before scrolling):** `.zip()` two `Option`s; `.flatten()` an `Option<Option<_>>`.
-**Gotcha:** `opt.unwrap()` on `None` panics — `unwrap_or`/`?`/`match` in code, `expect("why")` only in tests/main.
+**Hidden problem — read first:** `opt.unwrap()` on `None` panics — `unwrap_or`/`?`/`match` in code, `expect("why")` only in tests/main.
 **Checkpoint:** `.map()` on `None` → ? *(stays `None`, closure skipped)*
 
 
-**Quick check** (try it before peeking):
 
-With lesson's `parse_port` already written, write 3 lines: `let v =
-parse_port("80").map(|p| p + 1);`, then print `v.unwrap_or(0)` with `{:?}`,
-then anything harmless third line of your choice inside `main` (e.g. a
-second print). *Simpler accepted form: the map line + the print line +
-closing brace line of main.*
+**Quick check** (try first; do not look at the answer yet):
+
+[Predict·B] `parse_port("99999")` is `None`. What prints?
+```text
+fn main() { let v = parse_port("99999").map(|p| p + 1); println!("{:?}", v.unwrap_or(0)); }
+```
 
 <details>
 <summary>Answer</summary>
 
-```text
-let v = parse_port("80").map(|p| p + 1);
-println!("{:?}", v.unwrap_or(0));
-```
-`parse_port("80")` = `Some(80)` → map → `Some(81)` → prints `81`. Third
-line: any harmless line (closing brace of main counts in lesson style).
+— `0`. `None` stays `None` through `map` (the closure never runs), so `unwrap_or(0)` gives 0.
 
 </details>
-
 ### 3.19 Let-Else
 
 **Idea:** `let PAT = expr else { diverge; };` narrows the type afterwards (stable 1.65). The `else` must diverge (`return`/`break`/`panic`).
@@ -761,23 +703,24 @@ fn main() {
 ```
 
 **Do it now (60 seconds, before scrolling):** early-return guard chain with two `let … else` in one fn.
-**Gotcha:** `else` block must diverge — a plain value is E0272-ish type error.
+**Hidden problem — read first:** `else` block must diverge — a plain value is E0272-ish type error.
 **Checkpoint:** After `let Some(x) = opt else { return; };`, `x`'s type? *(inner T, narrowed)*
 
 
-**Quick check** (try it before peeking):
 
-After `let Some(x) = opt else { return; };`, what is `x`?
-A) Still `Option<T>`  B) The inner `T` (narrowed)  C) `()`  D) It doesn't compile
+**Quick check** (try first; do not look at the answer yet):
+
+[Fix·B] Fix the `else` block. It must exit the function.
+```text
+fn f(opt: Option<i32>) -> i32 { let Some(x) = opt else { 0 }; x }
+```
 
 <details>
 <summary>Answer</summary>
 
-`let … else` narrows: after it, `x` is the inner `T`,
-no longer an `Option`.
+— `let Some(x) = opt else { return 0; }; x`. The `else` block must diverge (exit), so return a value from the function.
 
 </details>
-
 ### 3.20 Project: Text Analyser
 
 **Idea:** the unit exam in disguise — whole-line/char counts + longest
@@ -826,29 +769,16 @@ Reference: [`SYNTAX.md` §7, §7b`](../SYNTAX.md) ·
 fixes: [`STACKOVERFLOW.md`](../STACKOVERFLOW.md) ·
 codes: [`ERROR_INDEX.md`](../ERROR_INDEX.md)
 
-**Quick check** (try it before peeking):
 
-With the lesson's `stats`, what prints for
-`println!("words={w} lines={l} chars={c}");` on
-`text = "the quick brown fox\njumps over"`?
+**Quick check** (try first; do not look at the answer yet):
 
----
+[Write-3·B] `stats` exists; `text` is the Lesson 3.20 text. Write 3 lines: split `stats(text)` into `w, l, c`; print `words={w} lines={l} chars={c}`; print `{l} lines`.
+
+**Unit 7**
 
 <details>
 <summary>Answer</summary>
 
-Words: the, quick, brown,
-fox, jumps, over = 6? — recount: "the quick brown fox" (4) + "jumps over"
-(2) = **6 words**. Lines = 2. Chars: "the quick brown fox" = 19, + `\n` = 20,
-"jumps over" = 10 → **30 chars**. Correct line:
-`words=6 lines=2 chars=30`. (Reviewer double-checked: lesson text
-`"the quick brown fox\njumps over"` → 30 chars total.)
-
-*Answer-key self-check note:* items 2.3 and 3.20 above contain reviewer
-corrections made during verification — 2.3's printed code compiles as-is
-(see §4-F19), and 3.20's word count is 6, not 5. Both are flagged in §4 so
-the lesson files can be fixed by the editor (reviewer must not edit them).
-
----
+— `let (w, l, c) = stats(text);` / `println!("words={w} lines={l} chars={c}");` / `println!("{l} lines");`. Destructuring splits the tuple; for the lesson text this prints `words=6 lines=2 chars=30` then `2 lines`.
 
 </details>

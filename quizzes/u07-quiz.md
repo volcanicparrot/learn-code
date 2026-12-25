@@ -6,101 +6,79 @@ then check `u07-answer-key.md`. Pass bar: 80%. Re-drill misses.
 
 ## Q1 (lesson 7.1)
 
-MCQ · A ★]** A config struct derives `Deserialize`. The JSON omits field
-`port: u16` and adds unknown field `"extra": 1`. Default serde behaviour?
-A) Compile error in both cases  B) Deserialize error for missing `port`;
-`"extra"` silently ignored  C) `port` defaults to 0; error on `"extra"`
-D) Both silently pass with `port = 0`.
+[MCQ·B] JSON misses `port: u16`, adds `"extra": 1`. Default result?
+A) Error both  B) Error for `port`; `extra` ignored  C) `port = 0`; error on `extra`  D) Both pass, `port = 0`
 
 ## Q2 (lesson 7.2)
 
-Fix · A]** This library code must expose a typed error whose `source()`
-chain reaches the `io::Error`, but the chain is broken:
-```text
-#[derive(Debug, Error)]
-pub enum StoreError {
-    #[error("storage io failure")]
-    Io(std::io::Error),
-}
-```
-Name the one-token-class fix and the trait method it repairs.
+[Predict·B] File does not exist. What does `load_text` return?
+Given: `fn load_text(path: &str) -> Result<String, AppError>` with `Io(#[from] std::io::Error)`.
 
 ## Q3 (lesson 7.3)
 
-Predict · A]** A clap-derive binary has `#[arg(long)] verbose: bool`.
-Predict the exact outcome (stdout/stderr/exit code class) of `--verbose=false`.
+[Fix·B] `#[derive(Parser)]` fails. Fix the install command.
+```powershell
+cargo add clap
+```
 
 ## Q4 (lesson 7.4)
 
-Write-3-lines · A]** Write the three lines in `main` so that setting
-`RUST_LOG=debug` actually filters `tracing` output in a binary crate.
+[Write-3·B] Write 3 lines in `main` so `RUST_LOG=debug` filters `tracing` output.
 
 ## Q5 (lesson 7.5)
 
-MCQ · A ★]** `re.find_iter("aaaa")` for pattern `aa` (regex crate) yields:
-A) matches at 0, 1, 2 (overlapping)  B) matches at 0 and 2 only
-C) one match at 0  D) panic (look-around required).
+[MCQ·B] Pattern `aa` on `"aaaa"` with `find_iter`. Matches at?
+A) 0, 1, 2  B) 0 and 2  C) Only 0  D) Panic
 
 ## Q6 (lesson 7.6)
 
-Predict · B]** `parallel_square_sum_upto(8)` — exact stdout of printing
-its return. Then state the debug-profile verdict for `n = u64::MAX`.
+[Predict·A] What prints?
+```text
+use rayon::prelude::*;
+fn parallel_square_sum_upto(n: u64) -> u64 { (0..n).into_par_iter().map(|i| i * i).sum() }
+fn main() { println!("{}", parallel_square_sum_upto(8)); }
+```
 
 ## Q7 (lesson 7.7)
 
-Fix · A ★]** Property `fn add_commutes(a: u64, b: u64)` asserts
-`prop_assert_eq!(a + b, b + a)`. It fails in `cargo test`. Give the minimal fix
-to the property *and* state which value pair the shrinker reports.
+[Fix·A] Property `a + b` fails with overflow. Give the minimal fix.
+Given: `fn add_commutes(a: u64, b: u64)` asserts `prop_assert_eq!(a + b, b + a)`.
 
 ## Q8 (lesson 7.8)
 
-Write-3-lines · B]** Write a 3-line `insta` snapshot test asserting the
-debug representation of `vec!["a", "bb"]`.
+[Write-3·B] Write a 3-line `insta` snapshot test for `vec!["a", "bb"]`.
 
 ## Q9 (lesson 7.9)
 
-Fix · B]** A `benches/t.rs` using `criterion_main!` links against the
-default libtest harness and `cargo bench` fails on stable. Give the exact two
-config lines that fix it.
+[MCQ·B] Which lines make Criterion work on stable Rust?
+A) `harness = true`  B) Criterion in dev-dependencies + `harness = false`  C) Criterion in normal dependencies only  D) No config needed
 
 ## Q10 (lesson 7.10)
 
-MCQ · A]** On this Windows host, the reliable way to profile a hot loop
-in `app.exe` is:
-A) `cargo flamegraph` (perf)  B) `samply record .\target\release\app.exe`
-C) time a `--debug` build  D) add `println!` timestamps in the loop.
+[Predict·A] You profile a debug build with `samply` to find slow code. Name one problem.
 
 ## Q11 (lesson 7.11)
 
-Predict · A ★]** Running §7.11's `parse_debug(" 8080")` main: give the
-exact stdout line and the exact stderr line (modulo path).
+[Fix·B] Panic shows no backtrace. Write the one PowerShell line to fix it before `cargo run`.
 
 ## Q12 (lesson 7.12)
 
-Write-3-lines · A]** Rewrite `total_with_tax` in ≤3 lines so it cannot
-overflow for any `i64` price and matches §7.12's result for `10_000` cents.
+[Write-3·A] Rewrite `total_with_tax` in 3 lines. No overflow for any `i64` price. Price 10000 gives 10825.
 
 ## Q13 (lesson 7.13)
 
-MCQ · B]** In the §7.13 pipeline, which step catches a *broken doc-test*?
-A) `cargo fmt --check`  B) `cargo clippy --all-targets -- -D warnings`
-C) `cargo test`  D) `Swatinem/rust-cache`.
+[MCQ·B] Which CI step catches a broken doc-test?
+A) `cargo fmt --check`  B) `cargo clippy -- -D warnings`  C) `cargo test`  D) Cache step
 
 ## Q14 (lesson 7.14)
 
-Predict · A ★]** A dependency is yanked from crates.io yesterday. Today:
-(a) a fresh `cargo build` with no lockfile pinning it, (b) a build whose
-committed `Cargo.lock` already pins it. Predict each verdict.
+[Predict·A] Crate version was yanked yesterday. Predict: (a) fresh build, no lockfile; (b) build with old lockfile pin.
 
 ## Q15 (lesson 7.15)
 
-Fix · A]** `cargo publish` errors: "package.manifest-path … missing
-`description` field". List the metadata fields crates.io *requires* that are
-absent from a bare `Cargo.toml`, as a fix list.
+[Fix·B] Publish fails: missing fields. `[package]` has only `name`, `version`, `edition`. List the fix lines.
 
 ## Q16 (lesson 7.16)
 
-Write-3-lines · B]** Write the 3-line track declaration you would put at
-the top of your capstone README: track, prerequisite you must learn first, and
-the demo/bench that proves the bar.
+[Write-3·B] Write 3 lines for your capstone README: track; first thing to learn; proof (demo or bench).
 

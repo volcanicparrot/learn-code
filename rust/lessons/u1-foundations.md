@@ -34,24 +34,22 @@ cargo check            # type-check only — fastest loop
 ```
 
 
-**Gotcha:** PowerShell prints red `NativeCommandError` noise for cargo's stderr *even on success* — judge by `Finished …`.
+**Hidden problem — read first:** PowerShell prints red `NativeCommandError` noise for cargo's stderr *even on success* — judge by `Finished …`.
 **Checkpoint:** Jobs of `rustc`/`cargo`/`rustup`? *(compile / projects / toolchains)*
 
 
-**Quick check** (try it before peeking):
 
-Which command starts a brand-new Rust project?
-A) `rustc hello`  B) `cargo new hello_rust`  C) `rustup new hello_rust`  D) `winget new hello_rust`
+**Quick check** (try first; do not look at the answer yet):
+
+[MCQ·B] Which tool makes a new Rust project?
+A) `rustc hello`  B) `cargo new hello`  C) `rustup new hello`  D) `winget new hello`
 
 <details>
 <summary>Answer</summary>
 
-`cargo` builds/runs projects; `rustc` compiles one file;
-`rustup` updates the toolchain; `winget` installs programs.
+— B. `cargo new` makes a project; `rustc` compiles one file, `rustup` manages toolchains.
 
 </details>
-
-
 **Screen-reader check** (linear format — answer aloud or in a typed file):
 
 Question: Which command creates a brand-new Rust project?
@@ -82,26 +80,24 @@ fn main() {
 ```
 
 **Do it now (60 seconds, before scrolling):** print your name + age using `{}` interpolation.
-**Gotcha:** missing `;` or `"` → read the *first* error block, then its `help:` lines.
+**Hidden problem — read first:** missing `;` or `"` → read the *first* error block, then its `help:` lines.
 **Checkpoint:** What prints? `println!("{} {}", 1, 2);` *(“1 2”)*
 
 
-**Quick check** (try it before peeking):
 
-What prints?
+**Quick check** (try first; do not look at the answer yet):
+
+[Predict·B] What prints?
 ```text
-fn main() { println!("{} {}", 1, 2); println!("2 + 2 = {}", 2 + 2); }
+fn main() { println!("{} {}", 1, 2); }
 ```
 
 <details>
 <summary>Answer</summary>
 
-`{}` holes fill in order; `2 + 2`
-evaluates to 4 before printing.
+— `1 2`. Each `{}` hole fills in order with 1, then 2.
 
 </details>
-
-
 **Screen-reader check** (linear format — answer aloud or in a typed file):
 
 Code, line by line:
@@ -136,13 +132,14 @@ fn main() {
 ```
 
 **Do it now (60 seconds, before scrolling):** trigger E0384, read the `help: consider making this binding mutable`.
-**Gotcha:** type is inferred from the value — no annotation needed for literals.
+**Hidden problem — read first:** type is inferred from the value — no annotation needed for literals.
 **Checkpoint:** Fix E0384 two ways. *(add `mut`, or shadow — next lessons)*
 
 
-**Quick check** (try it before peeking):
 
-This code refuses to run. Fix it with the *smallest* change (one word).
+**Quick check** (try first; do not look at the answer yet):
+
+[Fix·B] Fix this code with one word.
 ```text
 fn main() { let apples = 5; apples = 6; println!("{apples}"); }
 ```
@@ -150,12 +147,9 @@ fn main() { let apples = 5; apples = 6; println!("{apples}"); }
 <details>
 <summary>Answer</summary>
 
-`let mut apples = 5;` (shadowing with a second
-`let` also works, but the one-word fix asked for is `mut`).
+— Change line 1 to `let mut apples = 5;`. One word `mut` allows the change; output is 6.
 
 </details>
-
-
 **Screen-reader check** (linear format — answer aloud or in a typed file):
 
 Code, line by line:
@@ -190,28 +184,21 @@ fn main() {
 ```
 
 **Do it now (60 seconds, before scrolling):** counter that increments to 3 and prints each step.
-**Gotcha:** `mut` binding + never mutated → `unused_mut` warning (fails CI later).
+**Hidden problem — read first:** `mut` binding + never mutated → `unused_mut` warning (fails CI later).
 **Checkpoint:** `let mut s = 1; s = "x";` — compiles? *(No: type fixed by first assignment.)*
 
 
-**Quick check** (try it before peeking):
 
-Inside `main`, write exactly 3 lines: make an unlocked score box starting at
-10, add 5 to it, print it.
+**Quick check** (try first; do not look at the answer yet):
+
+[Write-3·B] Inside `main`, write 3 lines. Start score at 10. Add 5. Print score.
 
 <details>
 <summary>Answer</summary>
 
-```text
-let mut score = 10;
-score += 5;
-println!("{score}");
-```
-Prints `15`. Box must be `mut` to change.
+— `let mut score = 10;` / `score += 5;` / `println!("{score}");` prints 15; the box must be `mut` to change.
 
 </details>
-
-
 **Screen-reader check** (linear format — answer aloud or in a typed file):
 
 Question: Inside main, write exactly 3 statements, in this order.
@@ -241,26 +228,22 @@ fn main() {
 ```
 
 **Do it now (60 seconds, before scrolling):** shadow a word-count: `let label = "42"; let label = label.len();` — what kind of thing is `label` now, text or number?
-**Gotcha:** the old binding is unreachable after shadowing — no “unshadow”.
+**Hidden problem — read first:** the old binding is unreachable after shadowing — no “unshadow”.
 **Checkpoint:** Need a new *type* → ? Need a new *value* → ? *(shadow / `mut`)*
 
 
-**Quick check** (try it before peeking):
 
-After `let x = "42"; let x = 42;`, what kind of thing is `x`, and what happened to the old `x`?
-A) Still text; the old value was overwritten in the same box
-B) A number; a new `x` box hides the old text box
-C) A number; the old text box was erased from memory
-D) Error — you cannot reuse a name
+**Quick check** (try first; do not look at the answer yet):
+
+[MCQ·B] After `let x = "42"; let x = 42;`, what is `x`?
+A) Text, same box  B) Number, new box hides old  C) Number, old erased  D) Error
 
 <details>
 <summary>Answer</summary>
 
-Second `let` = new box hiding the old; kind may change.
+— B. The second `let` makes a new number variable that hides the old text variable.
 
 </details>
-
-
 **Screen-reader check** (linear format — answer aloud or in a typed file):
 
 Given code, line by line:
@@ -301,24 +284,26 @@ fn main() { println!("{APP_NAME} max={MAX_POINTS}"); }
 ```
 
 **Do it now (60 seconds, before scrolling):** add `const PI_APPROX` used twice; note the underscore separators.
-**Gotcha:** `static mut` boxes are extra-dangerous, so new Rust forbids one risky way of using them (`static_mut_refs`). You don't need `static mut` yet — skip it.
+**Hidden problem — read first:** `static mut` boxes are extra-dangerous, so new Rust forbids one risky way of using them (`static_mut_refs`). You don't need `static mut` yet — skip it.
 **Checkpoint:** `const` vs `static` in one line. *(inlined copies vs one shared cell)*
 
 
-**Quick check** (try it before peeking):
 
-With `const MAX_POINTS: u32 = 100_000;` and `static APP_NAME: &str = "lessons";`
-already written, what does `println!("{APP_NAME} max={MAX_POINTS}");` print?
+**Quick check** (try first; do not look at the answer yet):
+
+[Predict·B] What prints?
+```text
+const MAX_POINTS: u32 = 100_000;
+static APP_NAME: &str = "lessons";
+fn main() { println!("{APP_NAME} max={MAX_POINTS}"); }
+```
 
 <details>
 <summary>Answer</summary>
 
-Underscores in `100_000` are just
-reading aids; the value is 100000.
+— `lessons max=100000`. Underscores in `100_000` are reading aids only and do not print.
 
 </details>
-
-
 **Screen-reader check** (linear format — answer aloud or in a typed file):
 
 Given declarations, line by line:
@@ -361,25 +346,24 @@ fn main() {
 ```
 
 **Do it now (60 seconds, before scrolling):** print `u8::MAX`, `i32::MIN` via associated constants.
-**Gotcha:** `300u16 as u8 == 44` — `as` truncates silently; prefer `try_into()`.
+**Hidden problem — read first:** `300u16 as u8 == 44` — `as` truncates silently; prefer `try_into()`.
 **Checkpoint:** Default literal type? *(i32)*
 
 
-**Quick check** (try it before peeking):
 
-This refuses to compile. Fix it by changing the *type* (not the number 255).
+**Quick check** (try first; do not look at the answer yet):
+
+[Fix·B] Fix by changing the type only. Keep number 300.
 ```text
-fn main() { let a: u8 = 255; let b: u8 = 300; println!("{a} {b}"); }
+fn main() { let b: u8 = 300; println!("{b}"); }
 ```
 
 <details>
 <summary>Answer</summary>
 
-`let b: u16 = 300;` (300 doesn't fit
-`u8`'s 0..=255).
+— `let b: u16 = 300;`. 300 does not fit in `u8` (0 to 255), so widen the type.
 
 </details>
-
 ### 1.8 Floats & Division
 
 **Idea:** `f32`/`f64` (default `f64`). Integer division truncates toward zero: `-7/2 == -3`, `-7%2 == -1`.
@@ -394,27 +378,21 @@ fn main() {
 ```
 
 **Do it now (60 seconds, before scrolling):** average of 3, 4 → `7 / 2` (int) vs `7.0 / 2.0`.
-**Gotcha:** `NaN == NaN` is `false`; never `==` computed floats — use an epsilon.
+**Hidden problem — read first:** `NaN == NaN` is `false`; never `==` computed floats — use an epsilon.
 **Checkpoint:** `7 % 2` and `-7 % 2`? *(1 and -1)*
 
 
-**Quick check** (try it before peeking):
 
-Inside `main`, write 3 lines that print whole-number `7 / 2` and decimal
-`7.0 / 2.0` on one line, like `3 3.5`.
+**Quick check** (try first; do not look at the answer yet):
+
+[Write-3·B] Write 3 lines in `main`. Print whole `7 / 2` and decimal `7.0 / 2.0` together.
 
 <details>
 <summary>Answer</summary>
 
-```text
-let a = 7 / 2;
-let b = 7.0 / 2.0;
-println!("{a} {b}");
-```
-Prints `3 3.5` (whole-number division truncates).
+— `let a = 7 / 2;` / `let b = 7.0 / 2.0;` / `println!("{a} {b}");` prints `3 3.5`; whole-number division cuts the fraction.
 
 </details>
-
 ### 1.9 `bool` & Comparisons
 
 **Idea:** `bool` is `true`/`false`. Comparisons need `PartialEq`/`PartialOrd` types; no chaining (`a < b < c` doesn't parse).
@@ -429,22 +407,22 @@ fn main() {
 ```
 
 **Do it now (60 seconds, before scrolling):** `(1..=5).contains(&3)` — range contains.
-**Gotcha:** `=` is assignment, `==` compares — the #1 beginner typo; compiler catches most.
+**Hidden problem — read first:** `=` is assignment, `==` compares — the #1 beginner typo; compiler catches most.
 **Checkpoint:** `!true` → ? *(`false` — `!` is logical/bitwise not; there is no `~` in Rust.)*
 
 
-**Quick check** (try it before peeking):
 
-What is `!true`?
-A) `true`  B) `false`  C) `0`  D) It doesn't compile
+**Quick check** (try first; do not look at the answer yet):
+
+[MCQ·B] What is `!true`?
+A) `true`  B) `false`  C) `0`  D) Error
 
 <details>
 <summary>Answer</summary>
 
-`!` flips true↔false.
+— B. `!` flips `true` to `false` (and `false` to `true`).
 
 </details>
-
 ### 1.10 `char` vs Byte
 
 **Idea:** `char` is one Unicode scalar (4 bytes in memory). `"é"` is 1 char but 2 UTF-8 bytes.
@@ -461,22 +439,24 @@ fn main() {
 ```
 
 **Do it now (60 seconds, before scrolling):** count chars in `"Grüße"`. Slice `&s[..2]` and watch the mid-char panic.
-**Gotcha:** `s[2]` indexing a `String` is not allowed at all — slice or iterate `chars()`.
+**Hidden problem — read first:** `s[2]` indexing a `String` is not allowed at all — slice or iterate `chars()`.
 **Checkpoint:** `'a'` type? `"a".len()`? *(char; 1 byte)*
 
 
-**Quick check** (try it before peeking):
 
-`let s = "héllo";` What do `s.len()` and `s.chars().count()` give?
+**Quick check** (try first; do not look at the answer yet):
+
+[Predict·B] What numbers print?
+```text
+fn main() { let s = "héllo"; println!("{} {}", s.len(), s.chars().count()); }
+```
 
 <details>
 <summary>Answer</summary>
 
-`é` is 1 char
-but 2 bytes.
+— `6 5`. `é` is one character but two UTF-8 bytes, so bytes = 6 and chars = 5.
 
 </details>
-
 ### 1.11 Tuples & Arrays
 
 **Idea:** tuples group fixed diverse values (`(i32, f64, bool)`, access `.0`); arrays are fixed-size same-type (`[T; N]`, stack).
@@ -494,13 +474,14 @@ fn main() {
 ```
 
 **Do it now (60 seconds, before scrolling):** destructure a `(String, u32)` pair; `[0; 3]` vs `[String::new(); 3]` (second fails — E0277; fix is `[const { String::new() }; 3]`, SYNTAX §8).
-**Gotcha:** array repeat syntax requires `Copy` elements.
+**Hidden problem — read first:** array repeat syntax requires `Copy` elements.
 **Checkpoint:** Tuple of `Copy` vs `String` — assignment copies or moves? *(moves if any field moves)*
 
 
-**Quick check** (try it before peeking):
 
-This fails (E0277). Fix it so it builds and prints three empty owned texts.
+**Quick check** (try first; do not look at the answer yet):
+
+[Fix·A] Fix this code so it builds with three empty texts.
 ```text
 fn main() { let v = [String::new(); 3]; println!("{}", v.len()); }
 ```
@@ -508,12 +489,9 @@ fn main() { let v = [String::new(); 3]; println!("{}", v.len()); }
 <details>
 <summary>Answer</summary>
 
-`let v = [const { String::new() }; 3];` Repeat-init needs
-`Copy` elements; `String` isn't `Copy`, so each of the 3 must be built by
-the `const { … }` block. (Stretch: taught in the lesson's Try-it.)
+— `let v = [const { String::new() }; 3];`. Repeat syntax needs `Copy` elements; `String` is not `Copy`, so build each with a `const` block.
 
 </details>
-
 ### 1.12 Overflow & Casting
 
 **Idea:** debug arithmetic overflow **panics**; release wraps. *Literal* overflow is compile-denied. `as` is lossy; prefer `TryFrom`.
@@ -528,28 +506,22 @@ fn main() {
 ```
 
 **Do it now (60 seconds, before scrolling):** `255u8 + 1u8` as literals → read the deny; move behind params → debug panic vs release wrap.
-**Gotcha:** release wrapping is silent data corruption — use `checked_`/`saturating_`/`wrapping_` on purpose.
+**Hidden problem — read first:** release wrapping is silent data corruption — use `checked_`/`saturating_`/`wrapping_` on purpose.
 **Checkpoint:** Safe widening cast `u8 → u16`? *(`u16::from(…)` / `as` is fine widening)*
 
 
-**Quick check** (try it before peeking):
 
-Using the lesson's `add_bytes(a: u8, b: u8) -> Option<u8>` (already written),
-write 3 lines in `main` that print the safe answer for 250 + 10.
+**Quick check** (try first; do not look at the answer yet):
+
+[Write-3·A] In `main`, write 3 lines. Print safe `250 + 10` result, then print `300u16 as u8`.
+Given: `fn add_bytes(a: u8, b: u8) -> Option<u8> { a.checked_add(b) }`
 
 <details>
 <summary>Answer</summary>
 
-```text
-let answer = add_bytes(250, 10);
-println!("{:?}", answer);
-println!("{}", 300u16 as u8);
-```
-Any 3 lines printing `None` (checked, no panic) count; bonus line shows
-`as` truncating to `44`.
+— `let answer = add_bytes(250, 10);` / `println!("{:?}", answer);` / `println!("{}", 300u16 as u8);` prints `None` then `44`; checked addition reports overflow safely, `as` cuts 300 to 44.
 
 </details>
-
 ### 1.13 `read_line` Input
 
 **Idea:** `stdin().read_line(&mut String)` **appends**; returns `Ok(bytes)`. `.trim()` drops the newline. `mut` required. Picture: the keyboard is a river of letters; `read_line` catches one line (up to Enter) and pours it into your `String` bucket — it *adds* to what's there, so the bucket must be `mut` (that's why 1.14 clears it). Enter leaves an invisible newline stuck on the end — `.trim()` takes it off. `Ok(5)` means "all good, caught 5 letters"; you'll meet Ok/Err properly in Unit 2.
@@ -566,24 +538,22 @@ fn main() {
 ```
 
 **Do it now (60 seconds, before scrolling):** prompt twice; `input.clear()` between reads (append gotcha).
-**Gotcha:** ignoring the returned `Result` warns `unused_must_use` — handle it.
+**Hidden problem — read first:** ignoring the returned `Result` warns `unused_must_use` — handle it.
 **Checkpoint:** Why `&mut input`? *(function writes into it)*
 
 
-**Quick check** (try it before peeking):
 
-Why must the input bucket be `&mut input`?
-A) So the keyboard can see it  B) Because `read_line` writes into it
-C) Because `String` needs `mut` always  D) To make it print faster
+**Quick check** (try first; do not look at the answer yet):
+
+[MCQ·B] Why must input be `&mut input`?
+A) Keyboard sees it  B) `read_line` writes into it  C) `String` always needs `mut`  D) Faster printing
 
 <details>
 <summary>Answer</summary>
 
-`read_line` writes into the bucket, so it needs `&mut`.
+— B. `read_line` writes into the `String`, so it needs a mutable borrow `&mut`.
 
 </details>
-
-
 **Screen-reader check** (linear format — answer aloud or in a typed file):
 
 Code, line by line. The crate uses the standard library input module,
@@ -627,26 +597,28 @@ fn main() {
 ```
 
 **Do it now (60 seconds, before scrolling):** `'' | .\app.exe` (PowerShell pipe) — exits cleanly, no spin.
-**Gotcha:** PowerShell has no `< file` redirection — pipe with `Get-Content in.txt | .\app.exe`.
+**Hidden problem — read first:** PowerShell has no `< file` redirection — pipe with `Get-Content in.txt | .\app.exe`.
 **Checkpoint:** `Ok(0)` means? *(EOF — break)*
 
 
-**Quick check** (try it before peeking):
 
-The lesson's loop prints `got: {line}` for each line and breaks on `Ok(0)`.
-You pipe in exactly one line, `hi`, then the input ends. What prints?
+**Quick check** (try first; do not look at the answer yet):
+
+[Predict·B] One line `hi` arrives, then input ends. What prints?
+```text
+loop { match io::stdin().read_line(&mut buf) {
+    Ok(0) => break,
+    Ok(_) => println!("got: {}", buf.trim()),
+    Err(_) => break,
+} }
+```
 
 <details>
 <summary>Answer</summary>
 
-```
-got: hi
-```
-One line read and printed; then `Ok(0)` breaks the loop silently. No spin.
+— `got: hi`. One line is read and printed; then `Ok(0)` (end of input) breaks the loop with no spin.
 
 </details>
-
-
 **Screen-reader check** (linear format — answer aloud or in a typed file):
 
 Given context, stated in words: inside a loop in main, a mutable String
@@ -687,13 +659,14 @@ fn main() {
 ```
 
 **Do it now (60 seconds, before scrolling):** parse a float; print `T::Err` type name via a bad literal.
-**Gotcha:** range overflow is `Err`, not wrap — `u8` parse of `"300"` fails.
+**Hidden problem — read first:** range overflow is `Err`, not wrap — `u8` parse of `"300"` fails.
 **Checkpoint:** Why trim before parse? *(input lines carry `\n`)*
 
 
-**Quick check** (try it before peeking):
 
-This always lands in the `Err` arm. Fix it with a one-word addition.
+**Quick check** (try first; do not look at the answer yet):
+
+[Fix·B] This always gives `Err`. Fix with one word.
 ```text
 fn main() { match "42\n".parse::<u32>() { Ok(n) => println!("{n}"), Err(_) => println!("bad") } }
 ```
@@ -701,12 +674,9 @@ fn main() { match "42\n".parse::<u32>() { Ok(n) => println!("{n}"), Err(_) => pr
 <details>
 <summary>Answer</summary>
 
-`"42\n".trim().parse::<u32>()`. The trailing
-newline `\n` would make parse fail with Err.
+— `"42\n".trim().parse::<u32>()`. Trim removes the trailing newline, which is not a digit and would make parse fail.
 
 </details>
-
-
 **Screen-reader check** (linear format — answer aloud or in a typed file):
 
 Question: A program reads a line of input, then calls parse to turn
@@ -744,29 +714,21 @@ fn main() {
 ```
 
 **Do it now (60 seconds, before scrolling):** `if/else if/else` chain assigning one `&str`.
-**Gotcha:** `if { 1 } else { "x" }` → E0308 type mismatch.
+**Hidden problem — read first:** `if { 1 } else { "x" }` → E0308 type mismatch.
 **Checkpoint:** Trailing `;` after the block changes the type to `()` — why? *(The `;` turns the value into "nothing" — `()` — so there's nothing left to store.)*
 
 
-**Quick check** (try it before peeking):
 
-Inside `main` (with `let n = 12;` already there), write 3 lines: make
-`label` be `"big"` if `n > 10` else `"small"`, then print `label`.
+**Quick check** (try first; do not look at the answer yet):
+
+[Write-3·B] `let n = 12;` exists. Write 3 lines: `label` is `"big"` if `n > 10`, else `"small"`. Print `label`. Print `n`.
 
 <details>
 <summary>Answer</summary>
 
-```text
-let label = if n > 10 { "big" } else { "small" };
-println!("{label}");
-```
-(Two content lines; a third harmless line — e.g. the closing `}` of main —
-completes "3 lines" in the lesson's counting. Key point: `if` hands back a
-value, both arms `"big"`/`"small"` are `&str`.)
+— `let label = if n > 10 { "big" } else { "small" };` / `println!("{label}");` / `println!("{n}");` prints `big` then `12`; `if` gives a value and both arms are text.
 
 </details>
-
-
 **Screen-reader check** (linear format — answer aloud or in a typed file):
 
 Code, line by line:
@@ -809,25 +771,22 @@ fn main() {
 ```
 
 **Do it now (60 seconds, before scrolling):** delete `_` arm → read E0004; fix with explicit arms.
-**Gotcha:** arms evaluate top-to-bottom; broad early arms shadow later ones (warning).
+**Hidden problem — read first:** arms evaluate top-to-bottom; broad early arms shadow later ones (warning).
 **Checkpoint:** Missing-arm error code? *(E0004)*
 
 
-**Quick check** (try it before peeking):
 
-You forget the `_ => "other"` arm in a `match` on `n: i32`. What happens?
-A) It compiles; leftover numbers give `()`  B) Compile error E0004 (non-exhaustive)
-C) Runtime panic when n is other  D) It matches `1` by default
+**Quick check** (try first; do not look at the answer yet):
+
+[MCQ·B] `match` on `i32` has no `_` arm. What happens?
+A) Compiles, result `()`  B) Error E0004  C) Panic at runtime  D) Matches `1`
 
 <details>
 <summary>Answer</summary>
 
-`match` on `i32` must cover everything; `_`
-catches the rest.
+— B. `match` on `i32` must cover every value; without `_` Rust stops with E0004.
 
 </details>
-
-
 **Screen-reader check** (linear format — answer aloud or in a typed file):
 
 Code, line by line. The variable n in this code has integer type i32.
@@ -872,25 +831,28 @@ fn main() { println!("{} {} {}", classify(2), classify(15), classify(-1)); }
 ```
 
 **Do it now (60 seconds, before scrolling):** grade A–F with ranges 90..=100 etc.
-**Gotcha:** a guard that fails *falls through* to later arms — order matters.
+**Hidden problem — read first:** a guard that fails *falls through* to later arms — order matters.
 **Checkpoint:** `n @ 10..=19` binds what? *(whole matched value + pattern)*
 
 
-**Quick check** (try it before peeking):
 
-With the lesson's `classify`, what do `classify(2)`, `classify(15)`,
-`classify(-1)` return?
+**Quick check** (try first; do not look at the answer yet):
+
+[Predict·B] What do these calls return, in order?
+```text
+fn classify(n: i32) -> &'static str { match n {
+    0 => "zero", 1 | 2 | 3 => "low", 4..=9 => "mid",
+    n @ 10..=19 => "teens-ish", x if x < 0 => "negative", _ => "other",
+} }
+fn main() { println!("{} {} {}", classify(2), classify(15), classify(-1)); }
+```
 
 <details>
 <summary>Answer</summary>
 
-`classify(2)` = `"low"` (or-arm `1 | 2 | 3`); `classify(15)` =
-`"teens-ish"` (`n @ 10..=19`); `classify(-1)` = `"negative"` (guard
-`x if x < 0`).
+— `low teens-ish negative`. 2 matches the or-pattern, 15 matches `10..=19`, -1 matches the guard `x < 0`.
 
 </details>
-
-
 **Screen-reader check** (linear format — answer aloud or in a typed file):
 
 Given context, stated in words: a function named classify already
@@ -926,13 +888,14 @@ fn main() {
 ```
 
 **Do it now (60 seconds, before scrolling):** `while let Some(x) = it.next() && count < 3` countdown.
-**Gotcha:** `if (let Some(x) = a || …)` does not parse — chains are `&&` at top level.
+**Hidden problem — read first:** `if (let Some(x) = a || …)` does not parse — chains are `&&` at top level.
 **Checkpoint:** Why do let-chains need edition 2024? *(depends on `if let` temporary rescoping)*
 
 
-**Quick check** (try it before peeking):
 
-This doesn't parse. Fix it into a working let-chain (both `Some` checks, `&&`).
+**Quick check** (try first; do not look at the answer yet):
+
+[Fix·A] Fix into a working let-chain. Use `&&`, no parentheses.
 ```text
 fn main() { let x = Some(1); let y = Some(2);
   if (let Some(a) = x || let Some(b) = y) { println!("{a} {b}"); } }
@@ -941,15 +904,9 @@ fn main() { let x = Some(1); let y = Some(2);
 <details>
 <summary>Answer</summary>
 
-```text
-if let Some(a) = x && let Some(b) = y { println!("{a} {b}"); }
-```
-Let-chains join with top-level `&&` only (no parentheses, no `||`).
-Prints `1 2` — wait: `x = Some(1), y = Some(2)` → `a=1, b=2` → `1 2`. ✔
+— `if let Some(a) = x && let Some(b) = y { println!("{a} {b}"); }`. Let-chains join with top-level `&&` only, no parentheses and no `||`.
 
 </details>
-
-
 **Screen-reader check** (linear format — answer aloud or in a typed file):
 
 Question: In edition 2024, a let-chain combines two optional checks
@@ -990,28 +947,21 @@ fn main() {
 ```
 
 **Do it now (60 seconds, before scrolling):** loop until user input parses; break with the number.
-**Gotcha:** only `loop` yields break values — `for`/`while` break value is E0571.
+**Hidden problem — read first:** only `loop` yields break values — `for`/`while` break value is E0571.
 **Checkpoint:** Type of `loop { break 42; }`? *(i32)*
 
 
-**Quick check** (try it before peeking):
 
-Write 3 lines: `let found = loop { break 42; };` then print `found`.
-(*Hint: loop-body braces count as part of the lines — any 3-line form that
-stores 42 and prints it is fine.*)
+**Quick check** (try first; do not look at the answer yet):
+
+[Write-3·B] Write 3 lines: store loop break value 42 in `found`; print `found 42` line; print `done`.
 
 <details>
 <summary>Answer</summary>
 
-```text
-let found = loop { break 42; };
-println!("found {found}");
-```
-Prints `found 42`. Only `loop` hands back a break value.
+— `let found = loop { break 42; };` / `println!("found {found}");` / `println!("done");` prints `found 42` then `done`; only `loop` returns a break value.
 
 </details>
-
-
 **Screen-reader check** (linear format — answer aloud or in a typed file):
 
 Code, line by line:
@@ -1050,24 +1000,22 @@ fn main() {
 ```
 
 **Do it now (60 seconds, before scrolling):** countdown 3→0 with a `while`, then with `while let` over `0..3`.
-**Gotcha:** updating a borrowed counter inside `while let` over the same collection → E0502 (Unit 3).
+**Hidden problem — read first:** updating a borrowed counter inside `while let` over the same collection → E0502 (Unit 3).
 **Checkpoint:** `while` vs `loop`: which checks first? *(while checks before each iteration)*
 
 
-**Quick check** (try it before peeking):
 
-`while` vs `loop`: which one checks its condition *before* the first round?
-A) `loop`  B) `while`  C) Both check first  D) Neither
+**Quick check** (try first; do not look at the answer yet):
+
+[MCQ·B] Which checks its condition before the first repetition?
+A) `loop`  B) `while`  C) Both  D) Neither
 
 <details>
 <summary>Answer</summary>
 
-`while` tests before each round (including the
-first); `loop` never tests.
+— B. `while` tests before each repetition including the first; `loop` never tests.
 
 </details>
-
-
 **Screen-reader check** (linear format — answer aloud or in a typed file):
 
 Code, line by line:
@@ -1111,22 +1059,24 @@ fn main() {
 ```
 
 **Do it now (60 seconds, before scrolling):** FizzBuzz 1–100 with `%` in a `for`.
-**Gotcha:** off-by-one lives in `..` vs `..=` — say the end out loud before running.
+**Hidden problem — read first:** off-by-one lives in `..` vs `..=` — say the end out loud before running.
 **Checkpoint:** `0..0` iterates how many times? *(0)*
 
 
-**Quick check** (try it before peeking):
 
-What prints? `for i in 0..3 { print!("{i}"); }` (no spaces, no newline)
+**Quick check** (try first; do not look at the answer yet):
+
+[Predict·B] What prints?
+```text
+fn main() { for i in 0..3 { print!("{i}"); } }
+```
 
 <details>
 <summary>Answer</summary>
 
-`0..3` excludes the end 3.
+— `012`. The range `0..3` excludes the end value 3, and `print!` adds no spaces or newline.
 
 </details>
-
-
 **Screen-reader check** (linear format — answer aloud or in a typed file):
 
 Question: Inside main, write exactly 3 statements that together print
@@ -1162,35 +1112,26 @@ fn main() {
 ```
 
 **Do it now (60 seconds, before scrolling):** nested search returning `(i, j)` via labelled-loop break value.
-**Gotcha:** plain `break` leaves only the innermost loop.
+**Hidden problem — read first:** plain `break` leaves only the innermost loop.
 **Checkpoint:** Which loop does unlabelled `break` exit? *(innermost)*
 
 
-**Quick check** (try it before peeking):
 
-This code prints `11` and keeps going. Fix it (one word) so it stops
-everything and prints the escape message right after `00`.
+**Quick check** (try first; do not look at the answer yet):
+
+[Fix·A] Fix with one word so all loops stop.
 ```text
-fn main() {
-    'outer: for i in 0..3 { for j in 0..3 {
-        if i == 1 && j == 1 { break; }
-        print!("{i}{j} ");
-    } }
-    println!("escaped");
-}
+fn main() { 'outer: for i in 0..3 { for j in 0..3 {
+    if i == 1 && j == 1 { break; } print!("{i}{j} "); } }
+  println!("escaped"); }
 ```
 
 <details>
 <summary>Answer</summary>
 
-Plain `break` exits only the inner
-`j` loop (prints `00 01 02 10` then hits 1,1… actually prints `00 01 02 10 `
-then `escaped` after outer rounds — the fix makes it print `00 ` then
-`escaped`). One-word fix: add `'outer`.
+— Change `break;` to `break 'outer;`. Plain `break` stops only the inner loop; the label stops both loops.
 
 </details>
-
-
 **Screen-reader check** (linear format — answer aloud or in a typed file):
 
 Given context, stated in words: two nested for loops run. The outer
@@ -1246,7 +1187,7 @@ fn main() {
 **Do it now (60 seconds, before scrolling):** replace the fixed 42 with
 `cargo add rand@0.10` + `use rand::RngExt; let secret = rand::rng().random_range(1..=100);`
 (SYNTAX §1). Add an attempt counter. Pipe empty input — must exit, not spin.
-**Gotcha:** on a `-gnu` Windows host the first external crate can fail to
+**Hidden problem — read first:** on a `-gnu` Windows host the first external crate can fail to
 *link* (`dlltool.exe not found`) while `cargo check` passes — see
 `STACKOVERFLOW.md` Windows triage; fix is mingw binutils on `PATH`.
 **Checkpoint (Unit 1 gate):** create/run/check a project · shadow vs `mut` ·
@@ -1282,20 +1223,16 @@ Reason: 10 compares Less than secret 42. 90 compares Greater than 42.
 Reference: [`SYNTAX.md` §1–§6](../SYNTAX.md) ·
 codes: [`ERROR_INDEX.md`](../ERROR_INDEX.md)
 
-**Quick check** (try it before peeking):
 
-The game loop is running. Write 3 statements in this order (inside the
-`Ok(guess)` arm): first bump `attempts`, then print the win message, then
-print `attempts: {attempts}`. Assume `let mut attempts = 0;` already exists.
+**Quick check** (try first; do not look at the answer yet):
+
+[Write-3·A] In the Equal arm (`let mut attempts = 0;` exists), write 3 lines: add one to `attempts`; print `you win`; print `attempts: {attempts}`.
+
+**Unit 3**
 
 <details>
 <summary>Answer</summary>
 
-```text
-attempts += 1;
-println!("you win");
-println!("attempts: {attempts}");
-```
-(Any placement inside the win arm that bumps-then-prints counts.)
+— `attempts += 1;` / `println!("you win");` / `println!("attempts: {attempts}");`. Inside the Equal arm this counts the win and prints it.
 
 </details>
