@@ -10,7 +10,7 @@ write safe `unsafe` code when it is actually justified.
   that are edition-gated are marked `2024`.
 - **Files**
   0. [`LESSONS.md`](LESSONS.md) — **start here**: the Duolingo-style course.
-     30 short lessons (explain → example → try-it → gotchas → checkpoint),
+     304 micro-lessons (explain → example → try-it → gotchas → checkpoint + quick check),
      each one small concept, fully guided, in `lessons/`.
   1. [`ROADMAP.md`](ROADMAP.md) — the phased plan: what to learn, in what
      order, projects to build, and the gate you must pass before moving on.

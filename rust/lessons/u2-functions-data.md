@@ -24,6 +24,20 @@ fn main() { println!("{} {}", add_one(41), greet("Ada")); }
 **Gotcha:** every parameter needs a type — inference does not flow backwards into signatures.
 **Checkpoint:** Signature of a fn taking `&str` and returning `usize`? *(fn f(s: &str) -> usize)*
 
+
+**Quick check** (try it before peeking):
+
+Which signature is correct for a function taking `&str` and returning `usize`?
+A) `fn f(s) -> usize`  B) `fn f(s: &str) -> usize`  C) `fn f(&str) -> usize s`
+D) `fn f(s: &str) -> &str`
+
+<details>
+<summary>Answer</summary>
+
+Rust needs every parameter typed: `fn f(s: &str) -> usize`.
+
+</details>
+
 ### 2.2 Return Values (No `;`)
 
 **Idea:** the last expression (no semicolon) is the return value. A trailing `;` makes the fn return `()` — E0308 if you declared `-> i32`.
@@ -38,6 +52,20 @@ fn main() { println!("{} {:?}", seven(), unit()); }   // () prints as ()
 **Try it:** break `seven` with `{ 7; }`, read E0308, fix.
 **Gotcha:** blocks are expressions too: `let y = { let x = 3; x + 1 };` → 4.
 **Checkpoint:** `fn f() -> i32 { 1; }` error? *(mismatched types, found ())*
+
+
+**Quick check** (try it before peeking):
+
+What prints? `println!("{} {:?}", seven(), unit());` with the lesson's
+`fn seven() -> i32 { 7 }` and `fn unit() {}`.
+
+<details>
+<summary>Answer</summary>
+
+`seven()` returns 7 (no `;`); `unit()` returns
+`()` which prints as `()`.
+
+</details>
 
 ### 2.3 Early `return`
 
@@ -55,6 +83,22 @@ fn main() { println!("{}", greet("")); }
 **Try it:** `fn clamp100(n: i32) -> i32` with an early return for `n > 100`.
 **Gotcha:** `return` inside a closure returns from the closure, not the outer fn.
 **Checkpoint:** Early-return style vs nested `else` — why prefer guards? *(flat, one exit path per case)*
+
+
+**Quick check** (try it before peeking):
+
+What does the `;` do here? This fails to compile (E0308). Fix it with the smallest change.
+```text
+fn clamp100(n: i32) -> i32 { if n > 100 { 100; } else { n } }
+fn main() { println!("{}", clamp100(150)); }
+```
+
+<details>
+<summary>Answer</summary>
+
+Remove the `;` after `100`. With it, the if-arm block evaluates to `()` (nothing) instead of `100`, so the `if` expression has no `i32` value for the `else` arm to match. Fixed: `clamp100(150)` prints `100`.
+
+</details>
 
 ### 2.4 Fn Pointers
 
@@ -74,6 +118,24 @@ fn main() {
 **Gotcha:** closures that capture are *not* `fn` pointers (Unit 4.15).
 **Checkpoint:** `let f = add_one;` — `f`'s type? *(fn(i32) -> i32)*
 
+
+**Quick check** (try it before peeking):
+
+With `fn add_one(x: i32) -> i32 { x + 1 }` already written, inside `main`
+write 3 lines: store `add_one` in a variable `g` with type
+`fn(i32) -> i32`, then print `g(41)`.
+
+<details>
+<summary>Answer</summary>
+
+```text
+let g: fn(i32) -> i32 = add_one;
+println!("{}", g(41));
+```
+Prints `42`. (`fn main` wrapper already there.)
+
+</details>
+
 ### 2.5 Recursion
 
 **Idea:** a fn may call itself; match on the base cases first. Depth = stack usage.
@@ -89,6 +151,20 @@ fn main() { println!("fib(10) = {}", fib(10)); }
 **Try it:** iterative `fib` with `while` — compare for `n = 30` (don't run naive 40).
 **Gotcha:** missing base case = stack overflow at runtime, not compile time.
 **Checkpoint:** `fib(0)`, `fib(1)`? *(0, 1)*
+
+
+**Quick check** (try it before peeking):
+
+Why does `fib` need its `0 => 0` and `1 => 1` arms?
+A) For speed  B) Without them it calls itself forever (stack overflow)
+C) Rust requires them  D) To make the type `u64`
+
+<details>
+<summary>Answer</summary>
+
+Base cases stop the self-calling (tower/stack overflow).
+
+</details>
 
 ### 2.6 `&str` Literals
 
@@ -107,6 +183,19 @@ fn main() {
 **Try it:** `fn shout(s: &str) -> String` returning `s.to_uppercase()`.
 **Gotcha:** `&'static str` parameters force callers to pass literals/statics — usually too strict (see 3.15).
 **Checkpoint:** Type of `"hi"` as a value? *(&'static str)*
+
+
+**Quick check** (try it before peeking):
+
+`let lit = "abc"; let upper = lit.to_uppercase(); println!("{upper}");`
+What prints? What *kind* of thing is `upper`?
+
+<details>
+<summary>Answer</summary>
+
+`to_uppercase()` allocates a new `String`; the literal stays a `&str`.
+
+</details>
 
 ### 2.7 `String` Owned Text
 
@@ -128,6 +217,22 @@ fn main() {
 **Gotcha:** `s.push_str(&other)` borrows; `s + &other` *consumes* `s` (Unit 3 move!).
 **Checkpoint:** Growable without reallocating every push? *(capacity amortises; `with_capacity(n)` pre-sizes)*
 
+
+**Quick check** (try it before peeking):
+
+This fails: `push` wants a different kind. Fix the call (keep `push`).
+```text
+fn main() { let mut s = String::from("hi"); s.push("!"); println!("{s}"); }
+```
+
+<details>
+<summary>Answer</summary>
+
+`push` takes one `char` (single quotes);
+for text use `push_str("!")`.
+
+</details>
+
 ### 2.8 Grow Text (`push`)
 
 **Idea:** `push(char)` appends one char; `push_str(&str)` appends many; `insert(idx, ch)` shifts. Indexing `s[i]` is **not allowed**.
@@ -148,6 +253,25 @@ fn main() {
 **Gotcha:** `s[2]` → error “String cannot be indexed” — slice or iterate.
 **Checkpoint:** `push` takes which types? *(char / &str via push_str)*
 
+
+**Quick check** (try it before peeking):
+
+`let mut s = String::from("hi");` is already there. Write 3 lines: push
+`'!'`, push `"_there"`, print `s`. Final print must read `hi!_there`.
+(*Hint: one of the two pushes is not `push`.*)
+
+<details>
+<summary>Answer</summary>
+
+```text
+s.push('!');
+s.push_str("_there");
+println!("{s}");
+```
+Prints `hi!_there`. (`push` = char, `push_str` = &str.)
+
+</details>
+
 ### 2.9 `replace` Returns New
 
 **Idea:** `s.replace(a, b)` **returns a new `String`** — it does not mutate `s`. Capture the result or assign it.
@@ -162,8 +286,25 @@ fn main() {
 ```
 
 **Try it:** break it by calling `s.replace(…);` as a statement, print `s`.
-**Gotcha:** same family: `to_uppercase`, `trim`, `repeat` all return new values.
+**Gotcha:** cousins, not twins: `to_uppercase` and `repeat` build a *new*
+owned `String`; `trim` only returns a borrowed peek (`&str`) inside the
+same text — no new copy. (Unit 3 explains peeks vs owned copies.)
 **Checkpoint:** `let _ = s.replace("a","b"); println!("{s}");` — `s` is? *(unchanged)*
+
+
+**Quick check** (try it before peeking):
+
+`let s = String::from("hello world"); let _ = s.replace("world", "rust");
+println!("{s}");` What prints?
+A) `hello rust`  B) `hello world` (unchanged)  C) Nothing — s was moved  D) Error
+
+<details>
+<summary>Answer</summary>
+
+`replace` returns a *new* `String`; `s` is unchanged
+(the `_ =` throws the new one away).
+
+</details>
 
 ### 2.10 Chars vs Bytes
 
@@ -183,6 +324,23 @@ fn main() {
 **Gotcha:** grapheme clusters (emoji families) need the `unicode-segmentation` crate — `chars()` splits them.
 **Checkpoint:** `"é".len()`? *(2)*
 
+
+**Quick check** (try it before peeking):
+
+The loop `for (i, ch) in s.char_indices() { println!("{i}:{ch}"); }` runs on
+`s = "héllo"`. What are the first two lines?
+
+<details>
+<summary>Answer</summary>
+
+```
+0:h
+1:é
+```
+Byte offsets: h=0, é starts at byte 1 (next letter l is at byte 3).
+
+</details>
+
 ### 2.11 `Vec` Create/Push
 
 **Idea:** `Vec<T>` growable heap array. `vec![…]` inline; `push` amortized O(1); `len` ≤ `capacity`.
@@ -201,6 +359,22 @@ fn main() {
 **Gotcha:** `Vec::new()` needs a type hint — annotation or later pushes infer it.
 **Checkpoint:** `v.len()` after 3 pushes from `new()`? *(3)*
 
+
+**Quick check** (try it before peeking):
+
+This fails: Rust can't guess the kind. Fix by annotating `v`.
+```text
+fn main() { let mut v = Vec::new(); println!("{}", v.capacity()); }
+```
+
+<details>
+<summary>Answer</summary>
+
+(or push a number
+before printing). Empty `Vec::new()` alone can't infer its element kind.
+
+</details>
+
 ### 2.12 `Vec` Read (`.get`)
 
 **Idea:** `v[i]` panics out of bounds; `v.get(i)` returns `Option<&T>` — use it for untrusted indexes.
@@ -217,6 +391,24 @@ fn main() {
 **Try it:** `fn at(v: &[i32], i: usize) -> i32` returning `-1` on miss via `v.get(i).copied().unwrap_or(-1)` (unwrap_or never panics — fine anywhere).
 **Gotcha:** `.get()` on `HashMap` takes `&key` (`map.get(&k)`) — key borrow rules (2.16).
 **Checkpoint:** `v[99]` on len-3 vec? *(runtime panic)*
+
+
+**Quick check** (try it before peeking):
+
+With `let v = vec![10, 20, 30];` already there, write 3 lines that print
+`v.get(1)`'s value safely, or `-1` if missing — using
+`.copied().unwrap_or(-1)`.
+
+<details>
+<summary>Answer</summary>
+
+```text
+let at_two = v.get(1).copied().unwrap_or(-1);
+println!("{at_two}");
+```
+Prints `20`. (`v[99]` would panic; `.get` answers `None` → `-1`.)
+
+</details>
 
 ### 2.13 `Vec` Sort/Dedup
 
@@ -238,6 +430,20 @@ fn main() {
 **Gotcha:** floats aren't `Ord` — use `sort_by(|a, b| a.total_cmp(b))`.
 **Checkpoint:** `dedup` without `sort` on `[1,1,2,1]`? *(removes only adjacent → [1,2,1])*
 
+
+**Quick check** (try it before peeking):
+
+`let mut v = vec![1, 1, 2, 1]; v.dedup();` — no sort first. Result?
+A) `[1, 2]`  B) `[1, 2, 1]`  C) `[1]`  D) Compile error
+
+<details>
+<summary>Answer</summary>
+
+`dedup` removes only *consecutive*
+duplicates; sorting first would give `[1, 2]`.
+
+</details>
+
 ### 2.14 Slices `&[T]`
 
 **Idea:** a slice is a borrowed view (ptr+len) over a `Vec`/array buffer. Accept `&[T]`, not `&Vec<T>` — most general.
@@ -256,6 +462,19 @@ fn main() {
 **Try it:** `fn first_two(xs: &[i32]) -> Option<&i32>` via `xs.get(0)`.
 **Gotcha:** slice borrow blocks buffer mutation while live (Unit 3 E0502).
 **Checkpoint:** `&v[1..3]` type? *(&[i32], len 2)*
+
+
+**Quick check** (try it before peeking):
+
+`let v = vec![1, 2, 3, 4]; println!("{}", total(&v[1..3]));` with the
+lesson\'s `total`. What prints?
+
+<details>
+<summary>Answer</summary>
+
+`&v[1..3]` is the window [2, 3]; 2+3=5.
+
+</details>
 
 ### 2.15 `HashMap` Insert/Get
 
@@ -277,6 +496,26 @@ fn main() {
 **Gotcha:** keys need `Hash + Eq` (`f64` excluded); iteration order is unspecified.
 **Checkpoint:** `scores["grace"]`? *(panic — use `.get()`)*
 
+
+**Quick check** (try it before peeking):
+
+This panics when run (`scores` has "ada" and "alan" but not "grace"). Fix
+the last line so it prints a message instead.
+```text
+use std::collections::HashMap;
+fn main() { let mut scores: HashMap<&str, u32> = HashMap::new();
+  scores.insert("ada", 10); scores.insert("alan", 8);
+  println!("{}", scores["grace"]); }
+```
+
+<details>
+<summary>Answer</summary>
+
+`println!("{:?}", scores.get("grace"));` prints `None`
+instead of panicking. (Or `.get("grace").copied().unwrap_or(0)`.)
+
+</details>
+
 ### 2.16 Entry API Counts
 
 **Idea:** `map.entry(k).or_insert(0)` = one lookup, insert-or-get — the counting idiom. Never contains-then-insert (two lookups).
@@ -297,6 +536,24 @@ fn main() { println!("{:?}", word_freq("rust std rust iter rust")); }
 **Try it:** letter frequencies of `"mississippi"`; `.and_modify()` variant (bump-or-seed).
 **Gotcha:** `or_insert_with(|| expensive())` computes lazily — `or_insert(expensive())` always computes.
 **Checkpoint:** Why entry-API over `contains_key`+`get_mut`? *(one search, no race window)*
+
+
+**Quick check** (try it before peeking):
+
+Inside `word_freq`, `counts` (`HashMap<&str, u32>`) already exists. Write 3
+lines: loop over `text.split_whitespace()` and count each word.
+
+<details>
+<summary>Answer</summary>
+
+```text
+for word in text.split_whitespace() {
+    *counts.entry(word).or_insert(0) += 1;
+}
+```
+Find-or-make the counter box, then bump it. (Stretch: entry-API idiom.)
+
+</details>
 
 ### 2.17 `HashSet` / `BTreeMap` Choice
 
@@ -320,6 +577,20 @@ fn main() {
 **Gotcha:** `BTreeMap` needs `Ord` keys; `HashMap` iteration order randomizes per run.
 **Checkpoint:** Need keys in order → ? *(BTreeMap)*
 
+
+**Quick check** (try it before peeking):
+
+You need keys always in sorted order (1, 2, 3…). Which map?
+A) `HashMap`  B) `BTreeMap`  C) `Vec`  D) `HashSet`
+
+<details>
+<summary>Answer</summary>
+
+`BTreeMap` keeps keys sorted; `HashMap`
+order is unspecified.
+
+</details>
+
 ### 2.18 `Option` Handling
 
 **Idea:** `Option<T>` = `Some`/`None`. Handle with `match`, `if let`, `map`/`and_then`, `unwrap_or` — `unwrap()` panics (tests/main only).
@@ -339,6 +610,20 @@ fn main() {
 **Try it:** `.and_then()` chain: lookup then uppercase, `None` propagates.
 **Gotcha:** `opt.unwrap()` on `None` panics with a useless message — `expect("why")` in tests, `match` in code.
 **Checkpoint:** `find_user(9).map(…)` → ? *(None — map skips)*
+
+
+**Quick check** (try it before peeking):
+
+With the lesson's `find_user`, what does `find_user(9).map(|s| s.to_uppercase())`
+print inside `{:?}`?
+
+<details>
+<summary>Answer</summary>
+
+`map` on an empty box (`None`) skips the
+closure and stays `None`.
+
+</details>
 
 ### 2.19 `Result` + `match`
 
@@ -362,6 +647,23 @@ fn main() {
 **Gotcha:** `parse` error type depends on target (`ParseIntError`, `ParseFloatError`, custom `FromStr::Err`).
 **Checkpoint:** `Err` handling with `?` vs `match` — when is each clearer? *(? for straight-line fallible fns; match when arms differ)*
 
+
+**Quick check** (try it before peeking):
+
+This fails (E0004 — missing arm). Add the missing arm so it prints
+`bad port: …` on error.
+```text
+fn main() { match "99999".parse::<u16>() { Ok(p) => println!("port {p}"), } }
+```
+
+<details>
+<summary>Answer</summary>
+
+arm. Prints an
+error line instead of E0004; `"99999"` overflows `u16` → Err arm.
+
+</details>
+
 ### 2.20 `?` Propagation
 
 **Idea:** `expr?` unwraps `Ok`, or early-returns `Err(e.into())` — the `Into` conversion is why `?` works across error types. In `Option` fns, `None` propagates.
@@ -381,6 +683,29 @@ fn main() { println!("{:?}", read_first_line("missing.txt")); }
 **Try it:** add `fn port_or_none(s: &str) -> Option<u16>` with `s.parse().ok()?` + `u16::try_from(n).ok()`.
 **Gotcha:** `?` needs error types convertible into the fn's `E` — mismatched types give E0277 hints; unify with `map_err`/`From`.
 **Checkpoint:** `?` on `Err` in `-> Result<_, io::Error>` fn returns? *(early `Err(e.into())`)*
+
+
+**Quick check** (try it before peeking):
+
+Write a 3-line function `fn port(s: &str) -> Option<u16>` body start:
+parse `s` as `u32`, bridge with `.ok()?`, and be ready to convert to `u16`
+(next line would finish it). Exact form:
+```text
+fn port(s: &str) -> Option<u16> {
+    let n: u32 = s.trim().parse().ok()?;
+    u16::try_from(n).ok()
+}
+```
+— write those 3 body lines yourself (the `fn` line is given).
+
+<details>
+<summary>Answer</summary>
+
+the three given lines verbatim (parse → `.ok()?` bridges
+`Result`→`Option`, then `u16::try_from(n).ok()` gives `Option<u16>`).
+`?` on `None`/Err stops the function early.
+
+</details>
 
 ### 2.21 Custom Error + `Display`
 
@@ -411,6 +736,20 @@ fn main() { println!("{:?}", parse_radius("2.5")); println!("{}", parse_radius("
 **Gotcha:** `impl Error` needs `Debug + Display` — missing either is E0277/E0046 noise.
 **Checkpoint:** `{}` vs `{:?}` for errors? *(`{}` Display for humans; `{:?}` Debug for logs)*
 
+
+**Quick check** (try it before peeking):
+
+For showing an error to a human (“not a number: x”), which printer do you use?
+A) `{:?}` (Debug)  B) `{}` (Display)  C) `{:#?}`  D) `println!` can't print errors
+
+<details>
+<summary>Answer</summary>
+
+`{}` is for humans; `{:?}` Debug is for
+logs/developers.
+
+</details>
+
 ### 2.22 Struct Fields
 
 **Idea:** a struct bundles named fields; tuple structs wrap positionally; fields are module-private by default (privacy deepened in 4.2).
@@ -430,7 +769,7 @@ fn main() {
 }
 ```
 
-**Try it:** `User` builder by hand (setter methods returning `Self`) — methods get their full treatment in Unit 3's struct-adjacent lessons and Unit 4.1; setter *fns* suffice here.
+**Try it:** write a plain function `fn birthday(u: &mut User)` that adds 1 to `u.age` (methods proper arrive in Unit 4).
 **Gotcha:** struct update `..u` *moves* remaining non-`Copy` fields — `u` is partially moved after (E0382 if fully used).
 **Checkpoint:** `u.name` after `let u2 = User { age: 40, ..u };`? *(moved — unreachable)*
 
@@ -441,3 +780,21 @@ fn main() {
 **Next:** [Unit 3 — Ownership](u3-ownership.md) ·
 Reference: [`SYNTAX.md` §3, §8, §11`](../SYNTAX.md) ·
 fixes: [`STACKOVERFLOW.md`](../STACKOVERFLOW.md)
+**Quick check** (try it before peeking):
+
+With the lesson's `User`/`Pair`/`Meters` and `main`, what does the last
+`println!` print? (Careful: `u2` is built with `..u`.)
+
+#### Unit 3 — Ownership
+
+<details>
+<summary>Answer</summary>
+
+```
+User { name: "Ada", age: 40, active: true } 1 3.5
+```
+`..u` moves `name` (non-`Copy`) into `u2` with `age: 40` overriding;
+`p.0` = 1; `Meters(3.5).0` = 3.5.
+
+</details>
+

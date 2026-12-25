@@ -1,17 +1,20 @@
 # Unit 1 — First Steps (24 micro-lessons)
 
-> **Before you start:** a terminal (PowerShell on Windows) and 5 minutes
-> per lesson. Each lesson = one tiny thing: **Idea → Example → Try it →
-> Gotchas → Checkpoint**. Type every example yourself.
+> **Before you start:** a terminal — a black typing box where you type
+> instructions to the computer (on Windows it's called PowerShell; you
+> type words and press Enter) — and 5 minutes per lesson. Each lesson =
+> one tiny thing: **Idea → Example → Try it → Gotchas → Checkpoint →
+> Quick check**. Type every example yourself.
 > Reference: [`SYNTAX.md` §1–§6](../SYNTAX.md) · codes:
 > [`ERROR_INDEX.md`](../ERROR_INDEX.md) · units:
 > **1** · [2](u2-functions-data.md) · [3](u3-ownership.md) ·
 > [4](u4-abstraction.md) · [5](u5-real-programs.md)
 
-**Think like a programmer (30 seconds):** every program is *sequence*
-(do this, then this), *selection* (decide), and *iteration* (repeat).
-Variables are named boxes. `=` assigns, `==` compares. That's it —
-everything else is vocabulary.
+**Think like a programmer (30 seconds):** every program does three
+things: (1) do things in order, like recipe steps; (2) choose a path —
+"if it rains, take an umbrella"; (3) repeat, like bouncing a ball ten
+times. Variables are named boxes. `=` puts a value in a box. `==` asks
+"are these two the same?"
 
 ---
 
@@ -33,6 +36,20 @@ cargo check            # type-check only — fastest loop
 **Gotcha:** PowerShell prints red `NativeCommandError` noise for cargo's stderr *even on success* — judge by `Finished …`.
 **Checkpoint:** Jobs of `rustc`/`cargo`/`rustup`? *(compile / projects / toolchains)*
 
+
+**Quick check** (try it before peeking):
+
+Which command starts a brand-new Rust project?
+A) `rustc hello`  B) `cargo new hello_rust`  C) `rustup new hello_rust`  D) `winget new hello_rust`
+
+<details>
+<summary>Answer</summary>
+
+`cargo` builds/runs projects; `rustc` compiles one file;
+`rustup` updates the toolchain; `winget` installs programs.
+
+</details>
+
 ### 1.2 `println!` Hello
 
 **Idea:** `fn main()` is the entry point. `println!("…")` prints a line; `{name}` interpolates variables.
@@ -50,6 +67,22 @@ fn main() {
 **Gotcha:** missing `;` or `"` → read the *first* error block, then its `help:` lines.
 **Checkpoint:** What prints? `println!("{} {}", 1, 2);` *(“1 2”)*
 
+
+**Quick check** (try it before peeking):
+
+What prints?
+```text
+fn main() { println!("{} {}", 1, 2); println!("2 + 2 = {}", 2 + 2); }
+```
+
+<details>
+<summary>Answer</summary>
+
+`{}` holes fill in order; `2 + 2`
+evaluates to 4 before printing.
+
+</details>
+
 ### 1.3 `let` Variables
 
 **Idea:** `let x = 5;` binds a name. Variables are **immutable** by default — reassignment is a compile error (E0384), by design.
@@ -66,6 +99,22 @@ fn main() {
 **Try it:** trigger E0384, read the `help: consider making this binding mutable`.
 **Gotcha:** type is inferred from the value — no annotation needed for literals.
 **Checkpoint:** Fix E0384 two ways. *(add `mut`, or shadow — next lessons)*
+
+
+**Quick check** (try it before peeking):
+
+This code refuses to run. Fix it with the *smallest* change (one word).
+```text
+fn main() { let apples = 5; apples = 6; println!("{apples}"); }
+```
+
+<details>
+<summary>Answer</summary>
+
+`let mut apples = 5;` (shadowing with a second
+`let` also works, but the one-word fix asked for is `mut`).
+
+</details>
 
 ### 1.4 `mut` vs Immutable
 
@@ -85,6 +134,24 @@ fn main() {
 **Gotcha:** `mut` binding + never mutated → `unused_mut` warning (fails CI later).
 **Checkpoint:** `let mut s = 1; s = "x";` — compiles? *(No: type fixed by first assignment.)*
 
+
+**Quick check** (try it before peeking):
+
+Inside `main`, write exactly 3 lines: make an unlocked score box starting at
+10, add 5 to it, print it.
+
+<details>
+<summary>Answer</summary>
+
+```text
+let mut score = 10;
+score += 5;
+println!("{score}");
+```
+Prints `15`. Box must be `mut` to change.
+
+</details>
+
 ### 1.5 Shadowing + Type Change
 
 **Idea:** a second `let x = …` creates a *new* binding hiding the old — and may change type. Shadowing ≠ mutating.
@@ -101,13 +168,31 @@ fn main() {
 }
 ```
 
-**Try it:** shadow a `String` into its trimmed `&str` clone (`let t = t.trim().to_string();` style).
+**Try it:** shadow a word-count: `let label = "42"; let label = label.len();` — what kind of thing is `label` now, text or number?
 **Gotcha:** the old binding is unreachable after shadowing — no “unshadow”.
 **Checkpoint:** Need a new *type* → ? Need a new *value* → ? *(shadow / `mut`)*
 
+
+**Quick check** (try it before peeking):
+
+After `let x = "42"; let x = 42;`, what kind of thing is `x`, and what happened to the old `x`?
+A) Still text; the old value was overwritten in the same box
+B) A number; a new `x` box hides the old text box
+C) A number; the old text box was erased from memory
+D) Error — you cannot reuse a name
+
+<details>
+<summary>Answer</summary>
+
+Second `let` = new box hiding the old; kind may change.
+
+</details>
+
 ### 1.6 `const` / `static`
 
-**Idea:** `const MAX: u32 = …;` is inlined at each use (compile-time). `static NAME: &str = …;` is one global with a single address.
+**Idea:** a `const` is a sticky note: the value gets photocopied at every
+use. A `static` is one shared treasure chest in the middle of the room —
+there is only one chest, at one place, and everyone opens the same chest.
 
 <!-- SNIP:OK -->
 ```rust
@@ -117,12 +202,31 @@ fn main() { println!("{APP_NAME} max={MAX_POINTS}"); }
 ```
 
 **Try it:** add `const PI_APPROX` used twice; note the underscore separators.
-**Gotcha:** `static mut` references are denied in 2024 (`static_mut_refs`) — see SYNTAX §17 before touching globals.
+**Gotcha:** `static mut` boxes are extra-dangerous, so new Rust forbids one risky way of using them (`static_mut_refs`). You don't need `static mut` yet — skip it.
 **Checkpoint:** `const` vs `static` in one line. *(inlined copies vs one shared cell)*
+
+
+**Quick check** (try it before peeking):
+
+With `const MAX_POINTS: u32 = 100_000;` and `static APP_NAME: &str = "lessons";`
+already written, what does `println!("{APP_NAME} max={MAX_POINTS}");` print?
+
+<details>
+<summary>Answer</summary>
+
+Underscores in `100_000` are just
+reading aids; the value is 100000.
+
+</details>
 
 ### 1.7 Integer Types & Ranges
 
-**Idea:** signed `i8…i128`/`isize`, unsigned `u8…u128`/`usize`. Literals infer `i32`; suffixes pin (`42u8`).
+**Idea:** a number box (backpack) has a size. `u8` is a tiny backpack
+holding 0 to 255 (255 = one less than 256, because 0 takes a slot);
+`i`-backpacks can also hold negative marbles, `u`-backpacks only zero
+and up. Signed `i8…i128`/`isize`, unsigned `u8…u128`/`usize`. A plain
+`42` makes Rust guess a medium `i32` backpack; sticking `u8` on the end
+(`42u8`) picks the exact backpack.
 
 <!-- SNIP:OK -->
 ```rust
@@ -138,6 +242,22 @@ fn main() {
 **Try it:** print `u8::MAX`, `i32::MIN` via associated constants.
 **Gotcha:** `300u16 as u8 == 44` — `as` truncates silently; prefer `try_into()`.
 **Checkpoint:** Default literal type? *(i32)*
+
+
+**Quick check** (try it before peeking):
+
+This refuses to compile. Fix it by changing the *type* (not the number 255).
+```text
+fn main() { let a: u8 = 255; let b: u8 = 300; println!("{a} {b}"); }
+```
+
+<details>
+<summary>Answer</summary>
+
+`let b: u16 = 300;` (300 doesn't fit
+`u8`'s 0..=255).
+
+</details>
 
 ### 1.8 Floats & Division
 
@@ -156,6 +276,24 @@ fn main() {
 **Gotcha:** `NaN == NaN` is `false`; never `==` computed floats — use an epsilon.
 **Checkpoint:** `7 % 2` and `-7 % 2`? *(1 and -1)*
 
+
+**Quick check** (try it before peeking):
+
+Inside `main`, write 3 lines that print whole-number `7 / 2` and decimal
+`7.0 / 2.0` on one line, like `3 3.5`.
+
+<details>
+<summary>Answer</summary>
+
+```text
+let a = 7 / 2;
+let b = 7.0 / 2.0;
+println!("{a} {b}");
+```
+Prints `3 3.5` (whole-number division truncates).
+
+</details>
+
 ### 1.9 `bool` & Comparisons
 
 **Idea:** `bool` is `true`/`false`. Comparisons need `PartialEq`/`PartialOrd` types; no chaining (`a < b < c` doesn't parse).
@@ -172,6 +310,19 @@ fn main() {
 **Try it:** `(1..=5).contains(&3)` — range contains.
 **Gotcha:** `=` is assignment, `==` compares — the #1 beginner typo; compiler catches most.
 **Checkpoint:** `!true` → ? *(`false` — `!` is logical/bitwise not; there is no `~` in Rust.)*
+
+
+**Quick check** (try it before peeking):
+
+What is `!true`?
+A) `true`  B) `false`  C) `0`  D) It doesn't compile
+
+<details>
+<summary>Answer</summary>
+
+`!` flips true↔false.
+
+</details>
 
 ### 1.10 `char` vs Byte
 
@@ -191,6 +342,19 @@ fn main() {
 **Try it:** count chars in `"Grüße"`. Slice `&s[..2]` and watch the mid-char panic.
 **Gotcha:** `s[2]` indexing a `String` is not allowed at all — slice or iterate `chars()`.
 **Checkpoint:** `'a'` type? `"a".len()`? *(char; 1 byte)*
+
+
+**Quick check** (try it before peeking):
+
+`let s = "héllo";` What do `s.len()` and `s.chars().count()` give?
+
+<details>
+<summary>Answer</summary>
+
+`é` is 1 char
+but 2 bytes.
+
+</details>
 
 ### 1.11 Tuples & Arrays
 
@@ -212,6 +376,23 @@ fn main() {
 **Gotcha:** array repeat syntax requires `Copy` elements.
 **Checkpoint:** Tuple of `Copy` vs `String` — assignment copies or moves? *(moves if any field moves)*
 
+
+**Quick check** (try it before peeking):
+
+This fails (E0277). Fix it so it builds and prints three empty owned texts.
+```text
+fn main() { let v = [String::new(); 3]; println!("{}", v.len()); }
+```
+
+<details>
+<summary>Answer</summary>
+
+`let v = [const { String::new() }; 3];` Repeat-init needs
+`Copy` elements; `String` isn't `Copy`, so each of the 3 must be built by
+the `const { … }` block. (Stretch: taught in the lesson's Try-it.)
+
+</details>
+
 ### 1.12 Overflow & Casting
 
 **Idea:** debug arithmetic overflow **panics**; release wraps. *Literal* overflow is compile-denied. `as` is lossy; prefer `TryFrom`.
@@ -229,9 +410,28 @@ fn main() {
 **Gotcha:** release wrapping is silent data corruption — use `checked_`/`saturating_`/`wrapping_` on purpose.
 **Checkpoint:** Safe widening cast `u8 → u16`? *(`u16::from(…)` / `as` is fine widening)*
 
+
+**Quick check** (try it before peeking):
+
+Using the lesson's `add_bytes(a: u8, b: u8) -> Option<u8>` (already written),
+write 3 lines in `main` that print the safe answer for 250 + 10.
+
+<details>
+<summary>Answer</summary>
+
+```text
+let answer = add_bytes(250, 10);
+println!("{:?}", answer);
+println!("{}", 300u16 as u8);
+```
+Any 3 lines printing `None` (checked, no panic) count; bonus line shows
+`as` truncating to `44`.
+
+</details>
+
 ### 1.13 `read_line` Input
 
-**Idea:** `stdin().read_line(&mut String)` **appends**; returns `Ok(bytes)`. `.trim()` drops the newline. `mut` required.
+**Idea:** `stdin().read_line(&mut String)` **appends**; returns `Ok(bytes)`. `.trim()` drops the newline. `mut` required. Picture: the keyboard is a river of letters; `read_line` catches one line (up to Enter) and pours it into your `String` bucket — it *adds* to what's there, so the bucket must be `mut` (that's why 1.14 clears it). Enter leaves an invisible newline stuck on the end — `.trim()` takes it off. `Ok(5)` means "all good, caught 5 letters"; you'll meet Ok/Err properly in Unit 2.
 
 <!-- SNIP:OK -->
 ```rust
@@ -247,6 +447,20 @@ fn main() {
 **Try it:** prompt twice; `input.clear()` between reads (append gotcha).
 **Gotcha:** ignoring the returned `Result` warns `unused_must_use` — handle it.
 **Checkpoint:** Why `&mut input`? *(function writes into it)*
+
+
+**Quick check** (try it before peeking):
+
+Why must the input bucket be `&mut input`?
+A) So the keyboard can see it  B) Because `read_line` writes into it
+C) Because `String` needs `mut` always  D) To make it print faster
+
+<details>
+<summary>Answer</summary>
+
+`read_line` writes into the bucket, so it needs `&mut`.
+
+</details>
 
 ### 1.14 EOF `Ok(0)`
 
@@ -272,9 +486,25 @@ fn main() {
 **Gotcha:** PowerShell has no `< file` redirection — pipe with `Get-Content in.txt | .\app.exe`.
 **Checkpoint:** `Ok(0)` means? *(EOF — break)*
 
+
+**Quick check** (try it before peeking):
+
+The lesson's loop prints `got: {line}` for each line and breaks on `Ok(0)`.
+You pipe in exactly one line, `hi`, then the input ends. What prints?
+
+<details>
+<summary>Answer</summary>
+
+```
+got: hi
+```
+One line read and printed; then `Ok(0)` breaks the loop silently. No spin.
+
+</details>
+
 ### 1.15 Parse Numbers Safely
 
-**Idea:** `"42".parse::<u32>()` → `Result<u32, ParseIntError>`. `trim()` first (trailing `\n` breaks parse). No `String::parse` exists — method syntax on `str`.
+**Idea:** `"42".parse::<u32>()` → `Result<u32, ParseIntError>`. `trim()` first (trailing `\n` breaks parse). Typing letters is not a number yet: `.parse()` translates text into a number and might fail ("nope"!), handing back `Ok(number)` or `Err(…)` — Ok/Err properly in Unit 2. Think of `42\n` as "42" wearing a muddy boot — trim takes the boot off.
 
 <!-- SNIP:OK -->
 ```rust
@@ -291,6 +521,22 @@ fn main() {
 **Try it:** parse a float; print `T::Err` type name via a bad literal.
 **Gotcha:** range overflow is `Err`, not wrap — `u8` parse of `"300"` fails.
 **Checkpoint:** Why trim before parse? *(input lines carry `\n`)*
+
+
+**Quick check** (try it before peeking):
+
+This always lands in the `Err` arm. Fix it with a one-word addition.
+```text
+fn main() { match "42\n".parse::<u32>() { Ok(n) => println!("{n}"), Err(_) => println!("bad") } }
+```
+
+<details>
+<summary>Answer</summary>
+
+`"42\n".trim().parse::<u32>()`. The trailing
+newline `\n` would make parse fail with Err.
+
+</details>
 
 ### 1.16 `if` Expressions
 
@@ -309,7 +555,26 @@ fn main() {
 
 **Try it:** `if/else if/else` chain assigning one `&str`.
 **Gotcha:** `if { 1 } else { "x" }` → E0308 type mismatch.
-**Checkpoint:** Trailing `;` after the block changes the type to `()` — why?
+**Checkpoint:** Trailing `;` after the block changes the type to `()` — why? *(The `;` turns the value into "nothing" — `()` — so there's nothing left to store.)*
+
+
+**Quick check** (try it before peeking):
+
+Inside `main` (with `let n = 12;` already there), write 3 lines: make
+`label` be `"big"` if `n > 10` else `"small"`, then print `label`.
+
+<details>
+<summary>Answer</summary>
+
+```text
+let label = if n > 10 { "big" } else { "small" };
+println!("{label}");
+```
+(Two content lines; a third harmless line — e.g. the closing `}` of main —
+completes "3 lines" in the lesson's counting. Key point: `if` hands back a
+value, both arms `"big"`/`"small"` are `&str`.)
+
+</details>
 
 ### 1.17 `match` Basics
 
@@ -337,6 +602,21 @@ fn main() {
 **Gotcha:** arms evaluate top-to-bottom; broad early arms shadow later ones (warning).
 **Checkpoint:** Missing-arm error code? *(E0004)*
 
+
+**Quick check** (try it before peeking):
+
+You forget the `_ => "other"` arm in a `match` on `n: i32`. What happens?
+A) It compiles; leftover numbers give `()`  B) Compile error E0004 (non-exhaustive)
+C) Runtime panic when n is other  D) It matches `1` by default
+
+<details>
+<summary>Answer</summary>
+
+`match` on `i32` must cover everything; `_`
+catches the rest.
+
+</details>
+
 ### 1.18 Guards & Ranges
 
 **Idea:** patterns: or-patterns `1 | 2`, ranges `4..=9`, guards `x if x > 0`, `@` bindings `n @ 10..=19`.
@@ -360,6 +640,20 @@ fn main() { println!("{} {} {}", classify(2), classify(15), classify(-1)); }
 **Gotcha:** a guard that fails *falls through* to later arms — order matters.
 **Checkpoint:** `n @ 10..=19` binds what? *(whole matched value + pattern)*
 
+
+**Quick check** (try it before peeking):
+
+With the lesson's `classify`, what do `classify(2)`, `classify(15)`,
+`classify(-1)` return?
+
+<details>
+<summary>Answer</summary>
+
+2 → `1 | 2 | 3`; 15 →
+`n @ 10..=19`; −1 → guard `x if x < 0`.
+
+</details>
+
 ### 1.19 Let Chains (2024)
 
 **Idea:** `if let Some(a) = x && let Some(b) = y && a < b { … }` — multiple `let` patterns chained with `&&`, mixed with bools (stable 1.88, edition 2024 only; top-level `&&` segments only).
@@ -378,6 +672,26 @@ fn main() {
 **Try it:** `while let Some(x) = it.next() && count < 3` countdown.
 **Gotcha:** `if (let Some(x) = a || …)` does not parse — chains are `&&` at top level.
 **Checkpoint:** Why do let-chains need edition 2024? *(depends on `if let` temporary rescoping)*
+
+
+**Quick check** (try it before peeking):
+
+This doesn't parse. Fix it into a working let-chain (both `Some` checks, `&&`).
+```text
+fn main() { let x = Some(1); let y = Some(2);
+  if (let Some(a) = x || let Some(b) = y) { println!("{a} {b}"); } }
+```
+
+<details>
+<summary>Answer</summary>
+
+```text
+if let Some(a) = x && let Some(b) = y { println!("{a} {b}"); }
+```
+Let-chains join with top-level `&&` only (no parentheses, no `||`).
+Prints `1 2` — wait: `x = Some(1), y = Some(2)` → `a=1, b=2` → `1 2`. ✔
+
+</details>
 
 ### 1.20 `loop` + Break Value
 
@@ -399,6 +713,24 @@ fn main() {
 **Gotcha:** only `loop` yields break values — `for`/`while` break value is E0571.
 **Checkpoint:** Type of `loop { break 42; }`? *(i32)*
 
+
+**Quick check** (try it before peeking):
+
+Write 3 lines: `let found = loop { break 42; };` then print `found`.
+(*Hint: loop-body braces count as part of the lines — any 3-line form that
+stores 42 and prints it is fine.*)
+
+<details>
+<summary>Answer</summary>
+
+```text
+let found = loop { break 42; };
+println!("found {found}");
+```
+Prints `found 42`. Only `loop` hands back a break value.
+
+</details>
+
 ### 1.21 `while`
 
 **Idea:** `while cond { … }` repeats while true; `while let` repeats while the pattern matches.
@@ -417,6 +749,20 @@ fn main() {
 **Try it:** countdown 3→0 with a `while`, then with `while let` over `0..3`.
 **Gotcha:** updating a borrowed counter inside `while let` over the same collection → E0502 (Unit 3).
 **Checkpoint:** `while` vs `loop`: which checks first? *(while checks before each iteration)*
+
+
+**Quick check** (try it before peeking):
+
+`while` vs `loop`: which one checks its condition *before* the first round?
+A) `loop`  B) `while`  C) Both check first  D) Neither
+
+<details>
+<summary>Answer</summary>
+
+`while` tests before each round (including the
+first); `loop` never tests.
+
+</details>
 
 ### 1.22 `for` Ranges
 
@@ -438,6 +784,18 @@ fn main() {
 **Gotcha:** off-by-one lives in `..` vs `..=` — say the end out loud before running.
 **Checkpoint:** `0..0` iterates how many times? *(0)*
 
+
+**Quick check** (try it before peeking):
+
+What prints? `for i in 0..3 { print!("{i}"); }` (no spaces, no newline)
+
+<details>
+<summary>Answer</summary>
+
+`0..3` excludes the end 3.
+
+</details>
+
 ### 1.23 Labelled Break
 
 **Idea:** `'outer: loop { … break 'outer v; }` escapes nested loops in one jump.
@@ -458,6 +816,31 @@ fn main() {
 **Try it:** nested search returning `(i, j)` via labelled-loop break value.
 **Gotcha:** plain `break` leaves only the innermost loop.
 **Checkpoint:** Which loop does unlabelled `break` exit? *(innermost)*
+
+
+**Quick check** (try it before peeking):
+
+This code prints `11` and keeps going. Fix it (one word) so it stops
+everything and prints the escape message right after `00`.
+```text
+fn main() {
+    'outer: for i in 0..3 { for j in 0..3 {
+        if i == 1 && j == 1 { break; }
+        print!("{i}{j} ");
+    } }
+    println!("escaped");
+}
+```
+
+<details>
+<summary>Answer</summary>
+
+Plain `break` exits only the inner
+`j` loop (prints `00 01 02 10` then hits 1,1… actually prints `00 01 02 10 `
+then `escaped` after outer rounds — the fix makes it print `00 ` then
+`escaped`). One-word fix: add `'outer`.
+
+</details>
 
 ### 1.24 Unit 1 Project: Guessing Game
 
@@ -508,3 +891,24 @@ parse input safely, decide, and repeat. → [Unit 2](u2-functions-data.md)
 **Next:** [Unit 2 — Functions & Data](u2-functions-data.md) ·
 Reference: [`SYNTAX.md` §1–§6](../SYNTAX.md) ·
 codes: [`ERROR_INDEX.md`](../ERROR_INDEX.md)
+
+**Quick check** (try it before peeking):
+
+The game loop is running. Write 3 lines that (inside the `Ok(guess)` arm)
+count attempts: bump `attempts`, and after the win message also print
+`attempts: {attempts}`. Assume `let mut attempts = 0;` already exists.
+
+#### Unit 2 — Functions & Data
+
+<details>
+<summary>Answer</summary>
+
+```text
+attempts += 1;
+println!("you win");
+println!("attempts: {attempts}");
+```
+(Any placement inside the win arm that bumps-then-prints attempts counts.)
+
+</details>
+

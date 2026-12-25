@@ -33,7 +33,22 @@ fn main() {
 
 **Try it:** spawn two threads, join both, add their results.
 **Gotcha:** a forgotten `join` handle detaches the thread — main may exit first.
-**Checkpoint:** Data a spawned thread may capture by reference? *(None — move owned data in.)*
+**Checkpoint:** Data a spawned thread may capture by reference? *(Only `'static` data — e.g. a string literal `&'static str`. Everything else: move owned data in.)*
+
+
+**Quick check** (try it before peeking):
+
+The thread sums `1..=100`.
+    After `handle.join()`, what value does the lesson print as `total`?
+    A. `100`  B. `5050`  C. `4950`  D. `None`
+
+<details>
+<summary>Answer</summary>
+
+B (`5050`).** Sum 1..=100 = 5050 (the classic Gauss classroom sum — a
+    nice accountant-friendly anchor: pair 1+100, 2+99, …).
+
+</details>
 
 ### 5.2 Scoped Threads
 
@@ -56,6 +71,25 @@ fn main() {
 **Try it:** borrow a `&str` in a scoped thread (impossible with `spawn`).
 **Gotcha:** a panic inside `scope` propagates after all threads join.
 **Checkpoint:** `spawn` vs `scope` — borrowing? *(scope yes, spawn no)*
+
+
+**Quick check** (try it before peeking):
+
+Why can the scoped threads read `data`
+    while `thread::spawn` closures cannot?
+    A. scoped threads run on the main thread
+    B. `scope` guarantees all its threads finish (join) before borrowed data
+       can be dropped, so plain borrows are safe there
+    C. `data` is secretly cloned
+    D. scoped threads ignore the borrow checker
+
+<details>
+<summary>Answer</summary>
+
+B.** The scope is a room everyone must exit (join) before the borrowed
+    data can be shredded — that's why plain borrows are safe inside it (J33).
+
+</details>
 
 ### 5.3 `Send` / `Sync` Rules
 
@@ -80,6 +114,26 @@ fn main() {
 **Gotcha:** `Arc<RefCell<_>>` is **not** `Send` (RefCell `!Sync`) — use `Mutex`.
 **Checkpoint:** `Rc` across threads fails because? *(non-atomic counter — data race)*
 
+
+**Quick check** (try it before peeking):
+
+Make it compile by changing only the
+    shared-pointer type (keep the thread code).
+    ```text
+    fn main() {
+        let shared = std::rc::Rc::new(vec![1, 2, 3]);
+        std::thread::spawn(move || println!("{:?}", shared)).join().unwrap();
+    }
+    ```
+
+<details>
+<summary>Answer</summary>
+
+B-fix:** `let shared = std::sync::Arc::new(vec![1, 2, 3]);` — `Rc`'s
+    tally is a plain counter (`!Send`); `Arc`'s is atomic (J23/J34).
+
+</details>
+
 ### 5.4 `mpsc` Channels
 
 **Idea:** `std::sync::mpsc::channel()` — multiple producers (`Sender`
@@ -102,6 +156,22 @@ fn main() {
 **Try it:** bounded `sync_channel(2)` — watch the producer block.
 **Gotcha:** `send` errors if receiver dropped; clone the sender per producer.
 **Checkpoint:** Channel closed when? *(last `Sender` dropped → `rx` iterator ends)*
+
+
+**Quick check** (try it before peeking):
+
+Two producers send `1,2,3` and
+    `4,5,6`; the lesson sorts the collected vec. Final print?
+    A. `[1, 2, 3]`  B. `[4, 5, 6]`  C. `[1, 2, 3, 4, 5, 6]`  D. nondeterministic, unsortable
+
+<details>
+<summary>Answer</summary>
+
+C (`[1, 2, 3, 4, 5, 6]`).** Arrival order between two producers is a race,
+    but the lesson sorts before printing — deterministic after the sort. (The
+    `for_each`/iterator ends only when the *last* `Sender` drops, 5.4 checkpoint.)
+
+</details>
 
 ### 5.5 `Arc<Mutex>` Counter
 
@@ -132,6 +202,21 @@ logic race single-threaded instead).
 **Gotcha:** hold guards briefly; never across `.await` (5.11) or blocking IO.
 **Checkpoint:** Why `Arc` *and* `Mutex` (both)? *(Arc shares ownership; Mutex serialises mutation.)*
 
+
+**Quick check** (try it before peeking):
+
+Four threads each add 1 under
+    the lock. Final print?
+    A. `count = 0`  B. `count = 4`  C. between 1 and 4  D. poisoned-lock panic
+
+<details>
+<summary>Answer</summary>
+
+B (`count = 4`).** The mutex is the bathroom lock (J36): increments
+    serialise, none lost. Without it you'd have the lost-update race.
+
+</details>
+
 ### 5.6 `RwLock` + Poisoning
 
 **Idea:** `RwLock` = many readers XOR one writer. `read()`/`write()`
@@ -156,6 +241,25 @@ fn main() {
 **Gotcha:** prefer `Mutex` unless reads dominate *and* contend heavily — `RwLock` isn't free.
 **Checkpoint:** Poisoned lock handling pattern? *(`match lock() { Ok(g) => …, Err(p) => recover via p.into_inner() after auditing }`)*
 
+
+**Quick check** (try it before peeking):
+
+A writer panicked while holding the
+    write lock. The lesson's approved recovery pattern is:
+    A. delete the lock and start over silently
+    B. `match lock() { Ok(g) => …, Err(p) => … }` — audit the data, then
+       recover the guard via `p.into_inner()` only if it's still consistent
+    C. call `lock()` again until it works
+    D. `unsafe` transmute past the poison
+
+<details>
+<summary>Answer</summary>
+
+B.** Poison means "writer fainted mid-entry": audit first, recover via
+    `into_inner()` only if the data is still consistent (J36/J37).
+
+</details>
+
 ### 5.7 Atomics & Orderings
 
 **Idea:** `AtomicBool`/`AtomicUsize`… lock-free counters/flags.
@@ -178,6 +282,21 @@ fn main() {
 **Gotcha:** `Relaxed` gives no happens-before guarantees — subtle bugs; learn acquire/release before using it.
 **Checkpoint:** Safe default ordering? *(SeqCst)*
 
+
+**Quick check** (try it before peeking):
+
+The lesson's safe default ordering
+    for a beginner is:
+    A. `Relaxed`  B. `Acquire`  C. `Release`  D. `SeqCst`
+
+<details>
+<summary>Answer</summary>
+
+D (`SeqCst`).** Strongest ordering, the lesson's "start here" default
+    (J38). Weaker orderings only "optimise consciously."
+
+</details>
+
 ### 5.8 Futures Are Lazy
 
 **Idea:** `async fn`/blocks are **state machines**: nothing runs until
@@ -196,6 +315,25 @@ fn main() { lazy_demo(); }
 **Try it:** compare with a plain fn call — when does each body execute?
 **Gotcha:** “forgot to `.await`” bugs compile fine and silently do nothing (clippy `unused_future` warns).
 **Checkpoint:** Unpolled future's body runs? *(Never.)*
+
+
+**Quick check** (try it before peeking):
+
+```text
+    let _fut = async { println!("this does NOT print yet"); };
+    println!("created, not run");
+    ```
+    Output?
+    A. both lines  B. `this does NOT print yet` then `created, not run`
+    C. only `created, not run`  D. compile error — unused future
+
+<details>
+<summary>Answer</summary>
+
+C (only `created, not run`).** Un-awaited/un-polled futures never execute
+    their body — clippy's `unused_future` warns about exactly this (5.8).
+
+</details>
 
 ### 5.9 Executors (Tokio)
 
@@ -225,11 +363,29 @@ async fn main() {
 **Gotcha:** pin `reqwest@0.12` — 0.13 dropped the `rustls-tls` feature name.
 **Checkpoint:** `std::future::block_on` exists? *(No — E0425. Use a runtime.)*
 
+
+**Quick check** (try it before peeking):
+
+Does `std::future::block_on` exist?
+    A. yes, since Rust 1.75
+    B. no — std ships futures but no executor; you bring a runtime (Tokio etc.)
+    C. yes, but only on Windows
+    D. yes, as `std::block_on`
+
+<details>
+<summary>Answer</summary>
+
+B.** Std has futures but no executor/`block_on` in the std API the lesson
+    targets; you bring Tokio (J40). (Version-claim caveat: §4.)
+
+</details>
+
 ### 5.10 `select!` / `join!`
 
 **Idea:** `tokio::join!(a, b)` awaits concurrently; `tokio::select!` runs
-the first finisher and drops the rest (biased; ordering + cancellation
-safety). Shape only here — needs tokio.
+the first finisher and drops the rest (unbiased by default — pseudo-random
+among ready branches; add `biased;` for deterministic top-to-bottom
+ordering; cancellation safety still applies).
 
 <!-- SNIP:FRAG — companion-verified: companions/async-web (tokio 1.55); needs its crate, see companions/ -->
 ```rust
@@ -260,12 +416,32 @@ pub async fn finishes_within<F: std::future::Future>(d: Duration, fut: F) -> boo
 **Gotcha:** cancellation-unsafe futures lose partial work in `select!` — scope guards so drops are safe (5.11).
 **Checkpoint:** `join!` vs `select!`? *(both finish vs first wins)*
 
+
+**Quick check** (try it before peeking):
+
+`join_pair()` awaits
+    `async { 1 }` and `async { 2 }`; `select_first()` races 1 ms vs 60 s sleeps.
+    Results?
+    A. `(1, 2)` and `"timed out"`
+    B. `(1, 2)` and `"slow branch"`
+    C. panic and `"timed out"`
+    D. `(2, 1)` and `"timed out"`
+
+<details>
+<summary>Answer</summary>
+
+A (`(1, 2)`, `"timed out"`).** `join!` = both deliveries; `select!` = first
+    finisher wins (1 ms beats 60 s) and the loser is dropped (J41).
+
+</details>
+
 ### 5.11 `MutexGuard` Across Await
 
-**Idea:** `std::sync::MutexGuard` is `!Send`: holding it across `.await`
-makes the future `!Send` → `tokio::spawn` rejects at compile time; in
-local futures it blocks/deadlocks the executor. Scope the guard to drop
-*before* awaiting, or use `tokio::sync::Mutex`.
+**Idea:** holding a `std::sync::MutexGuard` across `.await` makes the
+future `!Send` (guards are `!Sync`, so the future can't move threads with
+one live) → `tokio::spawn` rejects at compile time (E0277, verified);
+in local futures it blocks/deadlocks the executor. Scope the guard to
+drop *before* awaiting, or use `tokio::sync::Mutex`.
 
 <!-- SNIP:FRAG — std-only shape of the rule (tokio spawn of !Send future is E0277) -->
 ```rust
@@ -280,8 +456,32 @@ fn main() { scope_the_guard(&Mutex::new(1)); }
 ```
 
 **Try it:** write the async-lock version shape in comments: acquire → copy out → drop → await.
-**Gotcha:** `Ref`/`RefMut` guards are `!Send` too; `Rc`/`RefCell`-across-await same trap.
+**Gotcha:** `Ref`/`RefMut` held across `.await` make the future `!Send` the same way (verified E0277); `Rc`/`RefCell`-across-await same trap.
 **Checkpoint:** Guard across await + `spawn` → ? *(compile error E0277, not a runtime hang)*
+
+
+**Quick check** (try it before peeking):
+
+Restructure this shape so the
+    guard is dead before the await (write the corrected 3-line skeleton):
+    ```text
+    async fn bad(m: &Mutex<i32>) { let g = m.lock().unwrap(); other().await; }
+    ```
+
+<details>
+<summary>Answer</summary>
+
+A:**
+    ```text
+    async fn fixed(m: &Mutex<i32>) {
+        let value = { *m.lock().expect("poisoned") }; // guard drops at }
+        other(value).await;                            // await with no lock held
+    }
+    ```
+    Copy out, drop the key, *then* wait (J42). (`other` here stands for the
+    lesson's generic awaited work.)
+
+</details>
 
 ### 5.12 `#[test]` + `cargo test`
 
@@ -307,6 +507,23 @@ fn main() { println!("{}", add(2, 3)); }
 **Gotcha:** tests compile with `cfg(test)` — library code under test must be reachable (`pub` or same module).
 **Checkpoint:** `println!` in tests shows by default? *(No — captured; `--nocapture`.)*
 
+
+**Quick check** (try it before peeking):
+
+A passing test contains
+    `println!("hello from test");`. Running plain `cargo test`, the output shows:
+    A. `hello from test` inline with the pass line
+    B. nothing — test stdout is captured; add `-- --nocapture` to see it
+    C. a compile warning
+    D. the test is marked failed
+
+<details>
+<summary>Answer</summary>
+
+B.** Captured = hidden in the bin (J43); `-- --nocapture` shows it.
+
+</details>
+
 ### 5.13 Doc-Tests
 
 **Idea:** `///` examples on public items are *executed* by `cargo test`.
@@ -329,6 +546,22 @@ fn doc_demo() { println!("{}", add(2, 3)); }
 **Gotcha:** doc-tests link against the crate by name (`lessons::add` needs `pub` + correct crate name).
 **Checkpoint:** Doc example breaks → which command catches it? *(`cargo test`)*
 
+
+**Quick check** (try it before peeking):
+
+You change `add` so `add(2, 3)` returns `6`,
+    but forget the `///` example still asserts `5`. What catches it?
+    A. `cargo build`  B. `cargo clippy`  C. `cargo test` (doc-test fails)
+    D. nothing — docs are comments
+
+<details>
+<summary>Answer</summary>
+
+C.** Doc examples are executed by `cargo test` — "documentation you can't
+    let rot" (5.13). `cargo build` alone would pass happily.
+
+</details>
+
 ### 5.14 Print-Debugging + Backtraces
 
 **Idea:** `dbg!(expr)` prints value + file:line to stderr and returns it.
@@ -349,6 +582,22 @@ fn main() { println!("{:?}", parse_port(" 8080 ")); }
 **Gotcha:** backtraces are off by default — the env var is the lesson.
 **Checkpoint:** `dbg!` return value? *(the expression itself, unchanged)*
 
+
+**Quick check** (try it before peeking):
+
+`dbg!(expr)` returns:
+    A. `()`  B. a `String` of the debug text
+    C. the expression's own value, unchanged (plus stderr printing)
+    D. `Option<expr>`
+
+<details>
+<summary>Answer</summary>
+
+C.** `dbg!` prints to stderr *and* returns the value unchanged — the
+    swiss-army "inspect this" macro (5.14).
+
+</details>
+
 ### 5.15 Clippy / Fmt
 
 **Idea:** `cargo clippy` lints (CI: `-- -D warnings`); `cargo fmt`
@@ -364,6 +613,22 @@ cargo fmt           # fix in place
 suggests `assert!`/`if x == 1` simplifications? Apply `--fix` and diff.
 **Gotcha:** clippy suggestions are advice, not orders — `#[allow(clippy::…)]` needs a comment saying why.
 **Checkpoint:** CI lint gate command? *(clippy `-- -D warnings`)*
+
+
+**Quick check** (try it before peeking):
+
+The CI lint gate in the lesson is:
+    A. `cargo clippy` alone
+    B. `cargo clippy -- -D warnings` (warnings become errors)
+    C. `cargo fmt --check`  D. `cargo audit`
+
+<details>
+<summary>Answer</summary>
+
+B.** `-D warnings` promotes every clippy lint to a build failure in CI
+    (J45).
+
+</details>
 
 ### 5.16 `Cargo.toml` Profiles / Features
 
@@ -396,6 +661,23 @@ strip = true
 **Gotcha:** `strip = true` shrinks binaries (answers “why huge?” — SO canonical thread).
 **Checkpoint:** `version = "1"` allows? *(≥1.0.0, <2.0.0)*
 
+
+**Quick check** (try it before peeking):
+
+`version = "1"` permits:
+    A. only exactly `1.0.0`
+    B. `>=1.0.0, <2.0.0` (any 1.x)
+    C. `>=1.0.0, <1.1.0`
+    D. any future version including 2.x and 3.x
+
+<details>
+<summary>Answer</summary>
+
+B.** Semver requirement `"1"` = `>=1.0.0, <2.0.0` (J46). (Remember: for
+    0.x crates the major-version rules differ — worth one clause in 5.16.)
+
+</details>
+
 ### 5.17 Lockfiles & Versions
 
 **Idea:** commit `Cargo.lock` for **binaries** (reproducible builds,
@@ -413,6 +695,27 @@ cargo audit        # install once: cargo install cargo-audit
 **Try it:** `cargo tree -d` (duplicates) on a project with two versions of one crate.
 **Gotcha:** `Cargo.lock` in a *library* repo is committed too (workspace root) — deleting it breaks `--locked` CI.
 **Checkpoint:** Binary lockfile policy? *(commit it; CI `--locked`)*
+
+
+**Quick check** (try it before peeking):
+
+Write the three shell commands:
+    (1) show the dependency tree, (2) update within semver, (3) the CI flag
+    that builds using only the committed lockfile.
+
+<details>
+<summary>Answer</summary>
+
+B:**
+    ```powershell
+    cargo tree
+    cargo update
+    cargo build --locked
+    ```
+    (5.17: tree = who-depends-on-what; update stays within semver; `--locked`
+    builds only from the committed lockfile.)
+
+</details>
 
 ### 5.18 docs.rs Publishing
 
@@ -432,6 +735,22 @@ cargo publish
 **Gotcha:** never commit a crates.io token; yank (not delete) bad versions.
 **Checkpoint:** `cargo package` vs `cargo publish`? *(package = tarball preview; publish = upload)*
 
+
+**Quick check** (try it before peeking):
+
+`cargo package` vs `cargo publish`:
+    A. identical — both upload
+    B. `package` builds/previews the upload tarball locally; `publish` uploads it
+    C. `package` uploads; `publish` only previews
+    D. `package` is for binaries only
+
+<details>
+<summary>Answer</summary>
+
+B.** `package` = rehearsal/packing preview; `publish` = posting it (J48).
+
+</details>
+
 ### 5.19 Workspace Layout
 
 **Idea:** `[workspace] members = ["crates/*"]` — many crates, one
@@ -440,12 +759,29 @@ cargo publish
 ```toml
 [workspace]
 members = ["crates/*"]
-resolver = "2"
+resolver = "3" # edition-2024 workspaces: resolver 3 (2024 feature rules)
 ```
 
 **Try it:** split a toy app: `crates/core` (lib, `/target` gitignored) + `crates/cli` (bin calling core). `cargo run -p cli`.
 **Gotcha:** workspace root `Cargo.lock` governs all members — one bad update breaks all; update per-crate with `-p`.
 **Checkpoint:** Workspace benefit in one line? *(one lockfile, shared builds)*
+
+
+**Quick check** (try it before peeking):
+
+The one-line benefit the lesson claims:
+    A. each member gets its own `Cargo.lock`
+    B. one lockfile (and shared target/build cache) for all members
+    C. workspaces compile without `Cargo.toml`
+    D. members cannot depend on each other
+
+<details>
+<summary>Answer</summary>
+
+B.** One lockfile + shared build cache; one bad update can affect all
+    members (5.19 gotcha) — hence per-crate `cargo update -p`.
+
+</details>
 
 ### 5.20 Final Project: CLI Tool
 
@@ -509,3 +845,26 @@ ROADMAP.md Phases 12–16 with real projects. 🎓
 **Next:** [`../ROADMAP.md`](../ROADMAP.md) phases 12–16 ·
 Reference: [`SYNTAX.md` §11, §16, §20`](../SYNTAX.md) ·
 crates: [`LIBRARIES.md`](../LIBRARIES.md)
+**Quick check** (try it before peeking):
+
+Inside `run()`, write the
+    three lines that take the first CLI argument or return
+    `Err(CliErr::Usage("usage: wordcount <file>".into()))`.
+
+**Unit 6 — Advanced Language**
+
+<details>
+<summary>Answer</summary>
+
+A:**
+    ```text
+    let path = std::env::args().nth(1)
+        .ok_or_else(|| CliErr::Usage("usage: wordcount <file>".to_string()))?;
+    ```
+    (Two lines; a third blank/`let` line is within tolerance. Matches the
+    skeleton's `args[1] or Err(Usage)` TODO without panicking on missing args.)
+
+**Unit 6**
+
+</details>
+

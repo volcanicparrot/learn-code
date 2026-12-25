@@ -5,7 +5,8 @@ Duolingo-style course: **304 micro-lessons across 18 units** (Units 4, 16 and 17
 on EOF" — never a whole topic. Each lesson teaches that one thing in
 plain words, shows a real example, gives you a `Try it` task, warns you
 about the classic trap, and ends with a checkpoint you can answer from
-memory. Lessons are short on purpose — one concept, ~5–10 minutes.
+memory. Lessons are short on purpose — usually one small concept,
+~5–10 minutes (a few two-part lessons run ~15).
 Don't binge: do a lesson, type the code, pass the checkpoint, *then*
 move on. The full-language reference remains [`SYNTAX.md`](SYNTAX.md);
 these lessons are the guided path through it.
@@ -13,9 +14,14 @@ these lessons are the guided path through it.
 **How to use a lesson**
 
 1. Read the **Idea** (what + why, in plain English).
-2. Type the **Example** yourself into a scratch crate
-   (`cargo new lesson && cd lesson`, paste into `src/main.rs`,
-   `cargo run`). Never copy-paste — your fingers learn, your eyes don't.
+2. Type the **Example** yourself into a scratch crate. (Your project is a
+   folder; inside it cargo makes a smaller folder `src/` holding a notebook
+   file `main.rs` — that's where the code goes. Commands, one at a time:
+   `cargo new lesson`, then `cd lesson` — `cd` means "walk into that
+   folder" — then `cargo run`.) You may paste the *folder commands*; type
+   the Rust code yourself — your fingers learn, your eyes don't.
+   You do not need the other files yet — `SYNTAX.md` etc. are a dictionary
+   at the back of the book; open them only when a lesson says "look it up".
 3. Do **Try it** without looking back. Stuck? Re-read the Idea, then
    check `SYNTAX.md` for the exact construct.
 4. Read **Gotchas** *before* they bite you.
@@ -87,4 +93,5 @@ host, prepend `C:\msys64\mingw64\bin` to `PATH` before `cargo test`/`cargo
 run` so `windows-sys` can find `dlltool.exe`. `tools` keeps
 proptest/Criterion behind `--features heavy` because their `alloca` build
 script requires a C compiler (`gcc`/`clang`), which this host does not
-provide; reqwest/rustls is likewise unexecuted here for the same reason.
+provide; reqwest/rustls + sqlx are executed in `async-web` using the
+repo-local gcc under `.toolchain/` (see `companions/README.md`).

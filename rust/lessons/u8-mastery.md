@@ -14,8 +14,10 @@
 
 **Idea:** (1) deref raw pointer, (2) call unsafe fn/method, (3)
 access/modify `static mut`, (4) implement unsafe trait, (5) access
-`union` field. Everything else called “unsafe power” is folk taxonomy —
-drop it (Reviewer-probed, SYNTAX §17).
+`union` field. Two compiler-enforced neighbours: invoking `asm!` needs
+`unsafe` (E0133), and merely *creating a reference* to a `static mut` is
+deny-by-default even inside `unsafe` (`static_mut_refs`, edition 2024).
+Everything else called “unsafe power” is folk taxonomy — drop it.
 
 <!-- SNIP:OK -->
 ```rust
@@ -30,7 +32,24 @@ fn main() {
 ```
 
 **Try it:** label each `unsafe` block you write with which of the five it performs.
-**Checkpoint:** Defining `unsafe fn` itself needs `unsafe`? *(No — but its body still needs inner blocks in 2024.)*
+**Checkpoint:** Defining `unsafe fn` itself needs `unsafe`? *(No — and its body needs inner `unsafe` blocks only as a warn-by-default lint in 2024, not an error — unless you compile with `-D warnings` (7.13), where it fails.)*
+
+
+**Quick check** (try it before peeking):
+
+MCQ · A ★]** Which statement is true on rustc 1.100.1, edition 2024?
+A) `unsafe fn` bodies may dereference raw pointers with no inner block and no
+diagnostic  B) Creating `&COUNTER` for a `static mut` inside `unsafe {}` is fine
+C) `asm!(…)` needs no unsafe context  D) None of A–C.
+
+<details>
+<summary>Answer</summary>
+
+D. (`unsafe fn` bodies: warn-by-default `unsafe_op_in_unsafe_fn`, not
+silent; `static mut` refs: deny-by-default `static_mut_refs` even in `unsafe`;
+rom `asm!`: `E0133`.)
+
+</details>
 
 ### 8.2 Foreign Functions (FFI Safe Wrapper)
 
@@ -53,6 +72,21 @@ fn main() { println!("see comment — FFI needs a C toolchain"); }
 **Gotcha:** `extern "C-unwind"` for callbacks that may panic across the boundary; `"system"`/`win64` on Windows.
 **Checkpoint:** Where do invariants belong? *(in the safe wrapper, documented per block)*
 
+
+**Quick check** (try it before peeking):
+
+Predict · A]** A safe wrapper calls an `extern "C"` fn, passing a
+`CString` built from user input containing an interior `\0`. Predict the exact
+failure point (which call, which error) before any FFI occurs.
+
+<details>
+<summary>Answer</summary>
+
+`CString::new(...)` fails first with `NulError` (interior NUL) — the FFI
+call is never reached.
+
+</details>
+
 ### 8.3 `build.rs`, `cc`, `bindgen`
 
 **Idea:** `build.rs` runs at build time: `cc` compiles C sources,
@@ -69,8 +103,25 @@ fn main() { println!("see comment — FFI needs a C toolchain"); }
 ```
 
 **Try it:** `cargo add cc --build-dependency`; add a `build.rs` compiling one C file; call it from Rust.
-**Gotcha:** forget `rerun-if-changed` and stale builds lie to you for days.
-**Checkpoint:** Why did reqwest need a C compiler? *(build scripts compile C deps via cc-rs)*
+**Gotcha:** with *no* `rerun-if-changed` directives, cargo re-runs `build.rs` when **any** file in the package changes — coarse, but never stale. Emitting directives *restricts* that to the listed files, so the stale-build footgun is a directive that's too narrow (list **every** C input: `.c`, `.h`, build flags files).
+**Checkpoint:** Why did reqwest need a C compiler? *(The pinned rustls feature pulls `ring`, whose build script compiles its C/asm via cc-rs — a C compiler at build time. Other TLS backends differ.)*
+
+
+**Quick check** (try it before peeking):
+
+Fix · A ★]** A `build.rs` compiles C with `cc` and emits
+`println!("cargo:rerun-if-changed=src/c/helper.h");` only. Editing `helper.c`
+does not rebuild. State the cargo rule being violated and the corrected
+directive(s).
+
+<details>
+<summary>Answer</summary>
+
+Emitting any `rerun-if-changed` switches cargo off its default
+(any-package-file-change) re-run; the directive list must include **every**
+input: `src/c/helper.c` **and** `src/c/helper.h` (and any codegen inputs).
+
+</details>
 
 ### 8.4 Miri (UB Detector)
 
@@ -87,6 +138,24 @@ cargo +nightly miri test
 **Try it:** feed Miri the 6.14 `assume_init`-before-`write` bug — watch it name the UB.
 **Gotcha:** Miri can’t check FFI calls it can’t shim — keep the unsafe core small enough to model.
 **Checkpoint:** Miri green means? *(no UB found in modelled execution — not a proof, a strong net)*
+
+
+**Quick check** (try it before peeking):
+
+Write-3-lines · A]** Write the 3 commands that take a fresh nightly
+toolchain to a first successful `cargo miri test` for a crate with unsafe code.
+
+<details>
+<summary>Answer</summary>
+
+```powershell
+rustup toolchain install nightly
+rustup component add miri rust-src --toolchain nightly
+cargo +nightly miri setup
+```
+then `cargo +nightly miri test`.
+
+</details>
 
 ### 8.5 Error Architecture
 
@@ -112,9 +181,29 @@ fn main() { println!("{:?}", load("x.txt")); }
 **Try it:** per-variant rubric (recoverable? source chain? user message? retry-safe?) + a `source()` assertion test.
 **Checkpoint:** `anyhow` in a library API? *(No — opaque types leak through; use thiserror.)*
 
+
+**Quick check** (try it before peeking):
+
+MCQ · A ★]** An async fn returns `Result<T, Box<dyn std::error::Error>>`
+and the future is passed to `tokio::spawn`. Verdict?
+A) Compiles; `dyn Error` is Send+Sync  B) Rejected: `Box<dyn Error>` is
+neither Send nor Sync until `+ Send + Sync` is written  C) Rejected only for
+Sync  D) Compiles on current-thread runtimes only, silently.
+
+<details>
+<summary>Answer</summary>
+
+B.
+
+</details>
+
 ### 8.6 `macro_rules!` Deep
 
-**Idea:** hygiene (macro names can’t clash with yours), fragment
+**Idea:** hygiene (identifiers the macro *introduces* at its definition
+site — locals like a generated `let` — can't clash with yours; but items
+the macro defines (`fn helper()`) and `$ident`-named things clash/find
+exactly like ordinary code, and a bare name inside the macro can't see
+your caller's locals), fragment
 ambiguity (`$e:expr` in follow positions), `$(,)?` trailing-comma
 trick, `concat!`/`stringify!` metaprogramming basics.
 
@@ -137,6 +226,24 @@ fn main() {
 
 **Try it:** `vec!`-style repetition with separators; break it with `$e:expr` in a follow position and read the error.
 **Checkpoint:** `$(,)?` does what? *(allows optional trailing comma)*
+
+
+**Quick check** (try it before peeking):
+
+Predict · A ★]**
+```text
+macro_rules! get_secret { () => { secret } }
+fn main() { let secret = 9; println!("{}", get_secret!()); }
+```
+Exact compiler verdict (error code + message gist)?
+
+<details>
+<summary>Answer</summary>
+
+`E0425: cannot find value secret in this scope` — hygiene hides the
+caller's local; pass it as a macro argument instead.
+
+</details>
 
 ### 8.7 Trait Design Judgement
 
@@ -169,6 +276,23 @@ fn main() {
 **Try it:** make the trait object-safe or prove it can’t be; document the choice on the trait.
 **Checkpoint:** Downstream impl needs hidden types? *(design smell — expose an associated type)*
  
+
+**Quick check** (try it before peeking):
+
+Fix · A]** Fix the object so it can be used as a trait object:
+```text
+let d: &dyn Source = &mut counter; // Source has `type Item;`
+```
+Give the corrected type (and the one bound that makes it dyn-compatible here).
+
+<details>
+<summary>Answer</summary>
+
+`let d: &dyn Source<Item = u32> = &mut counter;` — pinning `Item = u32`
+is what makes this trait dyn-compatible.
+
+</details>
+
 ### 8.8 Concurrency Guarantees
 
 **Idea:** channels move ownership (no shared mutable state); locks
@@ -198,6 +322,23 @@ fn main() {
 **Gotcha:** `loom` needs its own test harness — awareness + one toy model is enough for now.
 **Checkpoint:** Barrier vs Condvar in one line? *(Barrier = rendezvous point; Condvar = condition wait)*
 
+
+**Quick check** (try it before peeking):
+
+Write-3-lines · A]** Write the 3-line `Condvar` consumer wait loop that
+is correct under spurious wakeups (predicate + lock handling).
+
+<details>
+<summary>Answer</summary>
+
+```text
+let mut g = pair.0.lock().unwrap();
+while !ready(&g) { g = pair.1.wait(g).unwrap(); }
+```
+(test the predicate in a loop; never a bare `wait`.)
+
+</details>
+
 ### 8.9 Async Deep (Send Futures)
 
 **Idea:** `tokio::spawn` needs `Send + 'static` futures. `Rc` across an
@@ -221,6 +362,21 @@ pub async fn spawn_double(n: i64) -> i64 {
 **Try it:** provoke “future cannot be sent between threads” with an `Rc` capture; fix contents-first (copy out before await).
 **Checkpoint:** `spawn_blocking` for? *(long CPU/FFI work that would stall workers)*
 
+
+**Quick check** (try it before peeking):
+
+MCQ · A]** Which of these can be held across `.await` in a future sent
+via `tokio::spawn` (multi-thread runtime)?
+A) `std::sync::MutexGuard`  B) `RefCell` `RefMut`  C) `Rc<T>` contents copied
+into an owned `T` before the await  D) `tokio::sync::MutexGuard`.
+
+<details>
+<summary>Answer</summary>
+
+C and D (tokio's own guard is Send when `T: Send`; std guard/RefMut/Rc are not).
+
+</details>
+
 ### 8.10 Performance Honesty
 
 **Idea:** measure end-to-end; watch allocations (`with_capacity`,
@@ -240,6 +396,21 @@ fn main() {
 **Try it:** bench clone-vs-borrow with Criterion (7.9); quote both numbers in your README.
 **Gotcha:** debug timings lie; `--release` + Criterion baselines or it didn’t happen.
 **Checkpoint:** First optimisation move? *(measure — usually allocation or algorithm, not inline)*
+
+
+**Quick check** (try it before peeking):
+
+Predict · B]** `total(&[i32::MAX, 1])` where
+`fn total(xs: &[i64]) -> i64` — first fix the types in your head, then predict
+the debug-profile verdict of summing `[i64::MAX, 1]` with `iter().sum()`.
+
+<details>
+<summary>Answer</summary>
+
+(Types fix: the slice must be `&[i64]`.) Debug: `iter().sum()` panics
+"attempt to add with overflow" at the second element.
+
+</details>
 
 ### 8.11 Documentation as a Test Suite
 
@@ -263,6 +434,24 @@ fn main() { println!("{} {}", next(1), prev(2)); }
 
 **Try it:** break an intra-doc link — watch `cargo doc` warn.
 **Checkpoint:** Docs rot caught by? *(`cargo test` doc-tests + `-D warnings` on docs)*
+
+
+**Quick check** (try it before peeking):
+
+Fix · A ★]** §8.11's doc example claims `next(41) == 42`. (a) Give the
+input that breaks `next` in a debug build and its release result.
+(b) Name the exact commands that catch a broken intra-doc link `[`prev`]` vs a
+failing doc-test.
+
+<details>
+<summary>Answer</summary>
+
+(a) `next(i32::MAX)`: debug panic "attempt to add with overflow";
+release wraps to `i32::MIN`. (b) Broken doc-link:
+`RUSTDOCFLAGS="-D warnings" cargo doc` (rustdoc lint); failing doc-test:
+`cargo test` (doc-tests).
+
+</details>
 
 ### 8.12 Publishing Deep
 
@@ -290,6 +479,23 @@ rustdoc-args = ["--cfg", "docsrs"]
 **Try it:** `cargo package --list` then `--dry-run` publish in CI; fix metadata warnings until green.
 **Checkpoint:** MSRV lives where? *(`rust-version` + CI matrix over toolchains)*
 
+
+**Quick check** (try it before peeking):
+
+Write-3-lines · B]** Write the 3-line `[package.metadata.docs.rs]`
+block that builds docs with all features and the `docsrs` cfg.
+
+<details>
+<summary>Answer</summary>
+
+```toml
+[package.metadata.docs.rs]
+all-features = true
+rustdoc-args = ["--cfg", "docsrs"]
+```
+
+</details>
+
 ### 8.13 Reading Real Codebases
 
 **Idea:** clone small exemplary crates’ *single modules* (serde derive
@@ -304,6 +510,22 @@ git clone https://github.com/BurntSushi/ripgrep rg
 **Try it:** explain one `ignore` module function in your README with file citations (PROJECTS #49).
 **Gotcha:** production code has history you can’t see — judge patterns, not people.
 **Checkpoint:** cargo-expand shows? *(macro expansions — what derives/tokio really generate)*
+
+
+**Quick check** (try it before peeking):
+
+MCQ · B]** `cargo expand` on a stable-only host fails/needs extra setup
+because:
+A) expansions are nightly-only  B) it drives nightly `rustc` unpretty—
+install a nightly toolchain first  C) syn refuses to parse  D) it needs
+`--features expand`.
+
+<details>
+<summary>Answer</summary>
+
+B.
+
+</details>
 
 ### 8.14 Contributing Upstream
 
@@ -321,6 +543,21 @@ gh pr create --fill
 
 **Try it:** open a *question* issue with a minimal repro (ROADMAP App. C protocol) — counts as contribution practice.
 **Checkpoint:** PR without a regression test for a bugfix? *(rejected — always)*
+
+
+**Quick check** (try it before peeking):
+
+Predict · B]** Run §8.14's block verbatim in an empty directory:
+`gh repo clone owner/repo fork; cd repo`. Predict where the clone lands and
+what the `cd` does.
+
+<details>
+<summary>Answer</summary>
+
+Clone lands in `./fork/`; `cd repo` fails ("Cannot find path …
+'repo'"). The block as written cannot proceed.
+
+</details>
 
 ### 8.15 Specialisation Tracks
 
@@ -342,6 +579,22 @@ fn main() { for t in track_bar() { println!("- {t}"); } }
 
 **Try it:** write your track + prerequisite primer (SQL? JS? a board?) at the top of the project README before code.
 **Checkpoint:** Web track DB safety rule? *(parameterized queries only — never string-format SQL)*
+
+
+**Quick check** (try it before peeking):
+
+Fix · A]** The embedded track README lists a startup file and a HAL
+crate but the firmware still links `std`. Name the three crate-level items
+(`no_std`/panic/critical-section class) whose absence causes that, as a fix list.
+
+<details>
+<summary>Answer</summary>
+
+Missing: `#![no_std]`, a `#[panic_handler]` (or `panic-halt` crate),
+and a critical-section implementation (`critical-section` crate feature) —
+without them the crate links `std` by default.
+
+</details>
 
 ### 8.16 Capstone & Portfolio
 
@@ -369,6 +622,21 @@ not, the answer key is the lesson you stumbled on. Redo that one.
 **Course complete.** The long plan continues in [`../ROADMAP.md`](../ROADMAP.md)
 Phases 12–16 with real projects from [`../PROJECTS.md`](../PROJECTS.md) —
 lessons got you to the trailhead; projects make you a master.
+
+**Quick check** (try it before peeking):
+
+Write-3-lines · A]** Write the 3 lines of a `portfolio()`-style gate
+check that would *fail* (not just print) if the crate is unpublished or docs.rs
+is red. (Any falsifiable formulation.)
+
+<details>
+<summary>Answer</summary>
+
+e.g. any gate returning/asserting on `published && docs_rs_ok`,
+`Err` otherwise — falsifiable, not a print.
+
+</details>
+
 
 ---
 

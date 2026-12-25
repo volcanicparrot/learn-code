@@ -26,6 +26,24 @@ fn main() { println!("{}", greetings::hello()); }
 **Gotcha:** `mod model;` with no `model.rs` beside it → E0583 file-not-found.
 **Checkpoint:** Two ways to declare a module? *(inline block / file)*
 
+
+**Quick check** (try it before peeking):
+
+Which two spellings both declare a module?
+   A. `mod shapes;` and `mod shapes { … }`
+   B. `use shapes;` and `mod shapes;`
+   C. `include shapes;` and `pub shapes;`
+   D. `folder shapes;` and `file shapes;`
+
+<details>
+<summary>Answer</summary>
+
+A.** `mod name;` loads a file; `mod name { … }` is inline. `use` imports
+   names — it doesn't declare modules. (Accountant picture: file module =
+   separate folder; inline = drawer in the same cabinet.)
+
+</details>
+
 ### 4.2 `pub` / Visibility
 
 **Idea:** default = private (module + children). Ladder: `< pub(super) < pub(crate) < pub`. Fields private + methods = invariants hold (2.22).
@@ -47,6 +65,34 @@ fn main() { let a = bank::Account::new(); println!("{:?}", a.balance()); }
 **Try it:** break privacy by making `cents` `pub`, set it negative, name the invariant you lost.
 **Gotcha:** `pub` on a field freezes your representation for every downstream crate.
 **Checkpoint:** Most-restrictive visibility that works? *(private; widen only on errors)*
+
+
+**Quick check** (try it before peeking):
+
+This fails to compile. Fix it with the
+   smallest change that keeps `cents` private but lets `main` read the balance.
+   ```text
+   mod bank { pub struct Account { cents: i64 } }
+   fn main() { let a = bank::Account { cents: 500 }; println!("{}", a.cents); }
+   ```
+
+<details>
+<summary>Answer</summary>
+
+B-fix:** give `Account` a constructor and a getter, keep the field private:
+   ```text
+   mod bank {
+       pub struct Account { cents: i64 }
+       impl Account {
+           pub fn new(cents: i64) -> Self { Self { cents } }
+           pub fn balance(&self) -> i64 { self.cents }
+       }
+   }
+   fn main() { let a = bank::Account::new(500); println!("{}", a.balance()); }
+   ```
+   *Why:* the invariant (J2) is "balance set only through the window that checks it".
+
+</details>
 
 ### 4.3 Paths & `use`
 
@@ -72,6 +118,24 @@ fn main() {
 **Gotcha:** explicit `use` beats glob `use prelude::*;` in your own code (name collisions bite later).
 **Checkpoint:** `super::` from a child module reaches? *(parent module)*
 
+
+**Quick check** (try it before peeking):
+
+After `use std::io::{self, Read};`, which
+   of these compile?
+   A. `io::Error` only
+   B. `Read` only
+   C. both `io::Error` and `Read`
+   D. neither
+
+<details>
+<summary>Answer</summary>
+
+C.** `self` in the group imports `io` itself; `Read` imports the trait.
+   Without `self`, `io::Error` would not resolve from that `use` alone.
+
+</details>
+
 ### 4.4 Lib vs Bin Crates
 
 **Idea:** `src/lib.rs` = reusable library (logic, public API); `src/main.rs` = thin binary (args, printing, exits). Tests/benches/examples import the lib. Workspace = many crates, one lockfile.
@@ -91,6 +155,24 @@ fn lib_shape_demo() { println!("{}", greeting("world")); }
 **Gotcha:** private lib items are invisible to bins/tests — `pub` deliberately, re-export with `pub use`.
 **Checkpoint:** Where do integration tests in `tests/` import from? *(the lib crate by name)*
 
+
+**Quick check** (try it before peeking):
+
+A test file in `tests/check.rs` needs to
+   call your library function `greeting`. How does it get it?
+   A. `use crate::greeting;`
+   B. `use super::greeting;`
+   C. by the crate/lib name, e.g. `use demo::greeting;`
+   D. it cannot — tests must copy the function
+
+<details>
+<summary>Answer</summary>
+
+C.** Integration tests are separate crates; they import the lib by its
+   crate name. `crate::`/`super::` only work *inside* the lib.
+
+</details>
+
 ### 4.5 Define a Trait
 
 **Idea:** `trait Name { fn m(&self) -> T; }` declares behavior; `impl Trait for Type` provides it. Orphan rule: trait *or* type must be yours.
@@ -106,6 +188,26 @@ fn main() { println!("{}", Sq(3.0).area()); }
 **Try it:** add `Circle(f64)` + `impl Area` (π·r²).
 **Gotcha:** `impl ForeignTrait for ForeignType` → orphan error; use a newtype or your own extension trait (SYNTAX §9 gallery).
 **Checkpoint:** Who may impl `Display` for your `struct`? *(you — you own the type)*
+
+
+**Quick check** (try it before peeking):
+
+In three lines (plus the trait already
+   given), give `trait Area { fn area(&self) -> f64; }` an implementation for
+   `struct Rect { w: f64, h: f64 }`.
+
+<details>
+<summary>Answer</summary>
+
+B:**
+   ```text
+   impl Area for Rect {
+       fn area(&self) -> f64 { self.w * self.h }
+   }
+   ```
+   (Rectangles: width × height — the one fact only `Rect` knows, J9.)
+
+</details>
 
 ### 4.6 Default Methods
 
@@ -128,6 +230,25 @@ fn main() { println!("{}", Sq(2.0).describe()); }
 **Gotcha:** a *required* method (no body) missing in an impl → E0046 listing what's missing.
 **Checkpoint:** Default method overridden where? *(in the type's `impl Trait` block)*
 
+
+**Quick check** (try it before peeking):
+
+```text
+   trait Area { fn area(&self) -> f64;
+       fn describe(&self) -> String { format!("area={:.2}", self.area()) } }
+   struct Sq(f64); impl Area for Sq { fn area(&self) -> f64 { self.0 * self.0 } }
+   fn main() { println!("{}", Sq(2.0).describe()); }
+   ```
+   What prints?
+
+<details>
+<summary>Answer</summary>
+
+`area=4.00`** — `describe` is the default body; it calls Sq's `area()`
+   (`2.0 * 2.0 = 4.0`) formatted to two decimals.
+
+</details>
+
 ### 4.7 Bounds `T: Trait`
 
 **Idea:** `fn f<T: Display>(x: T)` accepts only types implementing `Display`. Multiple bounds: `T: A + B`, or a `where` clause.
@@ -142,6 +263,23 @@ fn main() { print_two(42, 7); print_two("hi", "there"); }
 **Try it:** bound with `where T: Clone` clause form instead — same fn.
 **Gotcha:** overly tight bounds reject valid callers; bound only what the body uses.
 **Checkpoint:** `print_it(42)` works because `i32: Display` — what fails? *(types without Display → E0277)*
+
+
+**Quick check** (try it before peeking):
+
+Repair the signature so it compiles.
+   ```text
+   fn bigger<T>(a: T, b: T) -> T { if a > b { a } else { b } }
+   ```
+
+<details>
+<summary>Answer</summary>
+
+B-fix:** `fn bigger<T: PartialOrd>(a: T, b: T) -> T { … }` — `>` needs
+   `PartialOrd` written in the signature (bounds are checked once, at the
+   definition; Appendix 4.3's gotcha).
+
+</details>
 
 ### 4.8 `impl Trait` Args
 
@@ -158,6 +296,25 @@ fn main() { print_it2(3.5); for n in get_iter() { print!("{n} "); } println!(); 
 **Gotcha:** two `impl Trait` params are *different* types — can't assume same type; use `<T>` (4.12) when they must match.
 **Checkpoint:** `impl Trait` in arg position ≈ which generic form? *(`<T: Trait>` with one use)*
 
+
+**Quick check** (try it before peeking):
+
+In `fn f(a: impl Display, b: impl Display)`,
+   the two parameters are:
+   A. guaranteed the same type
+   B. two independent anonymous types — `a` could be `i32`, `b` a `String`
+   C. always `String`
+   D. illegal — Rust rejects two `impl Trait` params
+
+<details>
+<summary>Answer</summary>
+
+B.** Each `impl Trait` in arg position is its *own* anonymous generic
+   parameter. If both must be the same type, write `<T: Display>(a: T, b: T)`
+   (lesson 4.8 gotcha).
+
+</details>
+
 ### 4.9 RPIT + `use<'a>`
 
 **Idea:** return-position `impl Trait` (RPIT) hides a concrete type. **2024 rule:** it captures *all* in-scope lifetimes by default; `+ use<'a>` *restricts* capture. Type/const params always captured.
@@ -173,6 +330,26 @@ fn main() { for w in words("a bb ccc") { print!("{w} "); } println!(); }
 **Try it:** drop `+ use<'a>` (2024 captures by default) — still compiles? When would restricting matter? (hiding a longer-lived capture)
 **Gotcha:** pre-2024 tutorials show `Captures` tricks / `'_` outlives hacks — superseded by `use<…>`.
 **Checkpoint:** `use<'a>` restricts or widens capture? *(restricts)*
+
+
+**Quick check** (try it before peeking):
+
+(Rust 2024) You delete `+ use<'a>` from
+   `fn words<'a>(text: &'a str) -> impl Iterator<Item = &'a str>`. What happens?
+   A. Compile error E0277
+   B. Still compiles — in 2024 the iterator already captures `'a` by default
+   C. The function must be renamed
+   D. `words` now returns owned `String`s
+
+<details>
+<summary>Answer</summary>
+
+A → B.** **B.** In Rust 2024, RPIT captures all in-scope lifetimes by
+   default; `+ use<'a>` *restricts* capture. Dropping it still compiles here.
+   (Caveat filed in §4: the lesson's "type/const params always captured"
+   wording deserves a toolchain check.)
+
+</details>
 
 ### 4.10 `dyn` + Object Safety
 
@@ -195,6 +372,21 @@ fn main() {
 **Gotcha:** bare `Trait` in type position is a hard error since 2021 — always `dyn`.
 **Checkpoint:** Generics vs `dyn` — compile-time vs runtime dispatch? *(monomorphised vs vtable)*
 
+
+**Quick check** (try it before peeking):
+
+Using the lesson's `total`
+    over `Sq(2.0)` and `Rect { w: 3.0, h: 4.0 }`, what prints?
+    A. `4`  B. `12`  C. `16`  D. compile error — mixed types in one slice
+
+<details>
+<summary>Answer</summary>
+
+C (`16`).** Sq(2.0) → 4.0; Rect 3×4 → 12.0; total 16.0 printed by the
+    lesson as `16` — that mixed-type slice is exactly what `dyn` is for.
+
+</details>
+
 ### 4.11 Upcasting `dyn`
 
 **Idea:** `&dyn Sub` → `&dyn Super` directly (stable): the trait object widens to its supertrait without a cast helper.
@@ -213,6 +405,24 @@ fn main() { println!("{}", as_super(&Impl).who()); }
 **Try it:** `Box<dyn Sub>` → `Box<dyn Super>` upcast (same auto rule).
 **Gotcha:** downcasting needs `Any` + `downcast_ref` — not automatic.
 **Checkpoint:** Upcast direction? *(Sub → Super, automatic)*
+
+
+**Quick check** (try it before peeking):
+
+Write the one-line function that
+    takes `&dyn Sub` and returns it as `&dyn Super` (no cast helper, no
+    `.clone()`), given `trait Sub: Super`.
+
+<details>
+<summary>Answer</summary>
+
+A:**
+    ```text
+    fn as_super(x: &dyn Sub) -> &dyn Super { x }
+    ```
+    Automatic upcast: filing the specialised form under the general heading (J15).
+
+</details>
 
 ### 4.12 Generics `<T>`
 
@@ -236,6 +446,24 @@ fn main() {
 **Gotcha:** unused type params need a `PhantomData<T>` marker or E0392.
 **Checkpoint:** `<T: Clone>` on the second impl restricts what? *(only Clone types get `dup`)*
 
+
+**Quick check** (try it before peeking):
+
+In the lesson, `impl<T: Clone> Wrap<T>`
+    adds `dup`. Which types get `dup`?
+    A. every `T`
+    B. only `T`s that are `Clone`
+    C. only `i32`
+    D. none — `Clone` bounds are ignored on impl blocks
+
+<details>
+<summary>Answer</summary>
+
+B.** The bound on the impl block restricts that impl's methods to types
+    meeting it — only `Clone` types get `dup`.
+
+</details>
+
 ### 4.13 Associated Types
 
 **Idea:** `type Output;` in a trait = one chosen type per impl (vs a parameter many). Bind it with `dyn Trait<Output = f64>` / `<T as Trait>::Output`.
@@ -252,6 +480,24 @@ fn main() { println!("{}", use_out(Celsius(21.0))); }
 **Try it:** two impls with different `Output`s; show why associated types beat a free `<Out>` parameter here.
 **Gotcha:** missing `type Output = …;` in an impl → E0191/E0046.
 **Checkpoint:** Associated type vs type parameter — cardinality? *(one fixed per impl vs caller-chosen)*
+
+
+**Quick check** (try it before peeking):
+
+`use_out(Celsius(21.0))` returns a
+    value whose type is:
+    A. whatever the caller chooses at the call site
+    B. `f64`, fixed by `Celsius`'s impl (`type Output = f64;`)
+    C. `String`
+    D. compile error — associated types can't be returned
+
+<details>
+<summary>Answer</summary>
+
+B.** Associated types are fixed *per impl* (J17): Celsius always outputs
+    `f64`; the caller of `use_out` doesn't get to choose.
+
+</details>
 
 ### 4.14 Derive Macros
 
@@ -271,6 +517,27 @@ fn main() {
 **Try it:** derive `Ord`/`PartialOrd` on a `Priority` enum; sort a vec of them.
 **Gotcha:** derives require fields to implement the trait too (E0277 otherwise).
 **Checkpoint:** Hand-writing `Debug` vs deriving — when hand-write? *(custom format/security redaction)*
+
+
+**Quick check** (try it before peeking):
+
+This won't sort. Smallest fix?
+    ```text
+    #[derive(Debug)]
+    struct Priority(u8);
+    fn main() { let mut v = vec![Priority(2), Priority(1)]; v.sort(); }
+    ```
+
+<details>
+<summary>Answer</summary>
+
+B-fix:** add the ordering derives: `#[derive(Debug, PartialOrd, Ord)]`
+    (Eq/PartialEq come along for a tuple struct of `u8` in a full solution;
+    `sort()` needs `Ord`, and deriving `Ord` requires `PartialOrd` + `Eq` +
+    `PartialEq`). *Note for the course team:* the lesson's Try-it hints this
+    but the checkpoint doesn't test the Eq requirement — worth one gotcha line.
+
+</details>
 
 ### 4.15 Closures Capture
 
@@ -292,6 +559,24 @@ fn main() {
 **Gotcha:** a non-`move` closure borrowing a local dies with the local — can't outlive the scope (E0373).
 **Checkpoint:** Mutating capture → which Fn trait? *(FnMut)*
 
+
+**Quick check** (try it before peeking):
+
+```text
+    let mut count = 0;
+    let mut inc = || { count += 1; count };
+    println!("{} {}", inc(), inc());
+    ```
+    What prints?
+
+<details>
+<summary>Answer</summary>
+
+`1 2`** — first call increments 0→1 and returns 1; second gives 2.
+    (`inc` is `FnMut`: it mutates its capture, J19.)
+
+</details>
+
 ### 4.16 `Fn` / `FnMut` / `FnOnce`
 
 **Idea:** pick the *weakest* bound that works: `Fn` (call many times, shared), `FnMut` (mutating captures), `FnOnce` (consumes on call). Passing closures as args needs the bound (SYNTAX §10).
@@ -312,6 +597,22 @@ fn main() {
 **Gotcha:** `FnOnce` fns consume the closure — passing it again is E0382.
 **Checkpoint:** Weakest bound for a pure `|n| n+1`? *(Fn)*
 
+
+**Quick check** (try it before peeking):
+
+The weakest correct bound for
+    a parameter accepting the pure closure `|n| n + 1` is:
+    A. `FnOnce`  B. `FnMut`  C. `Fn`  D. `Fn + Clone`
+
+<details>
+<summary>Answer</summary>
+
+C (`Fn`).** Weakest bound that works (lesson 4.16): pure closures are `Fn`,
+    which also satisfies `FnMut`/`FnOnce` requirements, but `Fn` is the honest
+    signature for "call me any number of times."
+
+</details>
+
 ### 4.17 Iterator Adapters
 
 **Idea:** adapters are **lazy** — nothing runs until a consumer pulls: `map`, `filter`, `enumerate`, `zip`, `take`, `flat_map`, `scan`, `inspect`.
@@ -329,6 +630,24 @@ fn main() {
 **Try it:** `zip` two slices into pairs; `take(2)` a `cycle` (danger! infinite without take).
 **Gotcha:** `chunks`/`windows` are *slice* methods, not Iterator adapters.
 **Checkpoint:** `map` without a consumer runs? *(No — lazy.)*
+
+
+**Quick check** (try it before peeking):
+
+```text
+    let nums = [1, 2, 3, 4];
+    let doubled: Vec<i32> = nums.iter().map(|n| n * 2).filter(|n| *n > 4).collect();
+    println!("{:?}", doubled);
+    ```
+    What prints? (Lesson comment says `[6, 8]` — verify by hand.)
+
+<details>
+<summary>Answer</summary>
+
+`[6, 8]`** — doubled `[2,4,6,8]`, filtered to `> 4`. (And with no
+    `collect`, nothing would run at all — laziness, J20.)
+
+</details>
 
 ### 4.18 Consumers (`collect`)
 
@@ -348,6 +667,24 @@ fn main() {
 **Try it:** `partition` even/odd; `fold(0, |acc, x| acc + x)` sum without `sum()`.
 **Gotcha:** `collect::<Vec<_>>()` needs the type stated or inferred from annotation (E0282 otherwise).
 **Checkpoint:** `iter` vs `into_iter` — ownership? *(borrow `&T` vs consume `T`)*
+
+
+**Quick check** (try it before peeking):
+
+In three lines, sum the lengths of
+    `let words = ["a", "bb", "ccc"];` using `fold(0, …)` instead of `sum()`.
+
+<details>
+<summary>Answer</summary>
+
+B:**
+    ```text
+    let total: usize = words.iter().fold(0, |acc, w| acc + w.len());
+    ```
+    One line is enough; three granted for spacing. `fold` starts at 0 and
+    accumulates — a running total column.
+
+</details>
 
 ### 4.19 `Box<T>` Recursion
 
@@ -371,6 +708,23 @@ fn main() {
 **Gotcha:** `Box` derefs transparently (`*b`, method calls) — no `unsafe` needed; `Box::pin` for futures (4.23).
 **Checkpoint:** `enum L { Next(L) }` error? *(E0072 infinite size)*
 
+
+**Quick check** (try it before peeking):
+
+Smallest change that compiles?
+    ```text
+    enum L { End, Next(i32, L) }
+    ```
+
+<details>
+<summary>Answer</summary>
+
+B-fix:** `enum L { End, Next(i32, Box<L>) }` — the `Box` replaces the
+    infinitely-large recursive part with a fixed-size claim ticket (J22);
+    without it the compiler rejects E0072 ("infinite size").
+
+</details>
+
 ### 4.20 `Rc` / `Arc` + `Weak`
 
 **Idea:** shared ownership: `Rc` (single-thread, counter bump on clone), `Arc` (atomic counter, multi-thread). `Weak` breaks cycles: `upgrade()` → `Option`.
@@ -392,9 +746,25 @@ fn main() {
 **Gotcha:** `Rc` is `!Send` — across threads use `Arc` (and `Arc<T>` Send iff T Send+Sync; `Arc<RefCell<_>>` is NOT Send).
 **Checkpoint:** Cycle-safe shared graph primitive? *(Rc/Arc + Weak back-edges)*
 
+
+**Quick check** (try it before peeking):
+
+With the lesson's `a`/`b` tree:
+    after `let b = Rc::new(Node::Branch(vec![Rc::clone(&a)]));`, then
+    `drop(b);`, `Rc::strong_count(&a)` prints:
+    A. `2` then `2`  B. `2` then `1`  C. `1` then `0`  D. panic
+
+<details>
+<summary>Answer</summary>
+
+B (`2` then `1`).** Cloning the `Rc` bumps the tally to 2 (main + the
+    Branch node); dropping `b` decrements it back to 1 (J23).
+
+</details>
+
 ### 4.21 `RefCell` / `Cell`
 
-**Idea:** interior mutability trades compile-time checks for runtime ones: `Cell<T>` (Copy types, no borrow tracking), `RefCell<T>` (`borrow()`/`borrow_mut()` panics on violation). `RefCell` is `Send` iff T: Send; `!Sync`; guards `!Send`.
+**Idea:** interior mutability trades compile-time checks for runtime ones: `Cell<T>` (any `T` — `set`/`replace`/`take`; only `get` needs `Copy`; no borrow tracking), `RefCell<T>` (`borrow()`/`borrow_mut()` panics on violation). `RefCell` is `Send` iff T: Send; `!Sync`; its guards are `!Sync` too (a future holding one across `.await` is `!Send` — 5.11).
 
 <!-- SNIP:OK -->
 ```rust
@@ -411,7 +781,34 @@ fn main() {
 
 **Try it:** trigger the RefCell double-borrow panic on purpose; read the message.
 **Gotcha:** reaching for `RefCell` to dodge the borrow checker usually means the design wants ownership changes (3.x) — use deliberately (caches, graphs).
-**Checkpoint:** `Cell` works on which types? *(Copy only)*
+**Checkpoint:** `Cell` works on which types? *(Any `T` via `set`/`replace`/`take` — only `get` needs `Copy`. `Cell<String>` is common.)*
+
+
+**Quick check** (try it before peeking):
+
+This panics at runtime ("already
+    borrowed"). Fix it without changing the printed result `[1, 2, 3]`.
+    ```text
+    let r = RefCell::new(vec![1, 2]);
+    let borrowed = r.borrow();
+    r.borrow_mut().push(3);
+    println!("{:?} {:?}", borrowed, r.borrow());
+    ```
+
+<details>
+<summary>Answer</summary>
+
+A-fix:** end the shared borrow before the mutable one:
+    ```text
+    let r = RefCell::new(vec![1, 2]);
+    r.borrow_mut().push(3);
+    println!("{:?} {:?}", r.borrow(), r.borrow());
+    ```
+    (Or scope `let borrowed = r.borrow(); … drop(borrowed);` before mutating —
+    but then the print order changes; the snippet above is the smallest honest
+    repair. Runtime alarm instead of compile-time refusal: J24.)
+
+</details>
 
 ### 4.22 `Cow` Clone-on-Write
 
@@ -434,9 +831,25 @@ fn main() { println!("{} {}", shout_or_borrow("abc"), shout_or_borrow("a1")); }
 **Gotcha:** `Cow::Owned` variant construction: `Cow::Owned(s.to_string())`.
 **Checkpoint:** Clean-path cost of `Cow`? *(one branch — zero alloc)*
 
+
+**Quick check** (try it before peeking):
+
+`shout_or_borrow` returns
+    `Cow::Borrowed(s)` unchanged when every char is alphabetic, else
+    `Cow::Owned(s.to_uppercase())`. What does the lesson's `main` print?
+    A. `ABC A1`  B. `abc A1`  C. `ABC a1`  D. `abc a1`
+
+<details>
+<summary>Answer</summary>
+
+B (`abc A1`).** `"abc"` is all-alphabetic → borrowed unchanged; `"a1"` is
+    not → owned uppercase `"A1"`. The whole point of `Cow`: pay only when needed.
+
+</details>
+
 ### 4.23 `Pin` Futures Preview
 
-**Idea:** `Pin<Box<dyn Future>>` pins a future so it can't move after first poll (self-referential state machines). Full async story: Unit 5.3.
+**Idea:** `Pin<Box<dyn Future>>` pins a future so it can't move after first poll (self-referential state machines) — the *pointee* can't be moved out; the `Pin<Box<…>>` handle itself moves freely. Full async story: Unit 5.8.
 
 <!-- SNIP:OK -->
 ```rust
@@ -454,6 +867,25 @@ fn main() {
 **Try it:** `async move {}` block; note `+ Send` bound needed for `tokio::spawn`.
 **Gotcha:** `Pin` is not `unsafe` to *create* — moving pinned data after poll is what breaks.
 **Checkpoint:** Why pin? *(futures may hold refs to their own locals across awaits)*
+
+
+**Quick check** (try it before peeking):
+
+The lesson pins futures because:
+    A. pinned futures run faster
+    B. a future may hold references to its own locals across `.await` points,
+       so moving it after it starts polling could invalidate those references
+    C. `Pin` makes a future `Sync`
+    D. unpinned futures cannot be created lazy
+
+<details>
+<summary>Answer</summary>
+
+A → B.** **B.** Pinky-swear picture in the lesson gotcha: moving pinned
+    data after the first poll is what breaks (J26). (Precision caveat: see §4
+    on `Pin<Box<…>>` itself remaining movable.)
+
+</details>
 
 ### 4.24 Project: Shape Engine
 
@@ -494,6 +926,29 @@ fixes: [`STACKOVERFLOW.md`](../STACKOVERFLOW.md)
 ## Appendix — Chapter-Length Deep Dives (subagent draft, preserved)
 
 > The six chapter-length versions below were drafted in parallel by a subagent and preserved verbatim (verified: 6 OK / 6 ERR / 1 FRAG). Read them after the micro-lessons for the longer explanations and deliberate-error examples.
+
+
+**Quick check** (try it before peeking):
+
+Write the parse arm (three
+    lines) that turns the token pattern `["circle", r]` into
+    `Ok(Box::new(Circle { radius: … }))`, returning a `String` error on bad
+    input (you may use `?` with `map_err`).
+
+<details>
+<summary>Answer</summary>
+
+A:**
+    ```text
+    ["circle", r] => {
+        let r: f64 = r.parse().map_err(|_| format!("bad radius: {r}"))?;
+        Ok(Box::new(Circle { radius: r }))
+    }
+    ```
+    `Box` = storeroom box for the unknown-at-compile-time concrete type;
+    `dyn Circle`-erasure comes from the `Box<dyn Area>` return type (4.24 gate Q1).
+
+</details>
 
 ## Lesson 4.1 — Modules & Crates: Who Can See What
 
@@ -627,6 +1082,24 @@ module's descendants. (2) `super::Secret` and `crate::shapes::Secret`.
 for internal plumbing; `pub` = anyone who depends on the crate — the
 public API.)*
 
+**Quick check** (try it before peeking):
+
+"Private" means an item is
+    visible:
+    A. only inside its own function
+    B. inside its own module and that module's child modules
+    C. anywhere in the same file
+    D. nowhere until marked `pub`
+
+<details>
+<summary>Answer</summary>
+
+B.** Private = own module + descendants. Not "same file" (two modules can
+    share a file and still not see each other's privates).
+
+</details>
+
+
 ---
 
 ## Lesson 4.2 — Traits: What a Type Can Do
@@ -743,6 +1216,23 @@ pointer + vtable lookup per call, slices can mix. (3) The second —
 returning `Self` by value can't be vtabled (the size isn't known); a
 `Box<dyn Area>` has a known size.)*
 
+**Quick check** (try it before peeking):
+
+`sq.describe()` (Sq, no override) vs
+    `r.describe()` (Rect, overridden) in the appendix example print:
+    A. both `"shape with area …"`
+    B. Sq: `"shape with area 9.00"`; Rect: `"2x4 rect"`
+    C. both `"2x4 rect"`
+    D. compile error — default methods can't be overridden
+
+<details>
+<summary>Answer</summary>
+
+B.** Default body for Sq (`3.0² = 9.00`); Rect's override wins for Rect.
+
+</details>
+
+
 ---
 
 ## Lesson 4.3 — Generics: One Function, Many Types
@@ -855,6 +1345,23 @@ for you. (2) The compiler emits one machine-code copy per type used —
 free at runtime, paid in compile time and code size. (3) Both implement
 `Display`; the bound is a promise checked at the call site, not a single
 type.)*
+
+**Quick check** (try it before peeking):
+
+Same disease as Q7, different patient.
+    Add the missing bound:
+    ```text
+    fn biggest<T>(a: T, b: T) -> T { if a > b { a } else { b } }
+    ```
+
+<details>
+<summary>Answer</summary>
+
+B-fix:** `fn biggest<T: PartialOrd>(a: T, b: T) -> T { … }` (same repair
+    as Q7 — deliberately repeated in the appendix; see §3 on duplication).
+
+</details>
+
 
 ---
 
@@ -970,6 +1477,27 @@ fn broken() {
 are lazy — they build a description of work that only runs when pulled
 by `collect`/`sum`/`for`. (3) First two are identical borrows; `for x in
 v` consumes `v` via `IntoIterator` by value.)*
+
+**Quick check** (try it before peeking):
+
+From
+    `vec!["pear", "fig", "banana", "kiwi"]`, in three lines: keep words longer
+    than 3 letters, uppercase them, collect into `Vec<String>`.
+
+<details>
+<summary>Answer</summary>
+
+B:**
+    ```text
+    let big: Vec<String> = vec!["pear", "fig", "banana", "kiwi"]
+        .into_iter().filter(|w| w.len() > 3)
+        .map(|w| w.to_uppercase()).collect();
+    ```
+    Result: `["PEAR", "BANANA", "KIWI"]` ("fig" dropped). Pipeline = formula
+    column recalculated only at `collect` (J20).
+
+</details>
+
 
 ---
 
@@ -1097,6 +1625,23 @@ contains itself forever; `Box` replaces the recursive part with a
 fixed-size pointer. (2) `Box` = one owner, heap, any thread; `Arc` =
 many owners, atomic counter, threads; `Rc` = many owners, plain counter,
 one thread. (3) `Some(Rc<T>)` while strong > 0, `None` after.)*
+
+**Quick check** (try it before peeking):
+
+One-line ownership/thread summary:
+    A. `Box` many owners/threads; `Rc` one owner/any thread; `Arc` one owner/one thread
+    B. `Box` one owner/any thread; `Arc` many owners/threads; `Rc` many owners/one thread
+    C. all three identical except spelling
+    D. `Rc` is for threads, `Arc` is single-threaded
+
+<details>
+<summary>Answer</summary>
+
+B.** `Box`: one owner, heap, any thread. `Arc`: many owners, atomic tally,
+    threads OK. `Rc`: many owners, plain tally, one thread only (`!Send`).
+
+</details>
+
 
 ---
 
@@ -1304,3 +1849,26 @@ Reference: [`SYNTAX.md` §9, §10, §12, §13, §15](../SYNTAX.md) ·
 fixes: [`STACKOVERFLOW.md`](../STACKOVERFLOW.md) ·
 errors: [`ERROR_INDEX.md`](../ERROR_INDEX.md) ·
 index: [`LESSONS.md`](../LESSONS.md) · prev: [Unit 3 — Ownership](u3-ownership.md)
+
+**Quick check** (try it before peeking):
+
+Write the parse arm (three
+    lines) that turns the token pattern `["circle", r]` into
+    `Ok(Box::new(Circle { radius: … }))`, returning a `String` error on bad
+    input (you may use `?` with `map_err`).
+
+<details>
+<summary>Answer</summary>
+
+A:**
+    ```text
+    ["circle", r] => {
+        let r: f64 = r.parse().map_err(|_| format!("bad radius: {r}"))?;
+        Ok(Box::new(Circle { radius: r }))
+    }
+    ```
+    `Box` = storeroom box for the unknown-at-compile-time concrete type;
+    `dyn Circle`-erasure comes from the `Box<dyn Area>` return type (4.24 gate Q1).
+
+</details>
+

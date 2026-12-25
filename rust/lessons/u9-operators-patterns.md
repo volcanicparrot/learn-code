@@ -10,7 +10,13 @@
 
 ### 9.1 Arithmetic & Overflow Modes
 
-**Idea:** `+ - * / %`. Debug overflow panics; release wraps. Choose the mode deliberately: `checked_*` (Option), `saturating_*` (clamp), `wrapping_*` (modular), `overflowing_*` (value+flag). Literal overflow is compile-denied (1.12).
+**Idea:** `+ - * / %`. Whether overflow panics is the `overflow-checks`
+profile setting (debug default on, release default off): with checks on,
+`+ - *` panic; with them off they wrap. **Exceptions — division/remainder
+by zero and `i32::MIN / -1` (and `% -1`) panic in BOTH profiles.** Choose
+the mode deliberately: `checked_*` (Option), `saturating_*` (clamp),
+`wrapping_*` (modular), `overflowing_*` (value+flag). Literal overflow is
+compile-denied (1.12).
 
 <!-- SNIP:OK -->
 ```rust
@@ -25,12 +31,28 @@ fn main() {
 ```
 
 **Try it:** `checked_div(0)` on `10u8` — what happens?
-**Gotcha:** `panic` on overflow is a *debug* behaviour; release silently wraps corrupted values unless you pick a checked mode.
+**Gotcha:** overflow panic is the overflow-checks setting, not "release" itself (embedded release profiles often re-enable checks; `panic=abort` changes the surface). Division traps (`x/0`, `MIN/-1`) panic in every profile — use `checked_div` where inputs are untrusted.
 **Checkpoint:** Which mode for a counter that must never exceed 255? *(saturating)*
+
+
+**Quick check** (try it before peeking):
+
+Predict · A ★]** Exact results: (a) `10u8.checked_div(0)`;
+(b) in a **release** (`-O`) build, `i32::MIN / -1` inside `catch_unwind`;
+(c) redirect: `255u8 + 1u8` as literals — stdout or compiler verdict?
+
+<details>
+<summary>Answer</summary>
+
+(a) `None`. (b) Still panics ("attempt to divide with overflow") —
+caught by `catch_unwind` as `Err` **in release too**. (c) Compiler error,
+`#[deny(arithmetic_overflow)]` ("this arithmetic operation will overflow").
+
+</details>
 
 ### 9.2 Bitwise Ops & Shifts
 
-**Idea:** `<< >> & | ^ !` on integers. `!x` is bitwise NOT (no `~` in Rust). Shifts panic on overshift in debug. `&`/`|` on bools are logical only when operands are bool (`&&`/`||` short-circuit).
+**Idea:** `<< >> & | ^ !` on integers. `!x` is bitwise NOT (no `~` in Rust; on `bool`, `!` is logical NOT). Shifts panic on overshift in debug; with overflow-checks off the shift amount **masks** (`1u8 << 8 == 1`, same as `wrapping_shl`) — mask the amount yourself for register code. `>>` on signed types is arithmetic (`-16i32 >> 2 == -4`), on unsigned logical. `&`/`|` on bools are logical only when operands are bool (`&&`/`||` short-circuit).
 
 <!-- SNIP:OK -->
 ```rust
@@ -48,6 +70,23 @@ fn main() {
 **Try it:** set/clear/test bits 0..7 with masks; print all 8.
 **Gotcha:** `1 << 31` on i32 is fine; shifting by ≥ bit-width panics (debug) — mask shift amounts from user input.
 **Checkpoint:** `!0u8`? *(255)*
+
+
+**Quick check** (try it before peeking):
+
+Fix · A ★]** Firmware writes `PORT |= (1u8 << n)` with `n` from a
+protocol byte, `n` possibly ≥ 8. (a) Debug verdict? (b) Release result for
+`n = 8`? (c) The one-call fix that makes the intent explicit.
+
+<details>
+<summary>Answer</summary>
+
+(a) Debug: panic "attempt to shift left with overflow" (or compile
+error if the shift is const-provable). (b) Release: amount masked,
+`1u8 << 8 == 1` — wrong bit set silently. (c) Mask explicitly:
+`1u8 << (n & 7)` — or better `1u8.wrapping_shl(n as u32)` to state intent.
+
+</details>
 
 ### 9.3 Comparison & Equality
 
@@ -68,7 +107,22 @@ fn main() {
 
 **Try it:** sort `Vec<Score>`; floats: why can’t `f64` derive `Eq`? (NaN)
 **Gotcha:** `a == b` on floats with NaN is always false — `partial_cmp` returns `None`.
-**Checkpoint:** `(1..=5).contains(&3)` — which trait family? *(PartialOrd range membership via Ord on ints)*
+**Checkpoint:** `(1..=5).contains(&3)` — which trait family? *(`PartialOrd` — `RangeInclusive::contains` needs only a partial order, so float ranges work too: `(1.0f64..=5.0).contains(&3.0)` is `true`, NaN is `false`.)*
+
+
+**Quick check** (try it before peeking):
+
+MCQ · A]** `(1.0f64..=5.0).contains(&3.0)`:
+A) Does not compile — ranges need `Ord`  B) Compiles (`PartialOrd` bounds the
+trait) and is `true`  C) Compiles and panics on NaN bounds  D) Needs `Eq`.
+
+<details>
+<summary>Answer</summary>
+
+B (`RangeInclusive<T: PartialOrd>`; NaN *endpoint* comparisons yield
+false membership, no panic).
+
+</details>
 
 ### 9.4 Assignment Compound Ops
 
@@ -88,9 +142,27 @@ fn main() {
 **Gotcha:** compound assign on `&mut` binding works through deref (`*r += 1`).
 **Checkpoint:** `let mut y = (x += 1);` type of `y`? *(() — assignment is a statement)*
 
+
+**Quick check** (try it before peeking):
+
+Write-3-lines · A ★]** Write 3 lines that demonstrate, with printed
+side effects, that in `arr[idx()] += rhs();` the RHS runs *before* `idx()`,
+and `idx()` runs exactly once.
+
+<details>
+<summary>Answer</summary>
+
+```text
+fn rhs() -> i32 { print!("rhs "); 5 }
+fn idx() -> usize { print!("idx "); 0 }
+arr[idx()] += rhs(); // prints: rhs idx  (idx exactly once)
+```
+
+</details>
+
 ### 9.5 Ranges (All Forms)
 
-**Idea:** `a..b` (exclusive), `a..=b` (inclusive), `a..`, `..b`, `..=b`, `..` — types `Range`, `RangeInclusive`, `RangeFrom`, `RangeTo`, `RangeFull`. All are `Iterator`s where sensible.
+**Idea:** `a..b` (exclusive), `a..=b` (inclusive), `a..`, `..b`, `..=b`, `..` — types `Range`, `RangeInclusive`, `RangeFrom`, `RangeTo`, `RangeToInclusive`, `RangeFull`. Every form except `RangeFull` (`..` alone) is an `Iterator` where sensible; `..` by itself is not iterable (no element type until context constrains it).
 
 <!-- SNIP:OK -->
 ```rust
@@ -111,6 +183,21 @@ fn main() {
 **Gotcha:** `..=` on reversed bounds (`5..=1`) iterates zero times (no panic).
 **Checkpoint:** `0..0`? *(empty iterator)*
 
+
+**Quick check** (try it before peeking):
+
+MCQ · A]** Which range form's *type* is missing from §9.5's inventory,
+and is `..` itself an iterator?
+A) `RangeToInclusive`; no — `RangeFull` is not `Iterator`
+B) `RangeFrom`; yes  C) `RangeTo`; yes  D) none missing; yes.
+
+<details>
+<summary>Answer</summary>
+
+A.
+
+</details>
+
 ### 9.6 Paths & Turbofish
 
 **Idea:** `::` separates path segments (`std::collections::HashMap`). Turbofish `::<T>` pins generic arguments: `Vec::<i32>::new()`, collect targets.
@@ -128,6 +215,20 @@ fn main() {
 **Try it:** empty `collect()` without annotation → E0282; fix with turbofish or annotation.
 **Gotcha:** turbofish in expression position can be required where inference stalls.
 **Checkpoint:** `collect::<Vec<_>>()` turbofish does what? *(pins the collection type)*
+
+
+**Quick check** (try it before peeking):
+
+Predict · B]** `let v = [1,2].iter().collect();` with no annotation:
+exact compiler verdict (error code gist) and the two one-line fixes.
+
+<details>
+<summary>Answer</summary>
+
+`E0282` type annotations needed (cannot infer `collect` target).
+Fixes: `let v: Vec<i32> = …` or `.collect::<Vec<_>>()`.
+
+</details>
 
 ### 9.7 `as` Casts (And Their Traps)
 
@@ -149,6 +250,26 @@ fn main() {
 **Try it:** negative float `as u8` — predict, verify (saturates since 1.45).
 **Gotcha:** float→int `as` saturates at bounds; int→int `as` wraps. Different traps!
 **Checkpoint:** Safe widening `u8 as u16` vs narrowing — which needs `TryFrom`? *(narrowing)*
+
+
+**Quick check** (try it before peeking):
+
+Fix · A ★]** Sensor code: `let code: u8 = reading_f32 as u8;` where
+`reading_f32` can be `NaN`, `-3.0`, or `300.0`. State the three current
+results and rewrite the conversion (≤3 lines) so out-of-range is an `Err`,
+not a silent `0`/`255`.
+
+<details>
+<summary>Answer</summary>
+
+Current: `NaN → 0`, `-3.0 → 0`, `300.0 → 255`. Fix sketch:
+```text
+if !reading_f32.is_finite() { return Err(..); }
+u8::try_from(reading_f32 as i32).map_err(|_| ..)
+```
+(validate range first; never let `as` saturate silently).
+
+</details>
 
 ### 9.8 Pattern Forms I: Literals, Bindings, Wildcard
 
@@ -172,6 +293,25 @@ fn main() {
 **Try it:** `let _ = compute();` drops immediately — when is that a bug vs intent?
 **Gotcha:** `_` in a pattern *discards*; `_x` binds but silences unused warnings (still alive).
 **Checkpoint:** `let _x = 5;` usable? *(yes — named, just warning-free)*
+
+
+**Quick check** (try it before peeking):
+
+Write-3-lines · A]** Write 3 lines proving `let _ = guard();` drops at
+statement end while `let _g = guard();` drops at scope end, using a `Drop`
+impl that prints.
+
+<details>
+<summary>Answer</summary>
+
+```text
+struct G(&'static str);
+impl Drop for G { fn drop(&mut self) { println!("drop {}", self.0); } }
+fn main() { let _ = G("A"); println!("here"); } // drop A, then "here"
+```
+(`_g` variant prints `here` first, drops at scope end.)
+
+</details>
 
 ### 9.9 Pattern Forms II: Struct/Tuple/Slice
 
@@ -200,6 +340,19 @@ fn main() {
 **Try it:** `[a, b, ..]` on a 2-element slice — which arm matches?
 **Gotcha:** struct pattern without `..` must name *every* field (or `..`).
 **Checkpoint:** Rename a field in a pattern? *(field: binding, e.g. `y: yy`)*
+
+
+**Quick check** (try it before peeking):
+
+Predict · B ★]** (a) `let [first, .., last] = [1,2,3,4];` — values of
+`first`/`last`? (b) Does `[a, b, ..]` match a 2-element slice in a `match`?
+
+<details>
+<summary>Answer</summary>
+
+(a) `first = 1`, `last = 4`. (b) Yes — matches; the `..` rest is empty.
+
+</details>
 
 ### 9.10 Pattern Forms III: Ranges, Or, Guards, `@`, References
 
@@ -234,9 +387,29 @@ fn main() {
 **Gotcha:** writing `ref x` on an implicitly-borrowing pattern is a 2024 compile error.
 **Checkpoint:** Guard fails → ? *(falls through to next arm)*
 
+
+**Quick check** (try it before peeking):
+
+Fix · A]** This fails in edition 2024:
+```text
+match &p { Point { ref x, y } => println!("{x} {y}") }
+```
+Give the minimal corrected pattern and explain in one clause why `ref` is
+rejected here but allowed in `&Point { ref x, y }`.
+
+<details>
+<summary>Answer</summary>
+
+Corrected: `match &p { Point { x, y } => … }` (drop `ref`; ergonomics
+already binds `x: &i32`). Why: the pattern is *implicitly borrowing* — adding
+explicit `ref` is the hard error; with an explicit `&` in the pattern
+(`&Point { ref x, .. }`) the binding mode is explicit and `ref` is allowed.
+
+</details>
+
 ### 9.11 Boxes & Deref Patterns (2024 Reality)
 
-**Idea:** `box` patterns were **removed** in 1.100 (syntax error). Deref patterns (`deref!(x)`) are still unstable. On stable: match on the inner value (`*boxed`, `Box::into_inner`) or bind the whole `Box`.
+**Idea:** `box` patterns were **removed** in 1.100 (syntax error). Deref patterns (feature `deref_patterns`) are still unstable. On stable: match on the inner value by dereferencing (`*boxed`) or bind the whole `Box`. (`Box::into_inner` is still unstable — `E0658` — don't reach for it.)
 
 <!-- SNIP:OK -->
 ```rust
@@ -254,6 +427,20 @@ fn main() {
 **Try it:** `let box x = b;` — read the removal error; rewrite with `*b`.
 **Gotcha:** `box` the *keyword* is still reserved (`let box = 5;` errors; use `r#box`).
 **Checkpoint:** Stable way to pattern-match inside a `Box`? *(deref the box: `match &*b`)*
+
+
+**Quick check** (try it before peeking):
+
+MCQ · A ★]** Following §9.11's prose literally, `Box::into_inner(b)`:
+A) Works on stable 1.100.1  B) `E0658` unstable (`box_into_inner`) — use `*b`
+C) Removed with box patterns  D) Needs `#[feature(box_patterns)]`.
+
+<details>
+<summary>Answer</summary>
+
+B.
+
+</details>
 
 ### 9.12 Expression Shapes (Blocks, Closures, Struct Update)
 
@@ -274,6 +461,27 @@ fn main() {
 **Try it:** `try { … }` block — read the unstable error; note it in your notebook as “not stable”.
 **Gotcha:** struct update with a non-`Copy` field moves it — `base` is partially moved after.
 **Checkpoint:** Block with trailing `;` type? *(())*
+
+**Quick check** (try it before peeking):
+
+Predict · A ★]**
+```text
+let base = Cfg { verbose: false, retries: 3 }; // both fields Copy
+let loud = Cfg { verbose: true, ..base };
+println!("{}", base.retries);
+```
+Exact verdict/stdout?
+
+<details>
+<summary>Answer</summary>
+
+Compiles; prints `3`. Both fields are `Copy`, so `..base` copies —
+`base` is **not** partially moved in this example (contrast a `String` field).
+
+---
+
+</details>
+
 
 ---
 
