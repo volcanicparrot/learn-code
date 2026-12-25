@@ -346,7 +346,7 @@ let _ = label;
 | guard | `x if x > 0` | extra condition |
 | @ binding | `n @ 1..=5` | bind whole + subpattern |
 | reference | `&x`, `&mut x` | match through a reference (match ergonomics) |
-| box | *removed in 1.100* — `box` patterns are a syntax error now | deref patterns are **still unstable** (`deref_patterns`); on stable match on the inner value (`*boxed`, `Box::into_inner`) or bind the whole `Box` |
+| box | *removed in 1.100* - `box` patterns are a syntax error now | deref patterns are **still unstable** (`deref_patterns`); `Box::into_inner` is **also unstable** (E0658 `box_into_inner` on 1.100.1) — on stable, match on the inner value (`*boxed`) or bind the whole `Box` |
 
 `matches!(x, Some(_))` → bool shortcut. `let Some(v) = opt else { … };`
 (let-else, stable 1.65): diverging `else` narrows the type afterwards.

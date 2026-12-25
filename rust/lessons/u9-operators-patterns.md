@@ -31,25 +31,26 @@ fn main() {
 ```
 
 **Do it now (60 seconds, before scrolling):** `checked_div(0)` on `10u8` — what happens?
-**Gotcha:** overflow panic is the overflow-checks setting, not "release" itself (embedded release profiles often re-enable checks; `panic=abort` changes the surface). Division traps (`x/0`, `MIN/-1`) panic in every profile — use `checked_div` where inputs are untrusted.
+**Gotcha:** overflow panic is the overflow-checks setting, not "release" itself (embedded release profiles often re-enable checks; `panic=abort` changes the surface). Runtime division traps (`x/0`, runtime `MIN/-1`) panic in every profile — literal `i32::MIN / -1` is compile-denied instead. Use `checked_div` where inputs are untrusted.
 **Checkpoint:** Which mode for a counter that must never exceed 255? *(saturating)*
+
 
 
 **Quick check** (try it before peeking):
 
-Predict · A ★]** Exact results: (a) `10u8.checked_div(0)`;
-(b) in a **release** (`-O`) build, `i32::MIN / -1` inside `catch_unwind`;
-(c) redirect: `255u8 + 1u8` as literals — stdout or compiler verdict?
+Arithmetic & Overflow — MCQ · A ★**
+Which row is fully correct?
+A. `10u8.checked_div(0)` panics; release `i32::MIN / -1` (literal) panics and is catchable; `255u8 + 1u8` literals evaluate by wrapping
+B. `10u8.checked_div(0)` is `None`; runtime-operand `i32::MIN / -1` panics in both profiles; the literal expression is compile-denied by `unconditional_panic`
+C. `10u8.checked_div(0)` is `None`; `i32::MIN / -1` wraps to `i32::MIN` in release; literal overflow is a runtime panic
+D. All three are `None`
 
 <details>
 <summary>Answer</summary>
 
-(a) `None`. (b) Still panics ("attempt to divide with overflow") —
-caught by `catch_unwind` as `Err` **in release too**. (c) Compiler error,
-`#[deny(arithmetic_overflow)]` ("this arithmetic operation will overflow").
+MCQ B.** ★ `checked_div(0)` → `None` (`u91_modes`). Runtime-operand `MIN/-1` and `MIN%-1` panic in `-O` too, catchable (`x_mindiv_runtime_release`, `x_minmod_runtime_release`). The *literal* `i32::MIN / -1` is compile-denied by `#[deny(unconditional_panic)]` (`x_mindiv_literal_compile`) — the lesson key's "still panics… in release too" is false for the code as written. Literal `255u8+1u8` denied `arithmetic_overflow` (`u91_literal_overflow`).
 
 </details>
-
 ### 9.2 Bitwise Ops & Shifts
 
 **Idea:** `<< >> & | ^ !` on integers. `!x` is bitwise NOT (no `~` in Rust; on `bool`, `!` is logical NOT). Shifts panic on overshift in debug; with overflow-checks off the shift amount **masks** (`1u8 << 8 == 1`, same as `wrapping_shl`) — mask the amount yourself for register code. `>>` on signed types is arithmetic (`-16i32 >> 2 == -4`), on unsigned logical. `&`/`|` on bools are logical only when operands are bool (`&&`/`||` short-circuit).
@@ -72,22 +73,18 @@ fn main() {
 **Checkpoint:** `!0u8`? *(255)*
 
 
+
 **Quick check** (try it before peeking):
 
-Fix · A ★]** Firmware writes `PORT |= (1u8 << n)` with `n` from a
-protocol byte, `n` possibly ≥ 8. (a) Debug verdict? (b) Release result for
-`n = 8`? (c) The one-call fix that makes the intent explicit.
+Bitwise & Shifts — Predict · A ★**
+With `n` a *runtime* `u8` equal to 8 (not a literal): predict `1u8 << n` in (a) debug and (b) `-O` builds, and (c) `1u8.wrapping_shl(8)` in either.
 
 <details>
 <summary>Answer</summary>
 
-(a) Debug: panic "attempt to shift left with overflow" (or compile
-error if the shift is const-provable). (b) Release: amount masked,
-`1u8 << 8 == 1` — wrong bit set silently. (c) Mask explicitly:
-`1u8 << (n & 7)` — or better `1u8.wrapping_shl(n as u32)` to state intent.
+Predict.** (a) debug: rc 101 "attempt to shift left with overflow"; (b) `-O`: `shift8=1`; (c) `wrapping_shl` = `1` (`x_shift_runtime_debug/release`). ★ With a literal `8` both profiles compile-deny (`u92_shiftmask_release_redo`).
 
 </details>
-
 ### 9.3 Comparison & Equality
 
 **Idea:** `== != < > <= >=` need `PartialEq`/`PartialOrd`. No chaining (`a < b < c` doesn’t parse — write `a < b && b < c`). Derive `PartialEq`/`Eq`/`PartialOrd`/`Ord` for your types.
@@ -110,20 +107,23 @@ fn main() {
 **Checkpoint:** `(1..=5).contains(&3)` — which trait family? *(`PartialOrd` — `RangeInclusive::contains` needs only a partial order, so float ranges work too: `(1.0f64..=5.0).contains(&3.0)` is `true`, NaN is `false`.)*
 
 
+
 **Quick check** (try it before peeking):
 
-MCQ · A]** `(1.0f64..=5.0).contains(&3.0)`:
-A) Does not compile — ranges need `Ord`  B) Compiles (`PartialOrd` bounds the
-trait) and is `true`  C) Compiles and panics on NaN bounds  D) Needs `Eq`.
+Comparison & Equality — Fix · A**
+Two broken lines:
+```text
+println!("{}", 1 < 2 < 3);
+#[derive(PartialEq, Eq)] struct W(f64);
+```
+Give the compiler's verdict on each and the corrected form of each (comparison via `&&`; float wrapper via `PartialOrd` + `partial_cmp`).
 
 <details>
 <summary>Answer</summary>
 
-B (`RangeInclusive<T: PartialOrd>`; NaN *endpoint* comparisons yield
-false membership, no panic).
+Fix.** Chain: error "comparison operators cannot be chained" (`u93_chain`) → `1 < 2 && 2 < 3`. Float `Eq` derive: E0277 "`f64: Eq` is not satisfied" → use `PartialOrd`, `partial_cmp` = `None` for NaN (`z_cp_93_float_eqderive`, `w93_fix_chain_float` prints `true / None`).
 
 </details>
-
 ### 9.4 Assignment Compound Ops
 
 **Idea:** `=`, `+=`, `-=`, `*=`, `/=`, `%=`, `<<=`, `>>=`, `&=`, `|=`, `^=` — statements returning `()`. There is no `++`/`--`.
@@ -143,26 +143,23 @@ fn main() {
 **Checkpoint:** `let mut y = (x += 1);` type of `y`? *(() — assignment is a statement)*
 
 
+
 **Quick check** (try it before peeking):
 
-Write-3-lines · A ★]** Write 3 lines that demonstrate, with printed
-side effects, that in `arr[idx()] += rhs();` the RHS runs *before* `idx()`,
-and `idx()` runs exactly once.
+Compound Assignment — Write-3 · A ★**
+Write 3 lines that print side effects proving evaluation order in `arr[idx()] += rhs();` (which prints first? how many times does `idx()` run?).
 
 <details>
 <summary>Answer</summary>
 
-```text
-fn rhs() -> i32 { print!("rhs "); 5 }
-fn idx() -> usize { print!("idx "); 0 }
-arr[idx()] += rhs(); // prints: rhs idx  (idx exactly once)
-```
+Write-3.**```text
+arr[idx()] += rhs();  // prints: rhs idx
+````u94_rhs_order` prints `rhs idx  val=5` — RHS first, `idx()` exactly once.
 
 </details>
-
 ### 9.5 Ranges (All Forms)
 
-**Idea:** `a..b` (exclusive), `a..=b` (inclusive), `a..`, `..b`, `..=b`, `..` — types `Range`, `RangeInclusive`, `RangeFrom`, `RangeTo`, `RangeToInclusive`, `RangeFull`. Every form except `RangeFull` (`..` alone) is an `Iterator` where sensible; `..` by itself is not iterable (no element type until context constrains it).
+**Idea:** `a..b` (exclusive), `a..=b` (inclusive), `a..`, `..b`, `..=b`, `..` — types `Range`, `RangeInclusive`, `RangeFrom`, `RangeTo`, `RangeToInclusive`, `RangeFull`. Only three are iterators: `Range`, `RangeInclusive`, `RangeFrom`. `RangeTo`, `RangeToInclusive`, and `RangeFull` are **not** `Iterator`s (E0277 — they have no element type until context constrains them).
 
 <!-- SNIP:OK -->
 ```rust
@@ -184,20 +181,22 @@ fn main() {
 **Checkpoint:** `0..0`? *(empty iterator)*
 
 
+
 **Quick check** (try it before peeking):
 
-MCQ · A]** Which range form's *type* is missing from §9.5's inventory,
-and is `..` itself an iterator?
-A) `RangeToInclusive`; no — `RangeFull` is not `Iterator`
-B) `RangeFrom`; yes  C) `RangeTo`; yes  D) none missing; yes.
+Ranges — MCQ · A ★**
+Which range types implement `Iterator` on 1.100.1?
+A. All six forms
+B. `Range`, `RangeInclusive`, `RangeFrom` only — `RangeTo`, `RangeToInclusive`, `RangeFull` do not
+C. All except `RangeFull`
+D. None of them; ranges are only for indexing
 
 <details>
 <summary>Answer</summary>
 
-A.
+MCQ B.** ★ Per-type probes: Range/RangeInclusive/RangeFrom iterate rc 0; RangeTo E0277, RangeToInclusive E0277, RangeFull E0277 (`y95_iter_*`). Option C is the lesson's printed claim — compiled false. (And §9.5's own inventory *does* contain `RangeToInclusive`; SYNTAX §6's table is the one missing it.)
 
 </details>
-
 ### 9.6 Paths & Turbofish
 
 **Idea:** `::` separates path segments (`std::collections::HashMap`). Turbofish `::<T>` pins generic arguments: `Vec::<i32>::new()`, collect targets.
@@ -217,19 +216,21 @@ fn main() {
 **Checkpoint:** `collect::<Vec<_>>()` turbofish does what? *(pins the collection type)*
 
 
+
 **Quick check** (try it before peeking):
 
-Predict · B]** `let v = [1,2].iter().collect();` with no annotation:
-exact compiler verdict (error code gist) and the two one-line fixes.
+Turbofish — Predict · A ★**
+```text
+fn main() { let v = [1, 2].iter().collect(); println!("{:?}", v); }
+```
+Predict the exact error code and gist, then give the two one-line fixes.
 
 <details>
 <summary>Answer</summary>
 
-`E0282` type annotations needed (cannot infer `collect` target).
-Fixes: `let v: Vec<i32> = …` or `.collect::<Vec<_>>()`.
+Predict.** ★ E0283 "type annotations needed … type must be known at this point" for the `Debug`-print form (`y96_collect_debuguse`) and unused form (`y96_collect_unused`). E0282 occurs only with a `.len()`-style use (`y96_collect_lenuse`). Fixes both compile: annotation or `.collect::<Vec<_>>()` → `[1, 2] [1, 2]` (`u96_collect_fixed`).
 
 </details>
-
 ### 9.7 `as` Casts (And Their Traps)
 
 **Idea:** `x as u32` — lossy, truncating, platform-dependent for pointers. Prefer `From`/`TryFrom`/`try_into()` for values; `as` is for enums→ints, pointer casts (unsafe nets), float→int truncation you *intend*.
@@ -252,25 +253,18 @@ fn main() {
 **Checkpoint:** Safe widening `u8 as u16` vs narrowing — which needs `TryFrom`? *(narrowing)*
 
 
+
 **Quick check** (try it before peeking):
 
-Fix · A ★]** Sensor code: `let code: u8 = reading_f32 as u8;` where
-`reading_f32` can be `NaN`, `-3.0`, or `300.0`. State the three current
-results and rewrite the conversion (≤3 lines) so out-of-range is an `Err`,
-not a silent `0`/`255`.
+`as` Casts — Fix · A ★**
+Sensor code: `let code: u8 = reading_f32 as u8;` with `reading_f32` possibly `NaN`, `-3.0`, `300.0`, or `-0.5`. State the four current results of the `as` cast, explain why the §9.7 answer-key sketch (`u8::try_from(reading_f32 as i32)` after a finite check) still fails one case, and give a correct ≤3-line conversion whose out-of-range results are all `Err`.
 
 <details>
 <summary>Answer</summary>
 
-Current: `NaN → 0`, `-3.0 → 0`, `300.0 → 255`. Fix sketch:
-```text
-if !reading_f32.is_finite() { return Err(..); }
-u8::try_from(reading_f32 as i32).map_err(|_| ..)
-```
-(validate range first; never let `as` saturate silently).
+Fix.** `as` results: NaN→0, −3.0→0, 300.0→255, −0.5→0 (`u97_casts`). ★ Lesson sketch compiled: `-0.5 -> Ok(0)` (`z97_fixsketch`) — silent truncation through `as i32`. Correct: reject non-finite or out-of-float-range first, then cast (`w97_corrected`: all four → `Err`, `254.9→Ok(254)`).
 
 </details>
-
 ### 9.8 Pattern Forms I: Literals, Bindings, Wildcard
 
 **Idea:** literals (`1`, `'a'`, `true`, `"s"`), bindings (`x`, `mut x`, `ref x`, `ref mut x`), wildcard `_` (ignore, binds nothing).
@@ -295,24 +289,18 @@ fn main() {
 **Checkpoint:** `let _x = 5;` usable? *(yes — named, just warning-free)*
 
 
+
 **Quick check** (try it before peeking):
 
-Write-3-lines · A]** Write 3 lines proving `let _ = guard();` drops at
-statement end while `let _g = guard();` drops at scope end, using a `Drop`
-impl that prints.
+Patterns I — Write-3 · B**
+Write 3 lines (with a printing `Drop` impl) proving `let _ = Guard` drops at statement end while `let _g = Guard` drops at scope end. Give both output sequences.
 
 <details>
 <summary>Answer</summary>
 
-```text
-struct G(&'static str);
-impl Drop for G { fn drop(&mut self) { println!("drop {}", self.0); } }
-fn main() { let _ = G("A"); println!("here"); } // drop A, then "here"
-```
-(`_g` variant prints `here` first, drops at scope end.)
+Write-3.** `w98_write3_both` prints `drop A / hereA / hereB / drop B` — `_` drops immediately, `_g` at scope end.
 
 </details>
-
 ### 9.9 Pattern Forms II: Struct/Tuple/Slice
 
 **Idea:** destructure by shape: tuples, tuple structs/enum variants, structs with `..` rest, slices with positional + rest (`[first, .., last]`). `[String]` is **not** a pattern.
@@ -342,18 +330,21 @@ fn main() {
 **Checkpoint:** Rename a field in a pattern? *(field: binding, e.g. `y: yy`)*
 
 
+
 **Quick check** (try it before peeking):
 
-Predict · B ★]** (a) `let [first, .., last] = [1,2,3,4];` — values of
-`first`/`last`? (b) Does `[a, b, ..]` match a 2-element slice in a `match`?
+Patterns II — MCQ · A**
+(a) `let [first, .., last] = [1, 2, 3, 4];` gives `first`/`last` = ?
+A. `1` / `4`  B. `1` / `3`  C. compile error (slice patterns need `&[ ]`)  D. `2` / `4`
+(b) Does `[a, b, ..]` match a 2-element array in a `match`?
+A. No — `..` requires at least one element  B. Yes — the rest is empty
 
 <details>
 <summary>Answer</summary>
 
-(a) `first = 1`, `last = 4`. (b) Yes — matches; the `..` rest is empty.
+MCQ.** (a) A (`1`/`4` — `y99_slice_fixed` family). (b) B — yes, matches with empty rest (prints `7,8`; `_` arm then unreachable-warn).
 
 </details>
-
 ### 9.10 Pattern Forms III: Ranges, Or, Guards, `@`, References
 
 **Idea:** range patterns incl. char ranges, or-patterns, guards, `@` whole-value bindings, reference patterns (`&x`, `&mut x`) with match ergonomics (no explicit `ref` in 2024 on implicitly-borrowing patterns).
@@ -388,25 +379,23 @@ fn main() {
 **Checkpoint:** Guard fails → ? *(falls through to next arm)*
 
 
+
 **Quick check** (try it before peeking):
 
-Fix · A]** This fails in edition 2024:
+Patterns III — Predict · A ★**
 ```text
-match &p { Point { ref x, y } => println!("{x} {y}") }
+fn classify(n: i32) -> &'static str { match n {
+    1 | 2 | 3 => "low", 4..=9 => "mid", n @ 10..=19 => "teens",
+    x if x < 0 => "neg", _ => "other" } }
 ```
-Give the minimal corrected pattern and explain in one clause why `ref` is
-rejected here but allowed in `&Point { ref x, y }`.
+Predict `classify(5)`, `classify(-1)`, `classify(11)` in order. Which arm mechanism makes the middle answer reach the guard arm?
 
 <details>
 <summary>Answer</summary>
 
-Corrected: `match &p { Point { x, y } => … }` (drop `ref`; ergonomics
-already binds `x: &i32`). Why: the pattern is *implicitly borrowing* — adding
-explicit `ref` is the hard error; with an explicit `&` in the pattern
-(`&Point { ref x, .. }`) the binding mode is explicit and `ref` is allowed.
+Predict.** `pos other big` (`z_cp_910_guard_fallthrough` for 5/−1/11): 5 fails the `x>10` guard and falls through; −1 fails both guards (`x>0` false) and reaches `_`.
 
 </details>
-
 ### 9.11 Boxes & Deref Patterns (2024 Reality)
 
 **Idea:** `box` patterns were **removed** in 1.100 (syntax error). Deref patterns (feature `deref_patterns`) are still unstable. On stable: match on the inner value by dereferencing (`*boxed`) or bind the whole `Box`. (`Box::into_inner` is still unstable — `E0658` — don't reach for it.)
@@ -429,19 +418,22 @@ fn main() {
 **Checkpoint:** Stable way to pattern-match inside a `Box`? *(deref the box: `match &*b`)*
 
 
+
 **Quick check** (try it before peeking):
 
-MCQ · A ★]** Following §9.11's prose literally, `Box::into_inner(b)`:
-A) Works on stable 1.100.1  B) `E0658` unstable (`box_into_inner`) — use `*b`
-C) Removed with box patterns  D) Needs `#[feature(box_patterns)]`.
+Box Patterns — Fix · A**
+```text
+let b: Box<i32> = Box::new(42);
+match b { box 42 => println!("the answer"), _ => println!("other") }
+```
+Give the compiler's verdict, then the stable rewrite and its output.
 
 <details>
 <summary>Answer</summary>
 
-B.
+Fix.** Error: "`box` patterns have been removed (feature `box_patterns`)" (`u911_boxpat`). Rewrite `match &*b { 42 => … }` prints `the answer` then `unbox` prints `7` (`u911_unbox`). `Box::into_inner` would be E0658 (`u911_boxinto`) — do not "fix" it that way (SYNTAX §5 suggests it; see S5a).
 
 </details>
-
 ### 9.12 Expression Shapes (Blocks, Closures, Struct Update)
 
 **Idea:** blocks `{ … }` are expressions (tail value); closures `|x| …` / `move |x| …`; struct update `T { a: 1, ..base }`; `async { }`, `unsafe { }`, `try { }` (unstable — don’t use). Temporaries drop by 2024 tail-expr rules.
@@ -462,27 +454,20 @@ fn main() {
 **Gotcha:** struct update with a non-`Copy` field moves it — `base` is partially moved after.
 **Checkpoint:** Block with trailing `;` type? *(())*
 
+
 **Quick check** (try it before peeking):
 
-Predict · A ★]**
-```text
-let base = Cfg { verbose: false, retries: 3 }; // both fields Copy
-let loud = Cfg { verbose: true, ..base };
-println!("{}", base.retries);
-```
-Exact verdict/stdout?
+Expression Shapes — Write-3 · B**
+Write 3 lines producing: block-expression value `4`, closure result `42`, and a struct-update `loud` from `base` (both fields `Copy`) — then print `base.retries`. Predict the full output line.
 
 <details>
 <summary>Answer</summary>
 
-Compiles; prints `3`. Both fields are `Copy`, so `..base` copies —
-`base` is **not** partially moved in this example (contrast a `String` field).
+Write-3.** `w912_write3` prints `4 42 true 3`. Both fields `Copy`, so `..base` copies and `base.retries` remains usable; with a `String` field the same shape is E0382 partial-move (`u912_partialmove`).
 
 ---
 
 </details>
-
-
 ---
 
 **Next:** [Unit 10 — Standard Library Tour](u10-stdlib-tour.md) ·

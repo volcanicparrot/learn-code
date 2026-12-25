@@ -6,128 +6,126 @@ then check `u06-answer-key.md`. Pass bar: 80%. Re-drill misses.
 
 ## Q1 (lesson 6.1)
 
-`T: 'a` in plain words:
-    A. `T` must be a reference
-    B. nothing inside `T` may point at data that dies before period `'a` ends
-    C. `T` runs for exactly `'a` seconds
-    D. `T` must implement `Display`
+Lifetime Bounds — MCQ · A ★**
+`T: 'a` on a generic parameter means:
+A. `T` outlives `'a` because `T` contains no reference that dies before `'a` ends
+B. `T` must be a reference type
+C. `T` lives for exactly `'a` seconds
+D. `T` must implement `Display`
+E. `T` itself must be declared with lifetime `'a`
 
 ## Q2 (lesson 6.2)
 
-`for<'a> Fn(&'a str) -> &'a str`
-    promises:
-    A. it works for one specific lifetime the compiler picks
-    B. it works for *every* lifetime `'a` a caller brings
-    C. it never takes references
-    D. it is identical to `dyn Fn`
+Higher-Ranked Trait Bounds — Predict · A ★**
+```text
+fn apply_twice<F>(f: F, s: &str) -> String
+where F: for<'a> Fn(&'a str) -> &'a str { f(f(s)).to_string() }
+fn trim(s: &str) -> &str { s.trim() }
+fn main() { println!("{}", apply_twice(trim, "  hi  ")); }
+```
+Predict the exact stdout. Then say which single bound change (drop the `for<'a>`) changes the *contract* even though this program still compiles.
 
 ## Q3 (lesson 6.3)
 
-This trait is missing the bound the lesson insists
-    on. Add it:
-    ```text
-    trait Lending { type Item<'a>; fn next_ref(&mut self) -> Option<Self::Item<'_>>; }
-    ```
+GATs — Fix · A ★**
+This trait is rejected. Give the one-line fix and quote the first words of the compiler's error *before* fixing:
+```text
+trait Lending { type Item<'a>; fn next_ref(&mut self) -> Option<Self::Item<'_>>; }
+```
 
 ## Q4 (lesson 6.4)
 
-The lesson's `main` prints
-    `Token.act()` and `"hello".shout()`. Output?
-    A. `go HELLO!`  B. `go hello`  C. `HELLO! go`  D. compile error — sealed blocks `main` too
+Sealed & Extension Traits — Write-3 · B**
+In three lines (plus the trait definitions already in §6.4), wire up: a sealed `Token` whose `act()` returns `"go"`, and a `Shout` extension on `str` — then print both from `main`.
 
 ## Q5 (lesson 6.5)
 
-`let m = kv!["a" => 1, "b" => 2,];`
-    (trailing comma included). Which assertion is safe?
-    A. `println!("{:?}", m)` prints in that exact order
-    B. `m.len() == 2 && m["a"] == 1`
-    C. `m["c"] == 0`
-    D. the trailing comma is a compile error
+`macro_rules!` Basics — MCQ · A**
+`let m = kv!["a" => 1, "b" => 2,];` (trailing comma present). Which assertion is safe?
+A. `println!("{:?}", m)` prints the pairs in insertion order
+B. `m.len() == 2 && m["a"] == 1`
+C. `m["c"] == 0`
+D. The trailing comma makes it a compile error
 
 ## Q6 (lesson 6.6)
 
-Difference between a *derive* and an
-    *attribute* macro:
-    A. derives add trait implementations; attribute macros rewrite the fn/item
-    B. derives run at runtime; attributes at compile time
-    C. derives need `unsafe`; attributes don't
-    D. there is no difference
+Proc Macros — Predict · B**
+```text
+#[derive(Debug)] struct P { x: i32, y: i32 }
+fn main() { println!("{:?}", P { x: 1, y: 2 }); }
+```
+Predict stdout, and name which lines an expansion would still need you to have written yourself.
 
 ## Q7 (lesson 6.7)
 
-The lesson's `main`
-    prints `{FOUR}`, `b.data` (after `fill(9)`), and `b.len()`. Output?
-    A. `4 [9, 9, 9] len=3`  B. `2 [0, 0, 0] len=3`
-    C. `4 [9, 9, 9] len=0`  D. compile error — `const fn` can't be called at runtime
+`const fn` & Const Generics — Fix · A ★**
+```text
+const fn mk() -> Vec<i32> { let mut v = Vec::new(); v.push(1); v }
+fn main() { println!("{:?}", mk()); }
+```
+This fails. Name the error, then give the minimal corrected program (same output) and say *why* the fix must leave `const fn`.
 
 ## Q8 (lesson 6.8)
 
-A *feature* vs `debug_assertions`:
-    A. both are written in Rust code
-    B. feature = opt-in Cargo.toml switch (may enable a dependency);
-       `debug_assertions` = a fact about the build profile (debug vs release)
-    C. feature affects runtime speed; `debug_assertions` selects crates
-    D. they are synonyms
+`#[cfg]` & Features — Write-3 · A**
+Write the §6.8 two-definitions pattern for `mode() -> &'static str` returning `"debug"` / `"release"` on `cfg(debug_assertions)`, plus the `main` print. State the output under (a) plain `rustc` and (b) `rustc -O`.
 
 ## Q9 (lesson 6.9)
 
-Why isn't `async fn` in traits `dyn`-compatible?
-    A. async functions are banned in traits
-    B. each impl returns a different opaque future type — no single vtable
-       signature exists
-    C. `dyn` cannot hold `String`s
-    D. futures are always `Sync`, and `dyn` requires `!Sync`
+AFIT — MCQ · A ★**
+Why is `async fn` in a trait not dyn-compatible?
+A. `async fn` is banned in traits
+B. Each impl returns a distinct opaque future type, so no single vtable entry type exists
+C. `dyn` cannot hold `String`
+D. Futures are always `Sync` and `dyn` requires `!Sync`
+E. `async fn` in traits was stabilised only for `dyn` use
 
 ## Q10 (lesson 6.10)
 
-Manually polling the lesson's
-    `OneShot(false)` (first poll sets the flag, returns `Pending`):
-    A. first poll `Ready(42)`, second poll panics
-    B. first poll `Pending`, second poll `Ready(42)`
-    C. both polls `Pending` forever
-    D. `Ready(42)` immediately, flag irrelevant
+`Future` & `poll` — Predict · A**
+`OneShot(false)` (first poll sets the flag, returns `Pending`): predict the results of poll #1 and poll #2 driven manually with `Waker::noop()`.
 
 ## Q11 (lesson 6.11)
 
-A stable `Stream` trait in `std` today (per
-    the lesson)?
-    A. yes — `std::stream::Stream` since 1.75
-    B. no — use `futures::StreamExt` / `tokio-stream`, or `next().await` loops
-    C. yes, but only with `#![feature(stream)]` on stable
-    D. streams were removed in 2024
+`Stream` — Fix · A**
+A learner writes `pub async fn f(s: &dyn std::stream::Stream<Item = i64>)` and `s.next().await`. Give two independent reasons this cannot compile on 1.100.1, then write the corrected version using `futures` (boxed stream) that sums `5, 6, 7`, and state its result.
 
 ## Q12 (lesson 6.12)
 
-Name the five unsafe
-    operations in three lines (grouping allowed), matching the lesson's list.
+Five Unsafe Operations — Write-3 · A**
+List the five unsafe operations, one per line, and for each name the probe in §2.2 that exhibits it.
 
 ## Q13 (lesson 6.13)
 
-Casting between `*const T` and `*mut T`
-    requires an `unsafe` block?
-    A. yes — all pointer casts are unsafe
-    B. no — creating/casting pointers is safe; *dereferencing* is the unsafe op
-    C. yes on Windows only  D. only `*mut → *const` is unsafe
+Raw Pointers & `unsafe extern` — MCQ · B**
+Casting `*const T` ↔ `*mut T` requires an `unsafe` block:
+A. Yes — all pointer casts are unsafe
+B. No — creating/casting raw pointers is safe; dereferencing is the unsafe operation
+C. Yes on Windows only
+D. Only `*mut → *const` is unsafe
 
 ## Q14 (lesson 6.14)
 
-This code reads
-    uninitialised memory. Smallest correct repair?
-    ```text
-    let mut slot: MaybeUninit<i32> = MaybeUninit::uninit();
-    println!("{:?}", unsafe { slot.assume_init() }); // UB here
-    ```
+`MaybeUninit` & `ManuallyDrop` — Predict · A ★**
+```text
+let mut slot: MaybeUninit<i32> = MaybeUninit::uninit();
+slot.write(42);
+println!("{:?}", unsafe { slot.assume_init() });
+println!("{} {}", size_of::<MaybeUninit<i32>>(), size_of::<Option<i32>>());
+```
+Predict both output lines. Then predict `size_of::<Option<String>>()` vs `size_of::<MaybeUninit<String>>()` — same or different?
 
 ## Q15 (lesson 6.15)
 
-`main` calls `bump()` twice on the
-    lesson's counter. Output?
-    A. `1 2`  B. `0 0`  C. `2 2`  D. compile error — deny-by-default blocks `main`
+`static mut` — Fix · A ★**
+```text
+static mut COUNTER: i32 = 0;
+fn main() { unsafe { println!("{}", &COUNTER); } }
+```
+Edition 2024 rejects this even inside `unsafe`. Give the error's lint name, then the sanctioned rewrite (raw pointer + `UnsafeCell`) and its output for two `bump()` calls.
 
 ## Q16 (lesson 6.16)
 
-Rewrite the lesson's
-    `render_all(items: &[&dyn Render]) -> Vec<String>` generically, in three
-    lines (`fn render_all<T: Render>(…)`), and add nothing else. (The gate's
-    deeper parts — HRTB/GAT/macro/unsafe sketches — are rehearsed in Q51–Q64.)
+Advanced Traits Checklist — Write-3 · A**
+Rewrite `render_all(items: &[&dyn Render]) -> Vec<String>` generically in three lines. Name the one call-site change your rewrite forces, and which slice can the `dyn` version accept that yours cannot?
 

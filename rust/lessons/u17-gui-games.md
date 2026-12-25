@@ -105,8 +105,10 @@ the boxed value as a boxed dyn App trait object on the same line.
 //         ].into()
 //     }
 // }
-// fn main() -> iced::Result { iced::application("counter", Model::update, Model::view).run() }
-// (iced 0.14: run(update, view) via the application builder; derive Default for Model.)
+// fn main() -> iced::Result {
+//     iced::application(Model::new, Model::update, Model::view).title("counter").run()
+// }
+// (iced 0.14: application(boot, update, view) + .title(..) — boot is a fn, NOT a title string.)
 fn main() { println!("iced shape — Elm loop: update + view"); }
 ```
 
@@ -371,7 +373,7 @@ fastest to “something moves on screen”.
 fn main() { println!("macroquad shape — immediate draw calls per frame (no retained scene)"); }
 ```
 
-**Do it now (60 seconds, before scrolling):** bouncing ball with velocity + wall bounce (fixed dt from 16.10-style accumulation).
+**Do it now (60 seconds, before scrolling):** bouncing ball with velocity + wall bounce (fixed dt from 17.12's accumulator in this same unit).
 **Checkpoint:** Retained scene graph? *(No — redraw everything each frame)*
 
 
@@ -476,6 +478,9 @@ pub fn svg_to_png_bytes(svg: &str, width: u32, height: u32)
     let mut pixmap = tiny_skia::Pixmap::new(width, height)
         .ok_or("pixmap size must be non-zero")?;
     // resvg 0.51 dropped FitTo: scaling lives in the Transform now.
+    // WARNING: independent x/y scales STRETCH non-square art (verified:
+    // red lands at (50,75) of a 200x100 -> 100x100 render). Use one uniform
+    // scale s = min(w/sw, h/sh) to preserve aspect, as in the Quick check.
     let size = tree.size();
     let transform = tiny_skia::Transform::from_scale(
         width as f32 / size.width(), height as f32 / size.height());

@@ -30,21 +30,23 @@ fn main() {
 **Checkpoint:** `T: 'a` in words? *(T outlives 'a — no refs inside T die before 'a.)*
 
 
+
 **Quick check** (try it before peeking):
 
-`T: 'a` in plain words:
-    A. `T` must be a reference
-    B. nothing inside `T` may point at data that dies before period `'a` ends
-    C. `T` runs for exactly `'a` seconds
-    D. `T` must implement `Display`
+Lifetime Bounds — MCQ · A ★**
+`T: 'a` on a generic parameter means:
+A. `T` outlives `'a` because `T` contains no reference that dies before `'a` ends
+B. `T` must be a reference type
+C. `T` lives for exactly `'a` seconds
+D. `T` must implement `Display`
+E. `T` itself must be declared with lifetime `'a`
 
 <details>
 <summary>Answer</summary>
 
-B.** Contained references must live at least as long as `'a` (J51).
+MCQ A.** `T: 'a` = no contained reference dies before `'a` (probe `u61_holder`).
 
 </details>
-
 ### 6.2 Higher-Ranked Trait Bounds
 
 **Idea:** `for<'a> Fn(&'a str) -> &'a str` — “for *every* lifetime”. Use it when elision would fix one lifetime and the signature needs *any*.
@@ -66,23 +68,24 @@ fn main() { println!("{}", apply_twice(trim, "  hi  ")); }
 **Checkpoint:** `for<'a>` reads as? *(for all lifetimes ’a)*
 
 
+
 **Quick check** (try it before peeking):
 
-`for<'a> Fn(&'a str) -> &'a str`
-    promises:
-    A. it works for one specific lifetime the compiler picks
-    B. it works for *every* lifetime `'a` a caller brings
-    C. it never takes references
-    D. it is identical to `dyn Fn`
+Higher-Ranked Trait Bounds — Predict · A ★**
+```text
+fn apply_twice<F>(f: F, s: &str) -> String
+where F: for<'a> Fn(&'a str) -> &'a str { f(f(s)).to_string() }
+fn trim(s: &str) -> &str { s.trim() }
+fn main() { println!("{}", apply_twice(trim, "  hi  ")); }
+```
+Predict the exact stdout. Then say which single bound change (drop the `for<'a>`) changes the *contract* even though this program still compiles.
 
 <details>
 <summary>Answer</summary>
 
-B.** `for<'a>` = standing order for *every* lifetime (J52), vs elision
-    fixing one.
+Predict `hi`.** `w62_predict_firstword` prints `hi`. Dropping `for<'a>` changes the contract to the elided/late-bound sugar form; this call site still compiles either way (`z62_generic_plain_two_calls` vs `z62_hrtb_two_calls`, both `x|y`) — the lesson never exhibits a call that the plain form rejects, which is the trap.
 
 </details>
-
 ### 6.3 GATs (Generic Associated Types)
 
 **Idea:** associated types can themselves be generic: `type Item<'a> where Self: 'a;` (stable 1.65). This is how lending iterators work.
@@ -109,23 +112,21 @@ fn main() {
 **Checkpoint:** Why can’t a plain associated type do this? *(its lifetime depends on &mut self at call time)*
 
 
+
 **Quick check** (try it before peeking):
 
-This trait is missing the bound the lesson insists
-    on. Add it:
-    ```text
-    trait Lending { type Item<'a>; fn next_ref(&mut self) -> Option<Self::Item<'_>>; }
-    ```
+GATs — Fix · A ★**
+This trait is rejected. Give the one-line fix and quote the first words of the compiler's error *before* fixing:
+```text
+trait Lending { type Item<'a>; fn next_ref(&mut self) -> Option<Self::Item<'_>>; }
+```
 
 <details>
 <summary>Answer</summary>
 
-A-fix:** `trait Lending { type Item<'a> where Self: 'a; fn next_ref(&mut self) -> Option<Self::Item<'_>>; }`
-    — without `where Self: 'a`, the trait is rejected because `Item<'a>` may
-    outlive `Self` (6.3 Try-it).
+Fix.** Error first line: "missing required bound on `Item`". Fix: `type Item<'a> where Self: 'a;` (`u63_gat_nowhere_traitonly` → `u63_gat` compiles, prints `a bb ccc`).
 
 </details>
-
 ### 6.4 Sealed & Extension Traits
 
 **Idea:** sealed = private supertrait nobody outside your crate can impl. Extension trait = your trait adding methods to foreign types (orphan-rule workaround).
@@ -152,21 +153,18 @@ fn main() { println!("{} {}", Token.act(), "hello".shout()); }
 **Checkpoint:** Sealed trait prevents what? *(downstream impls — you control the implementor set)*
 
 
+
 **Quick check** (try it before peeking):
 
-The lesson's `main` prints
-    `Token.act()` and `"hello".shout()`. Output?
-    A. `go HELLO!`  B. `go hello`  C. `HELLO! go`  D. compile error — sealed blocks `main` too
+Sealed & Extension Traits — Write-3 · B**
+In three lines (plus the trait definitions already in §6.4), wire up: a sealed `Token` whose `act()` returns `"go"`, and a `Shout` extension on `str` — then print both from `main`.
 
 <details>
 <summary>Answer</summary>
 
-A (`go HELLO!`).** `Token` is in the sealed set (impl'd inside the crate);
-    `"hello".shout()` works because `Shout` is in scope via the extension trait
-    (J54, 6.4 gotcha).
+Write-3.** `w64_write3` prints `go HI!` (sealed `Tok`, `Shout for str`, `main` prints both). ★ `main` is *inside* the crate, so the sealed impl is legal there; "try impl in main" (§6.4 Do-it-now) fails only for a *downstream* crate — NOT COMPILED downstream.
 
 </details>
-
 ### 6.5 `macro_rules!` Basics
 
 **Idea:** declarative macros match token patterns: `$e:expr`, `$t:ty`, `$i:ident`, `$p:pat`, `$( … )*` repetition. 2024: missing fragment specifier = hard error.
@@ -195,24 +193,22 @@ fn main() {
 **Checkpoint:** `$e:expr` vs `$e:tt`? *(expr = fully parsed expression; tt = one token tree — tt is safer in middles)*
 
 
+
 **Quick check** (try it before peeking):
 
-`let m = kv!["a" => 1, "b" => 2,];`
-    (trailing comma included). Which assertion is safe?
-    A. `println!("{:?}", m)` prints in that exact order
-    B. `m.len() == 2 && m["a"] == 1`
-    C. `m["c"] == 0`
-    D. the trailing comma is a compile error
+`macro_rules!` Basics — MCQ · A**
+`let m = kv!["a" => 1, "b" => 2,];` (trailing comma present). Which assertion is safe?
+A. `println!("{:?}", m)` prints the pairs in insertion order
+B. `m.len() == 2 && m["a"] == 1`
+C. `m["c"] == 0`
+D. The trailing comma makes it a compile error
 
 <details>
 <summary>Answer</summary>
 
-B.** HashMap *iteration/Debug order* is unspecified — the safe assertions
-    are about contents (`len`, lookups), not printed order. Trailing comma is
-    explicitly allowed by the `$(,)?` tail in `kv!` (6.5).
+MCQ B.** HashMap `Debug` order varied across all 6 runs of `z65_hashmap_once`.
 
 </details>
-
 ### 6.6 Proc Macros (Concept)
 
 **Idea:** derive/attribute/function-like macros run at compile time via syn/quote/proc-macro2. You *consume* them (`#[derive]`, `#[tokio::main]`, `#[test]`); writing them is library-author territory. `#[test]` is built-in, not a crate.
@@ -230,23 +226,22 @@ fn main() {}
 **Checkpoint:** Derive vs attribute macro? *(derive adds trait impls; attribute rewrites the fn/item)*
 
 
+
 **Quick check** (try it before peeking):
 
-Difference between a *derive* and an
-    *attribute* macro:
-    A. derives add trait implementations; attribute macros rewrite the fn/item
-    B. derives run at runtime; attributes at compile time
-    C. derives need `unsafe`; attributes don't
-    D. there is no difference
+Proc Macros — Predict · B**
+```text
+#[derive(Debug)] struct P { x: i32, y: i32 }
+fn main() { println!("{:?}", P { x: 1, y: 2 }); }
+```
+Predict stdout, and name which lines an expansion would still need you to have written yourself.
 
 <details>
 <summary>Answer</summary>
 
-A.** Derive adds impls (autocopy, J18); attribute rewrites the item
-    (`#[tokio::main]`, `#[test]` — 6.6 checkpoint).
+Predict `P { x: 1, y: 2 }`.** `w66_derive_predict`. The struct definition and the `println!` stay yours; only the `Debug` impl is generated.
 
 </details>
-
 ### 6.7 `const fn` & Const Generics
 
 **Idea:** `const fn` runs at compile time (or runtime — same code). Const params: `struct Buf<const N: usize>` — size in the type.
@@ -272,22 +267,22 @@ fn main() {
 **Checkpoint:** `N` lives where? *(in the type — `Buf<3>` ≠ `Buf<4>` as types)*
 
 
+
 **Quick check** (try it before peeking):
 
-The lesson's `main`
-    prints `{FOUR}`, `b.data` (after `fill(9)`), and `b.len()`. Output?
-    A. `4 [9, 9, 9] len=3`  B. `2 [0, 0, 0] len=3`
-    C. `4 [9, 9, 9] len=0`  D. compile error — `const fn` can't be called at runtime
+`const fn` & Const Generics — Fix · A ★**
+```text
+const fn mk() -> Vec<i32> { let mut v = Vec::new(); v.push(1); v }
+fn main() { println!("{:?}", mk()); }
+```
+This fails. Name the error, then give the minimal corrected program (same output) and say *why* the fix must leave `const fn`.
 
 <details>
 <summary>Answer</summary>
 
-A (`4 [9, 9, 9] len=3`).** `square(2) = 4` at compile time; `fill(9)`
-    overwrites all three slots at runtime; `len()` is the type's `N = 3`
-    (J57). `const fn` called at runtime is fine — "same code" (6.7 Idea).
+Fix.** E0658 "cannot call conditionally-const method `Vec::<i32>::push` in constant functions" (`u67_const_push_runtime`). Fix: drop `const` (`w67_fix_vec_runtime` prints `[3]`); `Vec::new()` alone is const (`u67_vecnew_constitem` prints `0`).
 
 </details>
-
 ### 6.8 `#[cfg]` & Features
 
 **Idea:** `#[cfg(feature = "x")]`, `#[cfg(debug_assertions)]`, `#[cfg(test)]` gate items. Features are Cargo.toml switches, not code.
@@ -306,23 +301,18 @@ fn main() { println!("{}", with_json()); }
 **Checkpoint:** Feature vs `cfg(debug_assertions)`? *(opt-in dependency switch vs build-profile fact)*
 
 
+
 **Quick check** (try it before peeking):
 
-A *feature* vs `debug_assertions`:
-    A. both are written in Rust code
-    B. feature = opt-in Cargo.toml switch (may enable a dependency);
-       `debug_assertions` = a fact about the build profile (debug vs release)
-    C. feature affects runtime speed; `debug_assertions` selects crates
-    D. they are synonyms
+`#[cfg]` & Features — Write-3 · A**
+Write the §6.8 two-definitions pattern for `mode() -> &'static str` returning `"debug"` / `"release"` on `cfg(debug_assertions)`, plus the `main` print. State the output under (a) plain `rustc` and (b) `rustc -O`.
 
 <details>
 <summary>Answer</summary>
 
-B.** Feature = Cargo.toml opt-in switch; `debug_assertions` = build-profile
-    fact (J58, 6.8 checkpoint).
+Write-3.** (a) `debug` (`z_cp_68_cfg_attr_fn`), (b) `release` with `-O` (`z_cp_68_cfg_attr_fn_O`). Feature half: metaprobe undeclared feature rc 101.
 
 </details>
-
 ### 6.9 Async fn in Traits (AFIT)
 
 **Idea:** traits may declare `async fn` (stable 1.75). The returned future is opaque `impl Future` — **not dyn-compatible**. Box it or use `async-trait` for trait objects.
@@ -353,23 +343,23 @@ fn main() { real_main(); let _ = Local; }
 **Checkpoint:** Why isn’t AFIT dyn-compatible? *(opaque return type per impl — no single vtable signature)*
 
 
+
 **Quick check** (try it before peeking):
 
-Why isn't `async fn` in traits `dyn`-compatible?
-    A. async functions are banned in traits
-    B. each impl returns a different opaque future type — no single vtable
-       signature exists
-    C. `dyn` cannot hold `String`s
-    D. futures are always `Sync`, and `dyn` requires `!Sync`
+AFIT — MCQ · A ★**
+Why is `async fn` in a trait not dyn-compatible?
+A. `async fn` is banned in traits
+B. Each impl returns a distinct opaque future type, so no single vtable entry type exists
+C. `dyn` cannot hold `String`
+D. Futures are always `Sync` and `dyn` requires `!Sync`
+E. `async fn` in traits was stabilised only for `dyn` use
 
 <details>
 <summary>Answer</summary>
 
-B.** Each impl's future is a different opaque type (J59) — there is no
-    single instruction card for the vtable (J14).
+MCQ B.** E0038 probe `u69_afit_dyn`.
 
 </details>
-
 ### 6.10 The `Future` Trait & `poll`
 
 **Idea:** `Future::poll(self: Pin<&mut Self>, cx: &mut Context) -> Poll<T>`. The executor polls; `Waker` (via `cx.waker()`) re-schedules. `Pin` stops moves after first poll.
@@ -400,23 +390,18 @@ fn main() {
 **Checkpoint:** `Ready` vs `Pending`? *(done-with-value vs not-yet — wake me)*
 
 
+
 **Quick check** (try it before peeking):
 
-Manually polling the lesson's
-    `OneShot(false)` (first poll sets the flag, returns `Pending`):
-    A. first poll `Ready(42)`, second poll panics
-    B. first poll `Pending`, second poll `Ready(42)`
-    C. both polls `Pending` forever
-    D. `Ready(42)` immediately, flag irrelevant
+`Future` & `poll` — Predict · A**
+`OneShot(false)` (first poll sets the flag, returns `Pending`): predict the results of poll #1 and poll #2 driven manually with `Waker::noop()`.
 
 <details>
 <summary>Answer</summary>
 
-B.** First poll: flag `false→true`, returns `Pending` (cook not done, bell
-    not yet rung — J60). Second poll: `Ready(42)`.
+Predict.** Poll 1 `Pending`, poll 2 `Ready(42)` (`u610_poll`).
 
 </details>
-
 ### 6.11 `Stream` (When It Exists)
 
 **Idea:** there is **no stable std `Stream` trait yet** (1.100). Use `futures::StreamExt` / `tokio-stream`, or plain `while let Some(x) = s.next().await`.
@@ -442,23 +427,18 @@ pub async fn stream_sum(values: &[i64]) -> i64 {
 **Checkpoint:** `Stream` in std today? *(No — futures/tokio-stream provide it.)*
 
 
+
 **Quick check** (try it before peeking):
 
-A stable `Stream` trait in `std` today (per
-    the lesson)?
-    A. yes — `std::stream::Stream` since 1.75
-    B. no — use `futures::StreamExt` / `tokio-stream`, or `next().await` loops
-    C. yes, but only with `#![feature(stream)]` on stable
-    D. streams were removed in 2024
+`Stream` — Fix · A**
+A learner writes `pub async fn f(s: &dyn std::stream::Stream<Item = i64>)` and `s.next().await`. Give two independent reasons this cannot compile on 1.100.1, then write the corrected version using `futures` (boxed stream) that sums `5, 6, 7`, and state its result.
 
 <details>
 <summary>Answer</summary>
 
-B.** Per the lesson: no stable std `Stream` — `futures`/`tokio-stream`
-    provide it (J61). (Version caveat: §4.)
+Fix.** (1) `std::stream` does not exist: E0433 "cannot find `stream` in `std`" (`zz_std_stream_path`). (2) `&dyn` it anyway: trait-object streams must be boxed. Corrected (futures): `BoxStream` sum prints `18` (asyncprobe `BOXSTREAM`); std-only equivalent polls `Ready(18)` (`w611_fix_stdonly`). Lesson's `stream_sum(&[5,6,7]) == 18` verified in asyncprobe.
 
 </details>
-
 ### 6.12 The Five Unsafe Operations
 
 **Idea:** safe Rust excludes exactly five things, each requiring `unsafe`: (1) dereference raw pointer, (2) call unsafe fn/method, (3) access/modify `static mut`, (4) implement an unsafe trait, (5) access a `union` field. Creating a raw pointer and *defining* an `unsafe fn` are safe themselves.
@@ -477,30 +457,23 @@ fn main() {
 }
 ```
 
-**Do it now (60 seconds, before scrolling):** remove the inner `unsafe {}` — read the 2024 warning (`unsafe_op_in_unsafe_fn` is warn-by-default).
+**Do it now (60 seconds, before scrolling):** remove the inner `unsafe {}` from this *safe* fn — that's a hard E0133 error (in a safe fn there's no warn-by-default path; `unsafe_op_in_unsafe_fn` warns only *inside* an `unsafe fn` body, §8.1). Restore the block after reading the error.
 **Gotcha:** `unsafe extern "C" {}` blocks and `#[unsafe(no_mangle)]` are required spellings in 2024 (bare forms error).
 **Checkpoint:** List the five. *(deref raw ptr · call unsafe fn · static mut access · unsafe trait impl · union field)*
 
 
+
 **Quick check** (try it before peeking):
 
-Name the five unsafe
-    operations in three lines (grouping allowed), matching the lesson's list.
+Five Unsafe Operations — Write-3 · A**
+List the five unsafe operations, one per line, and for each name the probe in §2.2 that exhibits it.
 
 <details>
 <summary>Answer</summary>
 
-B (three lines, five items):**
-    ```text
-    (1) dereference a raw pointer · (2) call an unsafe fn/method
-    (3) access/modify static mut · (4) implement an unsafe trait
-    (5) access a union field
-    ```
-    (6.12 checkpoint verbatim — creating a raw pointer or *defining* an
-    `unsafe fn` are not themselves on the list.)
+Write-3.** (1) dereference raw pointer — `u612_raw`; (2) call unsafe fn/method — `env_setvar2024_unsafe`; (3) access/modify `static mut` — `u615_staticmut_bump`; (4) implement unsafe trait — `z_unsafetrait_safeimpl` E0200 vs correct impl runs; (5) access union field — `z_union_outside` E0133 vs inside runs.
 
 </details>
-
 ### 6.13 Raw Pointers & `unsafe extern`
 
 **Idea:** `*const T`/`*mut T` are just addresses — creating/casting them is safe; dereferencing is op #1. FFI declarations live in `unsafe extern` blocks (2024).
@@ -524,21 +497,22 @@ fn main() { cast_demo(); }
 **Checkpoint:** Casting `*const`↔`*mut` needs `unsafe`? *(No — dereferencing does.)*
 
 
+
 **Quick check** (try it before peeking):
 
-Casting between `*const T` and `*mut T`
-    requires an `unsafe` block?
-    A. yes — all pointer casts are unsafe
-    B. no — creating/casting pointers is safe; *dereferencing* is the unsafe op
-    C. yes on Windows only  D. only `*mut → *const` is unsafe
+Raw Pointers & `unsafe extern` — MCQ · B**
+Casting `*const T` ↔ `*mut T` requires an `unsafe` block:
+A. Yes — all pointer casts are unsafe
+B. No — creating/casting raw pointers is safe; dereferencing is the unsafe operation
+C. Yes on Windows only
+D. Only `*mut → *const` is unsafe
 
 <details>
 <summary>Answer</summary>
 
-B.** Casts/creation safe; dereference is op #1 (J62/J63).
+MCQ B.** `u613_cast` prints `43` on this LE host.
 
 </details>
-
 ### 6.14 `MaybeUninit` & `ManuallyDrop`
 
 **Idea:** `MaybeUninit<T>` = uninitialized memory you may init in place (`write`, then `assume_init`). `ManuallyDrop<T>` suppresses the drop (for FFI ownership handoffs). Both are precision tools — invariants are yours.
@@ -564,29 +538,24 @@ fn main() {
 **Checkpoint:** `MaybeUninit` vs `Option<T>`? *(MaybeUninit = raw, no tag byte; Option tracks validity in the type.)*
 
 
+
 **Quick check** (try it before peeking):
 
-This code reads
-    uninitialised memory. Smallest correct repair?
-    ```text
-    let mut slot: MaybeUninit<i32> = MaybeUninit::uninit();
-    println!("{:?}", unsafe { slot.assume_init() }); // UB here
-    ```
+`MaybeUninit` & `ManuallyDrop` — Predict · A ★**
+```text
+let mut slot: MaybeUninit<i32> = MaybeUninit::uninit();
+slot.write(42);
+println!("{:?}", unsafe { slot.assume_init() });
+println!("{} {}", size_of::<MaybeUninit<i32>>(), size_of::<Option<i32>>());
+```
+Predict both output lines. Then predict `size_of::<Option<String>>()` vs `size_of::<MaybeUninit<String>>()` — same or different?
 
 <details>
 <summary>Answer</summary>
 
-A-fix:** write before you promise:
-    ```text
-    let mut slot: MaybeUninit<i32> = MaybeUninit::uninit();
-    slot.write(42);
-    println!("{:?}", unsafe { slot.assume_init() });
-    ```
-    The SAFETY comment is load-bearing: `assume_init` on unwritten memory is UB
-    (J64). `Option<i32>` would be the safe-memory alternative here.
+Predict.** Line 1 `42`; line 2 `4 8` (`u614_maybeuninit_sizes`). ★ Second part: `Option<String>` = 24 = `MaybeUninit<String>` (niche, no tag) — `z614_sizes2`. The naive "Option always has a tag byte" answer is wrong.
 
 </details>
-
 ### 6.15 `static mut` (2024 Rules)
 
 **Idea:** references to `static mut` are deny-by-default errors (`static_mut_refs`). Use raw pointers (`&raw mut`) + `UnsafeCell`, or `OnceLock`/`LazyLock` for init-once data.
@@ -613,21 +582,22 @@ fn main() { println!("{} {}", bump(), bump()); }
 **Checkpoint:** 2024-sanctioned access to `static mut`? *(`&raw mut` + `UnsafeCell`, with a written invariant)*
 
 
+
 **Quick check** (try it before peeking):
 
-`main` calls `bump()` twice on the
-    lesson's counter. Output?
-    A. `1 2`  B. `0 0`  C. `2 2`  D. compile error — deny-by-default blocks `main`
+`static mut` — Fix · A ★**
+```text
+static mut COUNTER: i32 = 0;
+fn main() { unsafe { println!("{}", &COUNTER); } }
+```
+Edition 2024 rejects this even inside `unsafe`. Give the error's lint name, then the sanctioned rewrite (raw pointer + `UnsafeCell`) and its output for two `bump()` calls.
 
 <details>
 <summary>Answer</summary>
 
-A (`1 2`).** Each `bump()` adds 1 through the raw pointer + `UnsafeCell`
-    (the 2024-sanctioned spelling, 6.15). Deny-by-default blocks *references*
-    (`&COUNTER`), not the `&raw mut` route the lesson uses.
+Fix.** Lint `static_mut_refs`: "creating a shared reference to mutable static" even inside `unsafe` (`u615_staticmut_ref2024`; 2021 warns only). Rewrite with `&raw mut COUNTER` + `UnsafeCell` prints `1 2` (`u615_staticmut_bump`).
 
 </details>
-
 ### 6.16 Advanced Traits Checklist
 
 **Idea:** the gate lesson — design decisions you can now make deliberately: static vs dynamic dispatch, sealed public traits, extension traits, associated types, GATs, HRTBs, AFIT. No new syntax: the deliverable is judgement.
@@ -660,32 +630,15 @@ fn main() {
 **Next:** [Unit 7 — Ecosystem & Professional Practice](u7-ecosystem.md) ·
 Reference: [`SYNTAX.md` §9, §14, §16, §17`](../SYNTAX.md) ·
 fixes: [`STACKOVERFLOW.md`](../STACKOVERFLOW.md)
+
 **Quick check** (try it before peeking):
 
-Rewrite the lesson's
-    `render_all(items: &[&dyn Render]) -> Vec<String>` generically, in three
-    lines (`fn render_all<T: Render>(…)`), and add nothing else. (The gate's
-    deeper parts — HRTB/GAT/macro/unsafe sketches — are rehearsed in Q51–Q64.)
+Advanced Traits Checklist — Write-3 · A**
+Rewrite `render_all(items: &[&dyn Render]) -> Vec<String>` generically in three lines. Name the one call-site change your rewrite forces, and which slice can the `dyn` version accept that yours cannot?
 
 <details>
 <summary>Answer</summary>
 
-A:**
-    ```text
-    fn render_all<T: Render>(items: &[T]) -> Vec<String> {
-        items.iter().map(|i| i.render()).collect()
-    }
-    ```
-    Trade-off to say out loud (gate intent): generic = one stamped copy per
-    type, no mixing types in one slice; `dyn` = one code path, mixed types
-    allowed, tiny per-call card-lookup cost (J14/J16). **Choices, not just syntax.**
-
-**Coverage check:** formats used — MCQ ×24, Predict ×22, Fix ×10, Write-3 ×10
-(≥1 per heading, all 66 headings). Difficulty — B ×48, A ×18. The A items are
-clustered exactly where §3 says learners quit (4.9, 4.21, 4.23, 5.6–5.7,
-5.10–5.11, 6.2–6.3, 6.9–6.10, 6.14, 6.16/appendix gate) — intended: stretch
-items are labelled so a miss doesn't feel like failure.
-
----
+Write-3.** `render_all_g` in `u616_render` prints `["x", "y"]`. Forced change: slice element type `&dyn Render` → `T` (callers pass `&[Label]` not `&[&dyn Render]`). `dyn` accepts mixed `&[&A, &B]` → `["A", "B"]`; generic mixed slice E0308 (`z_cp_616_*`).
 
 </details>

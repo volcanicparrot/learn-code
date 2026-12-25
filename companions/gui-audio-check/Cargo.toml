@@ -1,0 +1,13 @@
+[package]
+name = "gui-audio-check"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+cpal = "0.18.2"
+eframe = "0.38.1"
+iced = "0.14.0"
+macroquad = "0.4.16"
+pollster = "1.0.3"
+rodio = "0.23.0"
+wgpu = "31.0.1"

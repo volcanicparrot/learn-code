@@ -35,22 +35,22 @@ fn main() {
 **Checkpoint:** Defining `unsafe fn` itself needs `unsafe`? *(No — and its body needs inner `unsafe` blocks only as a warn-by-default lint in 2024, not an error — unless you compile with `-D warnings` (7.13), where it fails.)*
 
 
+
 **Quick check** (try it before peeking):
 
-MCQ · A ★]** Which statement is true on rustc 1.100.1, edition 2024?
-A) `unsafe fn` bodies may dereference raw pointers with no inner block and no
-diagnostic  B) Creating `&COUNTER` for a `static mut` inside `unsafe {}` is fine
-C) `asm!(…)` needs no unsafe context  D) None of A–C.
+Five Unsafe Operations Again — MCQ · A ★**
+On rustc 1.100.1, edition 2024, which statement is true?
+A. `unsafe fn` bodies may dereference raw pointers with no inner block and no diagnostic
+B. Creating `&COUNTER` for a `static mut` inside `unsafe {}` is fine
+C. `asm!(…)` needs no unsafe context
+D. None of A–C — each has a diagnostic (name all three)
 
 <details>
 <summary>Answer</summary>
 
-D. (`unsafe fn` bodies: warn-by-default `unsafe_op_in_unsafe_fn`, not
-silent; `static mut` refs: deny-by-default `static_mut_refs` even in `unsafe`;
-rom `asm!`: `E0133`.)
+MCQ D.** (A) 2024 emits `warning[E0133]` (`y612_unsafeop2024`); (B) `static_mut_refs` error even in `unsafe`; (C) `asm!` outside `unsafe` E0133 (`u81_asm_outside`), inside prints `asm ok`.
 
 </details>
-
 ### 8.2 Foreign Functions (FFI Safe Wrapper)
 
 **Idea:** declare C functions in `unsafe extern "C"`, then wrap them in a
@@ -73,20 +73,18 @@ fn main() { println!("see comment — FFI needs a C toolchain"); }
 **Checkpoint:** Where do invariants belong? *(in the safe wrapper, documented per block)*
 
 
+
 **Quick check** (try it before peeking):
 
-Predict · A]** A safe wrapper calls an `extern "C"` fn, passing a
-`CString` built from user input containing an interior `\0`. Predict the exact
-failure point (which call, which error) before any FFI occurs.
+FFI Safe Wrapper — Predict · A**
+A safe wrapper does `CString::new(user_input)` where the input contains an interior `\0`, then calls the C function. Predict the exact failure point, the error type, and its message gist — before any FFI occurs.
 
 <details>
 <summary>Answer</summary>
 
-`CString::new(...)` fails first with `NulError` (interior NUL) — the FFI
-call is never reached.
+Predict.** `CString::new` returns `Err(NulError)` — "nul byte found in provided data at position: 1" (`y82_cstring`); the FFI call is never reached. (needs `use std::ffi::CString;` — forgetting it is E0433, probed during audit.)
 
 </details>
-
 ### 8.3 `build.rs`, `cc`, `bindgen`
 
 **Do it now (60 seconds, before scrolling):** `cargo add cc --build-dependency`; add a `build.rs` compiling one C file; call it from Rust.
@@ -108,22 +106,18 @@ call is never reached.
 **Checkpoint:** Why did reqwest need a C compiler? *(The pinned rustls feature pulls `ring`, whose build script compiles its C/asm via cc-rs — a C compiler at build time. Other TLS backends differ.)*
 
 
+
 **Quick check** (try it before peeking):
 
-Fix · A ★]** A `build.rs` compiles C with `cc` and emits
-`println!("cargo:rerun-if-changed=src/c/helper.h");` only. Editing `helper.c`
-does not rebuild. State the cargo rule being violated and the corrected
-directive(s).
+`build.rs` — Fix · A ★**
+A `build.rs` compiles C via `cc` and emits only `println!("cargo:rerun-if-changed=src/c/helper.h");`. Editing `helper.c` (changing the returned value) leaves the binary computing the old result. State the cargo rule violated and the corrected directive(s). What would the binary print in each case (old logic `a+b`, new logic `a+b+1000`, called as `helper_add(2,3)`)?
 
 <details>
 <summary>Answer</summary>
 
-Emitting any `rerun-if-changed` switches cargo off its default
-(any-package-file-change) re-run; the directive list must include **every**
-input: `src/c/helper.c` **and** `src/c/helper.h` (and any codegen inputs).
+Fix.** Emitting any `rerun-if-changed` switches cargo off its any-file default (buildprobe2 stamp-changed proof). Corrected directives: list BOTH `src/c/helper.c` and `src/c/helper.h`. Old binary prints `5` (stale, stamp unchanged after `.c`-only edit); fixed prints `1005`.
 
 </details>
-
 ### 8.4 Miri (UB Detector)
 
 **Idea:** `cargo +nightly miri test` interpreter-checks unsafe code for
@@ -132,7 +126,8 @@ can’t see. Nightly-only; run it on *every* unsafe-touching change.
 
 ```powershell
 rustup toolchain install nightly
-rustup component add miri --toolchain nightly
+rustup component add miri rust-src --toolchain nightly
+cargo +nightly miri setup   # first run only: builds the Miri sysroot
 cargo +nightly miri test
 ```
 
@@ -141,26 +136,18 @@ cargo +nightly miri test
 **Checkpoint:** Miri green means? *(no UB found in modelled execution — not a proof, a strong net)*
 
 
+
 **Quick check** (try it before peeking):
 
-Write-3-lines · A]** Write the 3 commands that take a fresh nightly
-toolchain to a first successful `cargo miri test` for a crate with unsafe code.
+Miri — Write-3 · B**
+Write the command lines that take a fresh nightly toolchain to a first `cargo +nightly miri test` on a crate with unsafe code — including the setup step §8.4's Idea block omits.
 
 <details>
 <summary>Answer</summary>
 
-```
-
-**Do it now (60 seconds, before scrolling):** feed Miri the 6.14 `assume_init`-before-`write` bug — watch it name the UB.
-powershell
-rustup toolchain install nightly
-rustup component add miri rust-src --toolchain nightly
-cargo +nightly miri setup
-```
-then `cargo +nightly miri test`.
+Write-3.** `rustup toolchain install nightly` / `rustup component add miri rust-src --toolchain nightly` / `cargo +nightly miri setup` then `cargo +nightly miri test`. ★ NOT COMPILED on this host (no nightly; component sync rolled back) — and §8.4's printed answer buries these lines inside a broken fence with unrelated "Do it now" text.
 
 </details>
-
 ### 8.5 Error Architecture
 
 **Idea:** libraries: typed enums (`thiserror`), `#[source]`/`#[from]`
@@ -186,21 +173,22 @@ fn main() { println!("{:?}", load("x.txt")); }
 **Checkpoint:** `anyhow` in a library API? *(No — opaque types leak through; use thiserror.)*
 
 
+
 **Quick check** (try it before peeking):
 
-MCQ · A ★]** An async fn returns `Result<T, Box<dyn std::error::Error>>`
-and the future is passed to `tokio::spawn`. Verdict?
-A) Compiles; `dyn Error` is Send+Sync  B) Rejected: `Box<dyn Error>` is
-neither Send nor Sync until `+ Send + Sync` is written  C) Rejected only for
-Sync  D) Compiles on current-thread runtimes only, silently.
+Error Architecture — MCQ · A ★**
+An `async fn` returns `Result<i32, Box<dyn std::error::Error>>` (no value held across any await) and its future is passed to `tokio::spawn`. Verdict?
+A. Rejected: the future is `!Send` because `Box<dyn Error>` is neither `Send` nor `Sync`
+B. Compiles: `dyn Error` is `Send + Sync`
+C. Rejected at `spawn` because `spawn` requires `Output: Send + 'static`, and `Box<dyn Error>` is not `Send` (the future itself may be `Send`)
+D. Rejected only on multi-thread runtimes
 
 <details>
 <summary>Answer</summary>
 
-B.
+MCQ C.** ★ This is the audit's correction to the lesson's keyed answer B. Type-level fact B-side is true (`Box<dyn Error>` is neither Send nor Sync — E0277 probes), but `tokio::spawn` rejects via `F::Output: Send + 'static` (E0277 at tokio 1.55 `spawn.rs:177`, asyncprobe); the future itself satisfies `Send` (`y85_noawait_err_send`, `y85_await_then_err_send` compile). With `+ Send + Sync` the spawn runs and returns the Err (asyncprobe corrected run).
 
 </details>
-
 ### 8.6 `macro_rules!` Deep
 
 **Idea:** hygiene (identifiers the macro *introduces* at its definition
@@ -232,23 +220,22 @@ fn main() {
 **Checkpoint:** `$(,)?` does what? *(allows optional trailing comma)*
 
 
+
 **Quick check** (try it before peeking):
 
-Predict · A ★]**
+`macro_rules!` Deep — Predict · A ★**
 ```text
 macro_rules! get_secret { () => { secret } }
 fn main() { let secret = 9; println!("{}", get_secret!()); }
 ```
-Exact compiler verdict (error code + message gist)?
+Predict the exact compiler verdict (error code + message gist).
 
 <details>
 <summary>Answer</summary>
 
-`E0425: cannot find value secret in this scope` — hygiene hides the
-caller's local; pass it as a macro argument instead.
+Predict.** E0425 "cannot find value `secret` in this scope" (`u86_hygiene_fail`).
 
 </details>
-
 ### 8.7 Trait Design Judgement
 
 **Idea:** associated type vs parameter (7.?? 4.13), sealed public
@@ -281,22 +268,18 @@ fn main() {
 **Checkpoint:** Downstream impl needs hidden types? *(design smell — expose an associated type)*
  
 
+
 **Quick check** (try it before peeking):
 
-Fix · A]** Fix the object so it can be used as a trait object:
-```text
-let d: &dyn Source = &mut counter; // Source has `type Item;`
-```
-Give the corrected type (and the one bound that makes it dyn-compatible here).
+Trait Design Judgement — Fix · A**
+`let d: &dyn Source = &mut counter;` fails (`Source` has `type Item;`). Give the corrected type and the error code the uncorrected line produces.
 
 <details>
 <summary>Answer</summary>
 
-`let d: &dyn Source<Item = u32> = &mut counter;` — pinning `Item = u32`
-is what makes this trait dyn-compatible.
+Fix.** `let d: &dyn Source<Item = u32> = &mut counter;` — pinned form compiles and prints `1 2 3` (`u87_source_dynpinned`); unpinned dies E0191 "value of the associated type `Item`… must be specified" (`u87_source_dynmissing`).
 
 </details>
-
 ### 8.8 Concurrency Guarantees
 
 **Idea:** channels move ownership (no shared mutable state); locks
@@ -327,22 +310,21 @@ fn main() {
 **Checkpoint:** Barrier vs Condvar in one line? *(Barrier = rendezvous point; Condvar = condition wait)*
 
 
+
 **Quick check** (try it before peeking):
 
-Write-3-lines · A]** Write the 3-line `Condvar` consumer wait loop that
-is correct under spurious wakeups (predicate + lock handling).
+Concurrency Guarantees — Write-3 · A ★**
+Write the 3-line `Condvar` consumer wait (lock, predicate loop, wait) that is correct under spurious wakeups. Why must the predicate be in a loop and not an `if`?
 
 <details>
 <summary>Answer</summary>
 
-```text
+Write-3.**```text
 let mut g = pair.0.lock().unwrap();
 while !ready(&g) { g = pair.1.wait(g).unwrap(); }
-```
-(test the predicate in a loop; never a bare `wait`.)
+```Full mini-program prints `consumer woke / done` (`w88_condvar_mini`). `if` is wrong because `wait` may return without the predicate becoming true (spurious wakeup) — event NOT COMPILED, pattern is the documented guard.
 
 </details>
-
 ### 8.9 Async Deep (Send Futures)
 
 **Idea:** `tokio::spawn` needs `Send + 'static` futures. `Rc` across an
@@ -363,24 +345,26 @@ pub async fn spawn_double(n: i64) -> i64 {
 // CPU/FFI work; not exercised here (your CPU function goes inside).
 ```
 
-**Do it now (60 seconds, before scrolling):** provoke “future cannot be sent between threads” with an `Rc` capture; fix contents-first (copy out before await).
+**Do it now (60 seconds, before scrolling):** provoke "future cannot be sent between threads" with an `Rc` capture. Fix by *ending the Rc's scope* before the await (copying the contents out while the `Rc` binding is still live across the await does NOT fix it — probed; even explicit `drop(rc)` after the copy still leaves the future `!Send` in that shape).
 **Checkpoint:** `spawn_blocking` for? *(long CPU/FFI work that would stall workers)*
+
 
 
 **Quick check** (try it before peeking):
 
-MCQ · A]** Which of these can be held across `.await` in a future sent
-via `tokio::spawn` (multi-thread runtime)?
-A) `std::sync::MutexGuard`  B) `RefCell` `RefMut`  C) `Rc<T>` contents copied
-into an owned `T` before the await  D) `tokio::sync::MutexGuard`.
+Async Deep — MCQ · A ★**
+In a future sent via `tokio::spawn` (multi-thread), which value may be live *across* an `.await`?
+A. A `std::sync::MutexGuard`
+B. A `RefCell` `RefMut`
+C. The contents copied out of an `Rc`, while the `Rc` binding itself is still in scope across the await
+D. The `Rc` consumed inside an inner block that ends before the await (only the copied value crosses it)
 
 <details>
 <summary>Answer</summary>
 
-C and D (tokio's own guard is Send when `T: Send`; std guard/RefMut/Rc are not).
+MCQ D only.** A: `syn_mutexguard_redo` + tokio spawn check rc 101. B: `syn_refcell_redo` fails. C: ★ copied-out-but-binding-live still fails (`z_cp_89_owned_before_await`) — even `drop(rc)` fails (`w_rc_drop_send`); only scope-ending the Rc works (`w_rc_scoped_send`). D-scope form compiles; tokio guard across await also compiled separately (`tokio_guard=1`).
 
 </details>
-
 ### 8.10 Performance Honesty
 
 **Idea:** measure end-to-end; watch allocations (`with_capacity`,
@@ -402,24 +386,24 @@ fn main() {
 **Checkpoint:** First optimisation move? *(measure — usually allocation or algorithm, not inline)*
 
 
+
 **Quick check** (try it before peeking):
 
-Predict · B]** `total(&[i32::MAX, 1])` where
-`fn total(xs: &[i64]) -> i64` — first fix the types in your head, then predict
-the debug-profile verdict of summing `[i64::MAX, 1]` with `iter().sum()`.
+Performance Honesty — Predict · B**
+`[i64::MAX, 1].iter().sum::<i64>()`: predict the verdict (stdout or panic message) in (a) a debug build and (b) an `-O` build.
 
 <details>
 <summary>Answer</summary>
 
-(Types fix: the slice must be `&[i64]`.) Debug: `iter().sum()` panics
-"attempt to add with overflow" at the second element.
+Predict.** (a) debug: panic rc 101 "attempt to add with overflow" (`u810_overflow_debug`); (b) `-O`: prints `-9223372036854775808` (`u810_overflow_release`).
 
 </details>
-
 ### 8.11 Documentation as a Test Suite
 
-**Idea:** `#![warn(missing_docs)]`, intra-doc links `[`Type`]` that
-*link-or-fail*, doc-tests as executable examples, CHANGELOG per release.
+**Idea:** `#![warn(missing_docs)]`, intra-doc links `[`Type`]` (broken
+links only *warn* by default — `link-or-fail` only with
+`RUSTDOCFLAGS="-D warnings"`), doc-tests as executable examples,
+CHANGELOG per release.
 
 <!-- SNIP:OK -->
 ```rust
@@ -440,23 +424,18 @@ fn main() { println!("{} {}", next(1), prev(2)); }
 **Checkpoint:** Docs rot caught by? *(`cargo test` doc-tests + `-D warnings` on docs)*
 
 
+
 **Quick check** (try it before peeking):
 
-Fix · A ★]** §8.11's doc example claims `next(41) == 42`. (a) Give the
-input that breaks `next` in a debug build and its release result.
-(b) Name the exact commands that catch a broken intra-doc link `[`prev`]` vs a
-failing doc-test.
+Documentation as a Test Suite — Fix · A ★**
+(a) §8.11's `next(n)` has a doc example `next(41) == 42`. Give the input that breaks it in debug, and its release result. (b) Give the exact PowerShell commands that catch a broken intra-doc link ``[`nope`]`` vs a failing doc-test — in correct PowerShell syntax.
 
 <details>
 <summary>Answer</summary>
 
-(a) `next(i32::MAX)`: debug panic "attempt to add with overflow";
-release wraps to `i32::MIN`. (b) Broken doc-link:
-`RUSTDOCFLAGS="-D warnings" cargo doc` (rustdoc lint); failing doc-test:
-`cargo test` (doc-tests).
+Fix.** (a) `next(i32::MAX)`: debug panic "attempt to add with overflow", release wraps to `-2147483648` (`u811_next_max_*`). (b) PowerShell: `$env:RUSTDOCFLAGS="-D warnings"; cargo doc --no-deps` (broken link → rc 101, docprobe) vs `cargo test --doc` (broken doctest assert → rc 101; passing doctest rc 0). ★ The lesson's `RUSTDOCFLAGS="…" cargo doc` line executes in pwsh as `CommandNotFoundException` (probed verbatim).
 
 </details>
-
 ### 8.12 Publishing Deep
 
 **Idea:** semver + MSRV matrix in CI (`rust-version`), docs.rs
@@ -484,22 +463,18 @@ rustdoc-args = ["--cfg", "docsrs"]
 **Checkpoint:** MSRV lives where? *(`rust-version` + CI matrix over toolchains)*
 
 
+
 **Quick check** (try it before peeking):
 
-Write-3-lines · B]** Write the 3-line `[package.metadata.docs.rs]`
-block that builds docs with all features and the `docsrs` cfg.
+Publishing Deep — Write-3 · B**
+Write the 3-line `[package.metadata.docs.rs]` block that builds docs with all features and the `docsrs` cfg.
 
 <details>
 <summary>Answer</summary>
 
-```toml
-[package.metadata.docs.rs]
-all-features = true
-rustdoc-args = ["--cfg", "docsrs"]
-```
+Write-3.** The lesson's block verbatim; metaprobe `cargo metadata` rc 0 and `cargo package --list` rc 0. (Probe manifest omitted `documentation`/`homepage` and drew that warning — the lesson block itself omits `documentation`, expect the same warning class.)
 
 </details>
-
 ### 8.13 Reading Real Codebases
 
 **Do it now (60 seconds, before scrolling):** explain one `ignore` module function in your README with file citations (PROJECTS #49).
@@ -517,21 +492,22 @@ git clone https://github.com/BurntSushi/ripgrep rg
 **Checkpoint:** cargo-expand shows? *(macro expansions — what derives/tokio really generate)*
 
 
+
 **Quick check** (try it before peeking):
 
-MCQ · B]** `cargo expand` on a stable-only host fails/needs extra setup
-because:
-A) expansions are nightly-only  B) it drives nightly `rustc` unpretty—
-install a nightly toolchain first  C) syn refuses to parse  D) it needs
-`--features expand`.
+Reading Real Codebases — MCQ · B**
+`cargo expand` on a stable-only host fails/needs extra setup because:
+A. Expansions are nightly-only concepts with no stable tool path
+B. It drives nightly `rustc` (`-Zunpretty=expanded`) — install a nightly toolchain first
+C. `syn` refuses to parse stable code
+D. It needs `--features expand`
 
 <details>
 <summary>Answer</summary>
 
-B.
+MCQ B.** ★ NOT COMPILED here: `cargo-expand` not installed, no nightly toolchain (`cargo expand` → "no such command"). Answer reflects the tool's documented nightly-`-Zunpretty` requirement; flagged unverified-by-execution.
 
 </details>
-
 ### 8.14 Contributing Upstream
 
 **Do it now (60 seconds, before scrolling):** open a *question* issue with a minimal repro (ROADMAP App. C protocol) — counts as contribution practice.
@@ -552,20 +528,18 @@ gh pr create --base <upstream-branch> --fill
 **Checkpoint:** PR without a regression test for a bugfix? *(rejected — always)*
 
 
+
 **Quick check** (try it before peeking):
 
-Predict · B]** Run §8.14's block verbatim in an empty directory:
-`gh repo clone owner/repo fork; cd repo`. Predict where the clone lands and
-what the `cd` does.
+Contributing Upstream — Predict · A ★**
+In PowerShell, in a directory containing only a `fork\` folder, run: `cd repo`. Predict the outcome and the exact error gist. Then state what §8.14's printed block (`gh repo fork <owner>/<repo> --clone; cd <repo>`) actually does differently from the quick-check's quoted `gh repo clone owner/repo fork; cd repo`.
 
 <details>
 <summary>Answer</summary>
 
-Clone lands in `./fork/`; `cd repo` fails ("Cannot find path …
-'repo'"). The block as written cannot proceed.
+Predict.** `cd repo` in a dir with only `fork\`: PowerShell `Cannot find path …\repo because it does not exist` (`PathNotFound`, reproduced by execution). ★ Trap: §8.14's printed block is `gh repo fork <owner>/<repo> --clone; cd <repo>` (matching placeholders — the `cd` targets the clone dir), while the quick-check quotes a *different* command (`gh repo clone owner/repo fork; cd repo`). The `gh` clone-landing half is NOT COMPILED (`gh` absent on this host).
 
 </details>
-
 ### 8.15 Specialisation Tracks
 
 **Idea:** pick ONE (ROADMAP 16b, honestly budgeted 80–100 h): CLI
@@ -588,21 +562,18 @@ fn main() { for t in track_bar() { println!("- {t}"); } }
 **Checkpoint:** Web track DB safety rule? *(parameterized queries only — never string-format SQL)*
 
 
+
 **Quick check** (try it before peeking):
 
-Fix · A]** The embedded track README lists a startup file and a HAL
-crate but the firmware still links `std`. Name the three crate-level items
-(`no_std`/panic/critical-section class) whose absence causes that, as a fix list.
+Specialisation Tracks — Fix · A**
+An embedded-track README lists a startup file and a HAL crate, but the binary still links `std`. The printed answer key names three missing items "whose absence causes that". Which *one* item actually controls std linkage? For the other two, state the precise condition under which each is required.
 
 <details>
 <summary>Answer</summary>
 
-Missing: `#![no_std]`, a `#[panic_handler]` (or `panic-halt` crate),
-and a critical-section implementation (`critical-section` crate feature) —
-without them the crate links `std` by default.
+Fix.** Only `#![no_std]` controls std linkage. `#[panic_handler]` is required for a `no_std` binary/app target (not libraries: nostdprobe lib rc 0 without one; std binaries never need a hand-written one). A critical-section impl is required only when the chosen HAL/atomic story needs one. The lesson key's causal claim ("without them the crate links std") is wrong for items 2–3.
 
 </details>
-
 ### 8.16 Capstone & Portfolio
 
 **Idea:** the gate that ends the course: (1) published crate live on
@@ -631,21 +602,18 @@ not, the answer key is the lesson you stumbled on. Redo that one.
 Phases 12–16 with real projects from [`../PROJECTS.md`](../PROJECTS.md) —
 lessons got you to the trailhead; projects make you a master.
 
+
 **Quick check** (try it before peeking):
 
-Write-3-lines · A]** Write the 3 lines of a `portfolio()`-style gate
-check that would *fail* (not just print) if the crate is unpublished or docs.rs
-is red. (Any falsifiable formulation.)
+Capstone & Portfolio — Write-3 · A**
+Write a 3-line gate function (published && docs_rs_ok) that *fails* — returns `Err`/asserts — rather than printing, when either is false. Show its results for `(true, true)` and `(true, false)`.
 
 <details>
 <summary>Answer</summary>
 
-e.g. any gate returning/asserting on `published && docs_rs_ok`,
-`Err` otherwise — falsifiable, not a print.
+Write-3.** `w816_gate_fn` prints `Ok(()) Err("gate red")` for `(true,true)` / `(true,false)` and asserts on `(false, true)`.
 
 </details>
-
-
 ---
 
 **Back to:** [`../LESSONS.md`](../LESSONS.md) (index) ·
