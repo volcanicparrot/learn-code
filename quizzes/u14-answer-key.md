@@ -80,34 +80,29 @@ cost per login); production shape is
 
 ## Q7 (lesson 14.7)
 
-· 14.7 Fix [B].**
-```text
-if std::fs::metadata(path)?.len() == 0 { return Ok(0); }
-let file = std::fs::File::open(path)?;
-```
-Probed on this Windows host: unguarded empty → `Ok(0)` (Windows
-tolerates the zero-length map), `"ER"→Ok(0)`, `"ERRERR"→Ok(2)`,
-`"ok ERR fine ERR!"→Ok(2)`. The guard's value is POSIX
-portability: there, `Mmap::map` on len 0 errors (zero-length
-mapping invalid), so unguarded code is `Err` on Linux CI and
-`Ok(0)` at home — a platform-divergent bug tests on one OS
-cannot catch. (Metadata-then-open has a TOCTOU flavour; cleaner
-portable form: open the `File`, check `file.metadata()?.len()`
-before mapping — same guard, one handle.)
+— B.** Windows empty → `Ok(0)` **[probe mmap-probe]**; Linux
+`unix.rs` in 0.9.12 does `map_len.max(1)` with the POSIX zero-length
+comment and keeps the public slice at length 0, and Windows does the
+marker-pointer equivalent **[doc — source-verified]**. The len guard is
+harmless but unnecessary on the pin; the real hazard is concurrent
+truncation → SIGBUS **[doc]**. Overlap: `"ERRERR"` → 2, `"EERRR"` → 1
+**[probe mmap-probe]** (sliding `windows(3)`, unlike `grep -c`).
 
 ## Q8 (lesson 14.8)
 
-· 14.8 Write-3 [A] ★ — model (3 sentences).**
-"(1) Use `tokio::signal::ctrl_c()` (and `unix::signal` SIGTERM
-behind `#[cfg(unix)]` where needed) — it works on Windows
-consoles and Unix alike, unlike `signal-hook` iterators (Unix) or
-raw `std::os::fd` handles. (2) `#[cfg]` guards only the
-platform-specific signal/handle imports; shutdown logic (stop
-accepting → drain → flush → exit 0) is shared. (3) Verify both
-cfgs on this host with `cargo check --target
-x86_64-unknown-linux-gnu` (target installed here; probed both
-targets compile) plus host `cargo check` — 14.8's bare-host-check
-instruction cannot see the unix branch."
+—** Verbatim: **fails to compile**, first error **`E0433`: cannot
+find `io` in `signal_hook`** (`signal_hook::io::Error` does not exist in
+0.4.6) **[probe sigverbatim]**. With that one path fixed to
+`std::io::Error` it compiles (temporary + `forever().next()` is sound)
+**[probe sigverbatim2]**; `tokio::signal::unix::signal(SignalKind::terminate())`
+is the tokio-native TERM spelling and both unix branches compile under
+`cargo check --target x86_64-unknown-linux-gnu` **[probe tokio-probe]**,
+while host `cargo check` cannot see the unix branch at all. A fixed
+**INT-only** service ignores systemd's `SIGTERM` (15): systemd escalates
+to `SIGKILL` after `TimeoutStopSec` with no drain **[doc]** — `ctrl_c()`
+covers console INT/SIGINT only, never TERM on either platform **[doc]**.
+
+---
 
 ## Q9 (lesson 14.9)
 

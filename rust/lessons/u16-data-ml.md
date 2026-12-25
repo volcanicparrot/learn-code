@@ -24,25 +24,35 @@ pub fn ndarray_summary() -> (Vec<usize>, f64, f64, f64) {
 // Verified by test: shape [2,3], sum 21, mean 3.5, a[[0,1]] == 2.0.
 ```
 
-**Try it:** broadcast a row-vector across the matrix (`a + &row` with `ndarray::Zip`).
+**Do it now (60 seconds, before scrolling):** broadcast a row-vector across the matrix (`a + &row` with `ndarray::Zip`).
 **Gotcha:** `.mean()` returns `Option` (empty arrays) — handle it.
-**Checkpoint:** `a[[1, 2]]` indexes (row, col) — order? *(row slice, then column)*
+**Checkpoint:** `a[[1, 2]]` indexes (row, col) — order? *(scalar `6.0` — row 1, col 2; `a[[r, c]]` is a scalar index, not a slice. Views alias: `row_mut` rewrites the parent; `.to_owned()` copies. Summation is order-sensitive: `[1e16, 1.0, -1e16].sum()` is `0.0`.)*
+
 
 
 **Quick check** (try it before peeking):
 
-`let e: Array2<f64> = Array2::zeros((0, 3)); e.mean()`
-   evaluates to:
-   A. `Some(0.0)`  B. `None`  C. NaN  D. it panics
+use ndarray::arr2;
+fn main() {
+    let a = arr2(&[[1.0, 2.0, 3.0], [4.0, 5.0, 6.0]]);
+    println!("{}", a[[1, 2]]);
+    println!("{:?}", a.shape());
+    println!("{:?}", a.mean());
+}
+```
+Exact stdout?
 
 <details>
 <summary>Answer</summary>
 
-B (`None`). Empty arrays have no mean; `mean()` is an
-   `Option`. (Compiled: `(0,3)` zeros → `mean() == None`, `sum() == 0`.)
+```text
+6
+[2, 3]
+Some(3.5)
+```
+`a[[1,2]]` is the scalar `6.0` (row 1, col 2), not a slice. Probe-verified at ndarray 0.17.2.
 
 </details>
-
 ### 16.2 Linalg with `nalgebra`
 
 **Idea:** `Vector3`/`Matrix3` linear algebra for graphics/science: dot, cross, norms, solves.
@@ -61,24 +71,25 @@ pub fn linalg_summary() -> (f64, Vector3<f64>, f64, Vector3<f64>) {
 // m*a == (14, 14, 17) (row-major listing, column-major storage).
 ```
 
-**Try it:** normalize (guard zero vector) + determinant of a 2×2.
-**Gotcha:** column-major storage surprises C-trained eyes — check `Matrix3::new` arg order (row-major listing, column-major memory).
+**Do it now (60 seconds, before scrolling):** normalize (guard zero vector) + determinant of a 2×2.
+**Gotcha:** column-major storage surprises C-trained eyes — check `Matrix3::new` arg order (row-major listing, column-major memory). `norm()` squares-then-sums: at `(3e200, 4e200)` it returns `inf` (verified) — use `f64::hypot`-style scaling for extreme magnitudes, and `try_normalize` (zero vector → `None`, not NaN).
 **Checkpoint:** `a.norm()` of (3,4,0)? *(5.0)*
 
 
 **Quick check** (try it before peeking):
 
-With `m = Matrix3::new(1.0, 2.0, 3.0, 0.0, 1.0, 4.0, 5.0, 6.0, 0.0)`,
-   what is `m * Vector3::new(1.0, 0.0, 0.0)`?
-   A. `(1, 2, 3)`  B. `(1, 0, 5)`  C. `(3, 4, 0)`  D. `(14, 14, 17)`
+```text
+use nalgebra::Vector3;
+let v = Vector3::new(3e200f64, 4e200, 0.0);
+println!("{}", v.norm());
+```
+What prints?
+A. `inf`  B. `5e200`  C. `NaN`  D. It panics.
 
 <details>
 <summary>Answer</summary>
 
-B. `(1, 0, 5)` `Matrix3::new` lists rows; multiplying by e₁
-   extracts the first *column*, (1, 0, 5). The row-major trap: (1, 2, 3)
-   is the first row, not the answer. (Row entries verified by compiled
-   probe: dot 32, cross (−3, 6, −3), m·a = (14, 14, 17), det = 1.)
+**A. `inf`.** nalgebra's `norm()` squares-then-sums: `(3e200)² = inf`, so the norm is `inf`. `f64::hypot(3e200, 4e200) = 4.9999999999999995e200` (scaled algorithm) — the lesson never warns. Probe-verified at nalgebra 0.35.0.
 
 </details>
 
@@ -97,33 +108,36 @@ pub fn normal_summary() -> (f64, f64, f64) {
     let sample = n.sample(&mut rng);   // needs Distribution in scope (rand 0.10)
     (n.cdf(0.0), n.pdf(1.0), sample)   // pdf needs Continuous in scope
 }
-// Verified by test: cdf(0) == 0.5, pdf(1) == 0.24197072451914337, sample finite.
+// Verified by test: cdf(0) ~ 0.5 (within 1e-12), pdf(1) ~ 0.24197072451914334
+// (Debug print; the NEXT f64 literal 0.24197072451914337 is a different bit
+// pattern — never ==-compare computed floats, use a tolerance), sample finite.
 ```
 
-**Try it:** mean/std of a generated sample vs theory (error bars in comments).
+**Do it now (60 seconds, before scrolling):** mean/std of a generated sample vs theory (error bars in comments).
 **Gotcha:** `Normal::new(std=0)` is `Err` — validate parameters at construction.
 **Checkpoint:** cdf vs pdf? *(area-under-curve vs density at a point)*
 
 
+
 **Quick check** (try it before peeking):
 
-This fails to compile. Fix it with one changed
-   line.
-   ```text
-   use statrs::distribution::{ContinuousCDF, Normal};
-   fn f() -> f64 { let n = Normal::new(0.0, 1.0).unwrap(); n.pdf(1.0) }
-   ```
+use statrs::distribution::{Continuous, Normal};
+fn main() {
+    let n = Normal::new(0.0, 1.0).unwrap();
+    println!("{:?} {:?}", n.cdf(0.0), n.pdf(1.0));
+}
+```
+Exact stdout? (The lesson comment claims `pdf(1) == 0.24197072451914337`.)
 
 <details>
 <summary>Answer</summary>
 
-add `Continuous` to the import:
-   `use statrs::distribution::{Continuous, ContinuousCDF, Normal};`
-   `pdf` is a `Continuous` trait method; `cdf` is `ContinuousCDF`. The
-   trait-in-scope trap is the most common statrs beginner error.
+```text
+0.5 0.24197072451914334
+```
+The lesson's claimed literal `0.24197072451914337` is a **different f64** (equality false) at statrs 0.19.1; `cdf(0.0)` is exactly `0.5`. Probe-verified (`{:?}` bits `0x3fcef8e58e331737`).
 
 </details>
-
 ### 16.4 `polars` DataFrames
 
 **Idea:** `polars` (Rust core — mind the build weight): read CSV, group-by aggregate, sort, head. DataFrame SQL-like ergonomics.
@@ -133,7 +147,8 @@ add `Continuous` to the import:
 // Cargo.toml: polars = { version = "0.46", features = ["lazy", "csv"] }
 // use polars::prelude::*;
 // fn main() -> PolarsResult<()> {
-//     let df = CsvReader::from_path("data.csv")?.finish()?;
+//     let df = CsvReadOptions::default().try_into_reader_with_file_path(Some("data.csv".into()))?.finish()?;
+//     // (CsvReader::from_path does not exist at polars 0.46)
 //     let out = df.lazy().group_by(["cat"]).agg([col("val").sum().alias("total")])
 //         .sort(["total"], SortMultipleOptions::new().with_order_descending(true)).head(Some(5));
 //     println!("{}", out.collect()?);
@@ -142,33 +157,25 @@ add `Continuous` to the import:
 fn main() { println!("polars shape — see comment"); }
 ```
 
-**Try it:** tiny in-memory `df!` frame → group sum (no file needed).
-**Gotcha:** feature flags change the API surface — pin the version in Cargo.toml.
+**Do it now (60 seconds, before scrolling):** tiny in-memory `df!` frame → group sum (no file needed).
+**Gotcha:** feature flags change the API surface — pin the version in Cargo.toml. CSV traps: dtype inference can turn IDs into floats and nulls into NaN/0 — set explicit dtypes for keys; `nulls_last` defaults to false in 0.46.
 **Checkpoint:** Lazy vs eager? *(lazy builds a plan; collect() executes — optimization happens at collect)*
+
 
 
 **Quick check** (try it before peeking):
 
-In three lines (polars lazy API): read
-   `data.csv` as a lazy frame, group by `cat` summing `val` as `total`,
-   then sort by `total` descending and `collect()` only the head 5 rows.
+A. `nulls_last` defaults to `true`.
+B. `SortMultipleOptions::with_order_descending(true)` sets descending for all sort columns.
+C. `LazyFrame::sort` executes eagerly and returns a `DataFrame`.
+D. `CsvReader::from_path` is the CSV entry point in 0.46.
 
 <details>
 <summary>Answer</summary>
 
-
-   ```text
-   let df = CsvReader::from_path("data.csv")?.finish()?;
-   let out = df.lazy().group_by(["cat"]).agg([col("val").sum().alias("total")])
-       .sort(["total"], SortMultipleOptions::new().with_order_descending(true)).head(Some(5));
-   out.collect()?
-   ```
-   (Definitionally the §16.4 shape; **not compiled** — polars API spelling
-   drifts per minor; check your locked version's docs. The point being
-   tested is plan-vs-collect, not the spelling.)
+**B.** `with_order_descending(true)` broadcasts one bool to all sort columns (a single `false`/`true` is legal; per-column needs `with_order_descending_multi`). A wrong: `nulls_last` defaults `false`. C wrong: lazy `sort` returns `LazyFrame`. D wrong at 0.46: no `CsvReader::from_path`; use `CsvReadOptions::try_into_reader_with_file_path`. Source-verified (polars-lazy/polars-io 0.46.0, docs.rs).
 
 </details>
-
 ### 16.5 `linfa` Classical ML
 
 **Idea:** `linfa` — regression/clustering without deep learning: fit on `Dataset`, `predict`. Scikit-shaped API.
@@ -197,30 +204,24 @@ pub fn linear_regression_at_four() -> f64 {
 // (1-D `predict(&arr1(...))` is E0277 in linfa 0.9 — samples are 2-D.)
 ```
 
-**Try it:** R² score on train data; overfit demo (degree-2 features).
+**Do it now (60 seconds, before scrolling):** R² score on train data; overfit demo (degree-2 features).
 **Checkpoint:** Classical ML vs deep learning split? *(linfa = tabular/linear; candle/burn = tensors/nets)*
+
 
 
 **Quick check** (try it before peeking):
 
-Your code builds a `Dataset` from an
-   `ndarray::Array2<f64>` where your crate depends on ndarray 0.17, and
-   rustc rejects it (E0277). Why?
-   A. linfa's `Dataset` wants `(n_features × n_samples)` shape
-   B. linfa 0.9 is built against ndarray 0.16; the 0.17 array is simply a
-   different type — use a renamed 0.16 copy to build datasets
-   C. `Dataset::new` needs `&dyn` targets
-   D. linfa requires f32 features
+// x = [[1],[2],[3]] (3x1), y = [3,5,7]; fit LinearRegression; one = [[4.0]] (1x1)
+println!("{:?}", model.predict(&one)[0]);
+```
+Exact stdout?
 
 <details>
 <summary>Answer</summary>
 
-B. linfa 0.9 pins ndarray 0.16; a 0.17 array is a different
-   type no matter how identical the numbers look. The companion's renamed
-   `ndarray16` copy is the sanctioned workaround. ★ version-pin trap.
+`9.0` — probe `{:.17}` = `9.00000000000000000`; fitted params `[1.9999999999999993]`, intercept `1.0000000000000024` (linfa 0.9.0). "Within 1e-6" in the lesson is honest but here the result is bit-exact 9.0.
 
 </details>
-
 ### 16.6 `candle` Tensors
 
 **Idea:** `candle` (HuggingFace): tensors + autograd on CPU/GPU. `Tensor::new`, `matmul`, `backward()`.
@@ -238,29 +239,28 @@ fn main() -> candle_core::Result<()> {
 }
 ```
 
-**Try it:** one gradient step: `var` tensor → loss → `backward()` → read `grad`.
+**Do it now (60 seconds, before scrolling):** one gradient step: `var` tensor → loss → `backward()` → read `grad`.
 **Gotcha:** shape errors are runtime `Result`s — validate shapes at construction.
 **Checkpoint:** `reshape` needs same element count? *(yes — total elements invariant)*
 
 
+
 **Quick check** (try it before peeking):
 
-The 16.6 code builds
-   `a = Tensor::new(&[1f32, 2.0, 3.0, 4.0], &dev)?.reshape((2, 2))?` and
-   multiplies by `Tensor::ones((2, 2), DType::F32, &dev)`. What does
-   `println!("{}", a.matmul(&b)?)` print?
-   A. `[[3, 3], [7, 7]]`  B. `[[1, 1], [1, 1]]`  C. `[[5, 5], [5, 5]]`
-   D. an error — ones can't matmul
+use candle_core::{Device, Tensor, DType};
+let dev = Device::Cpu;
+let a = Tensor::new(&[1f32, 2.0, 3.0, 4.0], &dev).unwrap().reshape((2, 2)).unwrap();
+let b = Tensor::ones((2, 2), DType::F32, &dev).unwrap();
+println!("{:?}", a.matmul(&b).unwrap().to_vec2::<f32>().unwrap());
+```
+Exact stdout?
 
 <details>
 <summary>Answer</summary>
 
-A. `[[3, 3], [7, 7]]` a = [[1,2],[3,4]]; a·1 = row sums
-   duplicated: [[1+2, 1+2], [3+4, 3+4]]. (By the definition of matmul;
-   candle not compiled this session — see §1/16.6.)
+`[[3.0, 3.0], [7.0, 7.0]]` — probe-verified at candle-core 0.8.4.
 
 </details>
-
 ### 16.7 `burn` Framework Sketch
 
 **Idea:** `burn` — backend-flexible DL (CPU/GPU/Wasm): `Tensor` + `Module` derive + autodiff, one API many backends.
@@ -278,77 +278,73 @@ A. `[[3, 3], [7, 7]]` a = [[1,2],[3,4]]; a·1 = row sums
 fn main() { println!("burn sketch — backend-flexible DL"); }
 ```
 
-**Try it:** pick backend by feature flag; same model code, three runners.
+**Do it now (60 seconds, before scrolling):** pick backend by feature flag; same model code, three runners.
 **Checkpoint:** burn vs candle in one line? *(burn = backend abstraction; candle = HF-native tensors)*
+
 
 
 **Quick check** (try it before peeking):
 
-With `burn = "0.18"` in Cargo.toml (no features),
-   `type Backend = burn::backend::NdArray<f32>;` fails: "cannot find type
-   `NdArray` in module `backend`." Fix the Cargo.toml line.
+A. `[1.0, 1.0, 1.0, 1.0]` (4 elements)
+B. `[1.0, 1.0, 1.0, 1.0, 1.0, 1.0]` (6 elements)
+C. `[2.0, 2.0, 2.0, 2.0, 2.0, 2.0]`
+D. It fails to compile: `powf_scalar` does not exist in burn 0.18.
 
 <details>
 <summary>Answer</summary>
 
-** `burn = { version = "0.18", features = ["ndarray"] }`. The
-   `NdArray` backend type exists only behind the feature. (Config-level
-   fix; burn's exact module path confirmed only against the lesson's own
-   comment — treat the path with the same skepticism as §1/16.7.)
+**B.** 2×3 = 6 elements; `1.0.powf(2.0) = 1.0`. `powf_scalar` exists at burn 0.18.0 (source + compiled run: `[1.0 ×6]`).
 
 </details>
-
 ### 16.8 `tch` (Libtorch Bindings)
 
 **Idea:** `tch` wraps PyTorch’s C++ libtorch: full fidelity, heavy toolchain (GB-scale libtorch download; needs an MSVC C++ toolchain on Windows and an exact version match — its `download-libtorch` feature fetches the matching build). Prefer candle/burn unless you need exact PyTorch parity.
 
 <!-- SNIP:FRAG — needs tch + libtorch -->
 ```rust
-// Cargo.toml: tch = "0.20"   (LIBTORCH env points at the install)
+// Cargo.toml: tch = "0.20"   (TORCH_LIBDIR env points at the install — not LIBTORCH)
 // use tch::{Tensor, Device};
 // fn main() -> Result<(), tch::TchError> {
-//     let x = Tensor::ones(&[2, 3], tch::Kind::Float);
+//     let x = Tensor::ones(&[2, 3], (tch::Kind::Float, Device::Cpu)); // (Kind, Device) tuple!
 //     println!("{}", x);
 //     Ok(())
 // }
 fn main() { println!("tch = libtorch parity at toolchain cost"); }
 ```
 
+**Do it now (60 seconds, before scrolling):** close the explanation, type the example's smallest variant from memory (change one value), run it, and say the exact output aloud before continuing to 16.8.
 **Checkpoint:** When is tch the right call? *(exact PyTorch model fidelity beats build weight)*
+
 
 
 **Quick check** (try it before peeking):
 
-Write the three lines (Cargo.toml + shell)
-   that get a `tch = "0.20"` dependency building on a Windows box
-   *without* hand-downloading libtorch first.
+use tch::{Tensor, Device};
+// want: a (2,3) tensor of ones, Kind::Float, on CPU
+let x = Tensor::ones(&[2, 3], tch::Kind::Float);
+```
+This does not type-check. Give the corrected call (device included the way tch's generated wrappers expect it).
 
 <details>
 <summary>Answer</summary>
 
-
-   ```toml
-   tch = { version = "0.20", features = ["download-libtorch"] }
-   ```
-   ```powershell
-   cargo build   # downloads + links the matching libtorch (~GB; needs MSVC C++ toolchain)
-   ```
-   Third line conceptually: verify with `echo $env:LIBTORCH` *unset* —
-   the feature manages it. ★ toolchain trap: without the feature you
-   must hand-install libtorch and set `LIBTORCH` to a version-matched
-   directory.
+```text
+let x = Tensor::ones(&[2, 3], (tch::Kind::Float, Device::Cpu));
+```
+tch generated wrappers take `(Kind, Device)` options (`pub fn ones(size: impl IntList, options: (Kind, Device))`, tch 0.19.0 source; lesson pins 0.20 — source-verified pattern, not compiled here for lack of libtorch).
 
 </details>
-
 ### 16.9 `tokenizers` (HF)
 
 **Idea:** `tokenizers` crate (Rust core of HF) — BPE/WPE tokenizers: train/load, `encode` → ids+offsets, `decode`. (First run downloads tokenizer files — needs network once.)
 
 <!-- SNIP:FRAG — needs tokenizers -->
 ```rust
-// Cargo.toml: tokenizers = "0.21"
+// Cargo.toml: tokenizers = { version = "0.21", features = ["http"] }
+//   (from_pretrained does not exist without the `http` feature; and the
+//    error return needs Box<dyn Error + Send + Sync>, bare Box<dyn Error> is E0277)
 // use tokenizers::Tokenizer;
-// fn main() -> Result<(), Box<dyn std::error::Error>> {
+// fn main() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
 //     let tok = Tokenizer::from_pretrained("bert-base-uncased", None)?;
 //     let enc = tok.encode("Hello Rust", true)?;
 //     println!("{:?}", enc.get_tokens());
@@ -357,26 +353,29 @@ Write the three lines (Cargo.toml + shell)
 fn main() { println!("tokenizers shape"); }
 ```
 
-**Try it:** `encode` offsets round-trip (`decode` ids == input).
+**Do it now (60 seconds, before scrolling):** `encode("Hello Rust")`, print tokens/ids/offsets, then `decode` — note it prints `"hello rust"`, NOT the input (uncased normalizer lowercases). Round-trip equality is false here.
 **Checkpoint:** Why offsets matter? *(map tokens back to source spans — highlighting, redaction)*
+
 
 
 **Quick check** (try it before peeking):
 
-First-ever call to
-   `Tokenizer::from_pretrained("bert-base-uncased", None)` on a fresh
-   machine:
-   A. works fully offline  B. downloads the tokenizer into the HF cache
-   (network needed), then works offline  C. needs a GPU  D. needs Python
+```text
+// tok = Tokenizer::from_pretrained("bert-base-uncased", None)  (tokenizers 0.21.4, http feature)
+let enc = tok.encode("Hello Rust", true).unwrap();
+println!("{}", tok.decode(enc.get_ids(), true).unwrap());
+```
+Exact stdout? Is it equal to `"Hello Rust"`?
 
 <details>
 <summary>Answer</summary>
 
-B. First call hits the network and caches; `from_file`
-   thereafter. (Main omits this; appendix 16.9 states it.)
+```text
+hello rust
+```
+Not equal to the input. `bert-base-uncased` lowercases (normalizer): tokens `["[CLS]", "hello", "rust", "[SEP]"]`, ids `[101, 7592, 18399, 102]`, offsets `[(0,0),(0,5),(6,10),(0,0)]`. Probe-verified at tokenizers 0.21.4 with `http` feature (without it `from_pretrained` does not exist; the lesson's old `Box<dyn Error>` return also fails E0277 at 0.21.4).
 
 </details>
-
 ### 16.10 Vectorization by Hand (std-only)
 
 **Idea:** no `std::simd` magic needed for the first 80%: `chunks_exact` + scalar loops compiler-auto-vectorises well; structure data for it (contiguous `&[f32]`, no bounds surprises).
@@ -397,7 +396,7 @@ fn main() {
 }
 ```
 
-**Try it:** benchmark manual loop vs `chunks_exact(4)` unrolled — Criterion (7.9) decides.
+**Do it now (60 seconds, before scrolling):** benchmark manual loop vs `chunks_exact(4)` unrolled — Criterion (7.9) decides.
 **Gotcha:** bounds checks kill autovec — iterate zipped slices, not indices (4.17).
 **Checkpoint:** `std::simd` status on 1.100? *(evolving — portable-SIMD via std::simd is not yet the stable default path; check docs.rs before relying)*
 
@@ -448,7 +447,7 @@ fn main() {
 }
 ```
 
-**Try it:** add two fixed values with checked arithmetic (`checked_add` on the scaled ints).
+**Do it now (60 seconds, before scrolling):** add two fixed values with checked arithmetic (`checked_add` on the scaled ints).
 **Checkpoint:** Why not `f64` for money? *(0.1+0.2 ≠ 0.3 — binary floats can’t represent most decimals)*
 
 
@@ -497,6 +496,7 @@ fn pick_stack(need: &str) -> &'static str {
 fn main() { for n in ["arrays", "tensors", "tokens"] { println!("{n} -> {}", pick_stack(n)); } }
 ```
 
+**Do it now (60 seconds, before scrolling):** close the explanation, type the example's smallest variant from memory (change one value), run it, and say the exact output aloud before continuing to 16.12.
 **Checkpoint (Unit 16 gate):** ndarray/burn shapes from memory · polars lazy plan explained · candle matmul runs · saxpy benchmarked vs chunks · fixed-point money exact.
 
 ---
@@ -582,7 +582,7 @@ fn main() {
 }
 ```
 
-**Try it:** bench both with `std::time::Instant` over 100k passes on a
+**Do it now (60 seconds, before scrolling):** bench both with `std::time::Instant` over 100k passes on a
 million elements — note which wins on *your* machine, and that they
 agree to floating-point tolerance.
 **Gotcha:** `chunks_exact` splits full blocks from `remainder()` — no
@@ -633,7 +633,7 @@ fn main() {
 }
 ```
 
-**Try it:** compute `(0.1 + 0.2)` twice — once in `f64`, once in
+**Do it now (60 seconds, before scrolling):** compute `(0.1 + 0.2)` twice — once in `f64`, once in
 fixed-point thousandths — and print both; the fixed-point answer is
 exactly `0.300`.
 **Gotcha:** floats accumulate drift and can't represent 0.1 exactly;

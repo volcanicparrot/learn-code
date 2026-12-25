@@ -30,7 +30,7 @@ fn main() {
 }
 ```
 
-**Try it:** `checked_div(0)` on `10u8` — what happens?
+**Do it now (60 seconds, before scrolling):** `checked_div(0)` on `10u8` — what happens?
 **Gotcha:** overflow panic is the overflow-checks setting, not "release" itself (embedded release profiles often re-enable checks; `panic=abort` changes the surface). Division traps (`x/0`, `MIN/-1`) panic in every profile — use `checked_div` where inputs are untrusted.
 **Checkpoint:** Which mode for a counter that must never exceed 255? *(saturating)*
 
@@ -67,7 +67,7 @@ fn main() {
 }
 ```
 
-**Try it:** set/clear/test bits 0..7 with masks; print all 8.
+**Do it now (60 seconds, before scrolling):** set/clear/test bits 0..7 with masks; print all 8.
 **Gotcha:** `1 << 31` on i32 is fine; shifting by ≥ bit-width panics (debug) — mask shift amounts from user input.
 **Checkpoint:** `!0u8`? *(255)*
 
@@ -105,7 +105,7 @@ fn main() {
 }
 ```
 
-**Try it:** sort `Vec<Score>`; floats: why can’t `f64` derive `Eq`? (NaN)
+**Do it now (60 seconds, before scrolling):** sort `Vec<Score>`; floats: why can’t `f64` derive `Eq`? (NaN)
 **Gotcha:** `a == b` on floats with NaN is always false — `partial_cmp` returns `None`.
 **Checkpoint:** `(1..=5).contains(&3)` — which trait family? *(`PartialOrd` — `RangeInclusive::contains` needs only a partial order, so float ranges work too: `(1.0f64..=5.0).contains(&3.0)` is `true`, NaN is `false`.)*
 
@@ -138,7 +138,7 @@ fn main() {
 }
 ```
 
-**Try it:** `x++` — watch the parse error; rewrite with `x += 1`.
+**Do it now (60 seconds, before scrolling):** `x++` — watch the parse error; rewrite with `x += 1`.
 **Gotcha:** compound assign on `&mut` binding works through deref (`*r += 1`).
 **Checkpoint:** `let mut y = (x += 1);` type of `y`? *(() — assignment is a statement)*
 
@@ -179,7 +179,7 @@ fn main() {
 }
 ```
 
-**Try it:** `(5..=5)` vs `(5..5)` iteration counts.
+**Do it now (60 seconds, before scrolling):** `(5..=5)` vs `(5..5)` iteration counts.
 **Gotcha:** `..=` on reversed bounds (`5..=1`) iterates zero times (no panic).
 **Checkpoint:** `0..0`? *(empty iterator)*
 
@@ -212,7 +212,7 @@ fn main() {
 }
 ```
 
-**Try it:** empty `collect()` without annotation → E0282; fix with turbofish or annotation.
+**Do it now (60 seconds, before scrolling):** empty `collect()` without annotation → E0282; fix with turbofish or annotation.
 **Gotcha:** turbofish in expression position can be required where inference stalls.
 **Checkpoint:** `collect::<Vec<_>>()` turbofish does what? *(pins the collection type)*
 
@@ -247,7 +247,7 @@ fn main() {
 }
 ```
 
-**Try it:** negative float `as u8` — predict, verify (saturates since 1.45).
+**Do it now (60 seconds, before scrolling):** negative float `as u8` — predict, verify (saturates since 1.45).
 **Gotcha:** float→int `as` saturates at bounds; int→int `as` wraps. Different traps!
 **Checkpoint:** Safe widening `u8 as u16` vs narrowing — which needs `TryFrom`? *(narrowing)*
 
@@ -290,7 +290,7 @@ fn main() {
 }
 ```
 
-**Try it:** `let _ = compute();` drops immediately — when is that a bug vs intent?
+**Do it now (60 seconds, before scrolling):** `let _ = compute();` drops immediately — when is that a bug vs intent?
 **Gotcha:** `_` in a pattern *discards*; `_x` binds but silences unused warnings (still alive).
 **Checkpoint:** `let _x = 5;` usable? *(yes — named, just warning-free)*
 
@@ -337,7 +337,7 @@ fn main() {
 }
 ```
 
-**Try it:** `[a, b, ..]` on a 2-element slice — which arm matches?
+**Do it now (60 seconds, before scrolling):** `[a, b, ..]` on a 2-element slice — which arm matches?
 **Gotcha:** struct pattern without `..` must name *every* field (or `..`).
 **Checkpoint:** Rename a field in a pattern? *(field: binding, e.g. `y: yy`)*
 
@@ -383,7 +383,7 @@ fn main() {
 }
 ```
 
-**Try it:** `&Point { x, y }` pattern on `&p` — bindings are `&i32` (match ergonomics; verified in STACKOVERFLOW E0507 row).
+**Do it now (60 seconds, before scrolling):** `&Point { x, y }` pattern on `&p` — bindings are `&i32` (match ergonomics; verified in STACKOVERFLOW E0507 row).
 **Gotcha:** writing `ref x` on an implicitly-borrowing pattern is a 2024 compile error.
 **Checkpoint:** Guard fails → ? *(falls through to next arm)*
 
@@ -424,7 +424,7 @@ fn main() {
 }
 ```
 
-**Try it:** `let box x = b;` — read the removal error; rewrite with `*b`.
+**Do it now (60 seconds, before scrolling):** `let box x = b;` — read the removal error; rewrite with `*b`.
 **Gotcha:** `box` the *keyword* is still reserved (`let box = 5;` errors; use `r#box`).
 **Checkpoint:** Stable way to pattern-match inside a `Box`? *(deref the box: `match &*b`)*
 
@@ -458,7 +458,7 @@ fn main() {
 }
 ```
 
-**Try it:** `try { … }` block — read the unstable error; note it in your notebook as “not stable”.
+**Do it now (60 seconds, before scrolling):** `try { … }` block — read the unstable error; note it in your notebook as “not stable”.
 **Gotcha:** struct update with a non-`Copy` field moves it — `base` is partially moved after.
 **Checkpoint:** Block with trailing `;` type? *(())*
 

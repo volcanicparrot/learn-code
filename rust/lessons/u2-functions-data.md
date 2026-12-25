@@ -20,7 +20,7 @@ fn greet(name: &str) -> String { format!("hello, {name}") }
 fn main() { println!("{} {}", add_one(41), greet("Ada")); }
 ```
 
-**Try it:** `fn double(x: i32) -> i32`; call it twice in one `println!`.
+**Do it now (60 seconds, before scrolling):** `fn double(x: i32) -> i32`; call it twice in one `println!`.
 **Gotcha:** every parameter needs a type — inference does not flow backwards into signatures.
 **Checkpoint:** Signature of a fn taking `&str` and returning `usize`? *(fn f(s: &str) -> usize)*
 
@@ -49,7 +49,7 @@ fn unit() {}              // returns ()
 fn main() { println!("{} {:?}", seven(), unit()); }   // () prints as ()
 ```
 
-**Try it:** break `seven` with `{ 7; }`, read E0308, fix.
+**Do it now (60 seconds, before scrolling):** break `seven` with `{ 7; }`, read E0308, fix.
 **Gotcha:** blocks are expressions too: `let y = { let x = 3; x + 1 };` → 4.
 **Checkpoint:** `fn f() -> i32 { 1; }` error? *(mismatched types, found ())*
 
@@ -80,7 +80,7 @@ fn greet(name: &str) -> String {
 fn main() { println!("{}", greet("")); }
 ```
 
-**Try it:** `fn clamp100(n: i32) -> i32` with an early return for `n > 100`.
+**Do it now (60 seconds, before scrolling):** `fn clamp100(n: i32) -> i32` with an early return for `n > 100`.
 **Gotcha:** `return` inside a closure returns from the closure, not the outer fn.
 **Checkpoint:** Early-return style vs nested `else` — why prefer guards? *(flat, one exit path per case)*
 
@@ -114,7 +114,7 @@ fn main() {
 }
 ```
 
-**Try it:** pass `add_one` to `apply` twice; store it in a variable and call it.
+**Do it now (60 seconds, before scrolling):** pass `add_one` to `apply` twice; store it in a variable and call it.
 **Gotcha:** closures that capture are *not* `fn` pointers (Unit 4.15).
 **Checkpoint:** `let f = add_one;` — `f`'s type? *(fn(i32) -> i32)*
 
@@ -148,7 +148,7 @@ fn fib(n: u32) -> u64 {
 fn main() { println!("fib(10) = {}", fib(10)); }
 ```
 
-**Try it:** iterative `fib` with `while` — compare for `n = 30` (don't run naive 40).
+**Do it now (60 seconds, before scrolling):** iterative `fib` with `while` — compare for `n = 30` (don't run naive 40).
 **Gotcha:** missing base case = stack overflow at runtime, not compile time.
 **Checkpoint:** `fib(0)`, `fib(1)`? *(0, 1)*
 
@@ -180,7 +180,7 @@ fn main() {
 }
 ```
 
-**Try it:** `fn shout(s: &str) -> String` returning `s.to_uppercase()`.
+**Do it now (60 seconds, before scrolling):** `fn shout(s: &str) -> String` returning `s.to_uppercase()`.
 **Gotcha:** `&'static str` parameters force callers to pass literals/statics — usually too strict (see 3.15).
 **Checkpoint:** Type of `"hi"` as a value? *(&'static str)*
 
@@ -213,7 +213,7 @@ fn main() {
 }
 ```
 
-**Try it:** build `"a-b-c"` by pushing in a loop.
+**Do it now (60 seconds, before scrolling):** build `"a-b-c"` by pushing in a loop.
 **Gotcha:** `s.push_str(&other)` borrows; `s + &other` *consumes* `s` (Unit 3 move!).
 **Checkpoint:** Growable without reallocating every push? *(capacity amortises; `with_capacity(n)` pre-sizes)*
 
@@ -249,7 +249,7 @@ fn main() {
 }
 ```
 
-**Try it:** reverse a String via `chars().rev().collect::<String>()`.
+**Do it now (60 seconds, before scrolling):** reverse a String via `chars().rev().collect::<String>()`.
 **Gotcha:** `s[2]` → error “String cannot be indexed” — slice or iterate.
 **Checkpoint:** `push` takes which types? *(char / &str via push_str)*
 
@@ -285,7 +285,7 @@ fn main() {
 }
 ```
 
-**Try it:** break it by calling `s.replace(…);` as a statement, print `s`.
+**Do it now (60 seconds, before scrolling):** break it by calling `s.replace(…);` as a statement, print `s`.
 **Gotcha:** cousins, not twins: `to_uppercase` and `repeat` build a *new*
 owned `String`; `trim` only returns a borrowed peek (`&str`) inside the
 same text — no new copy. (Unit 3 explains peeks vs owned copies.)
@@ -320,7 +320,7 @@ fn main() {
 }
 ```
 
-**Try it:** truncate to 2 chars safely (`chars().take(2).collect::<String>()`).
+**Do it now (60 seconds, before scrolling):** truncate to 2 chars safely (`chars().take(2).collect::<String>()`).
 **Gotcha:** grapheme clusters (emoji families) need the `unicode-segmentation` crate — `chars()` splits them.
 **Checkpoint:** `"é".len()`? *(2)*
 
@@ -355,7 +355,7 @@ fn main() {
 }
 ```
 
-**Try it:** `Vec::with_capacity(10)`, push 3 — print `len` vs `capacity`.
+**Do it now (60 seconds, before scrolling):** `Vec::with_capacity(10)`, push 3 — print `len` vs `capacity`.
 **Gotcha:** `Vec::new()` needs a type hint — annotation or later pushes infer it.
 **Checkpoint:** `v.len()` after 3 pushes from `new()`? *(3)*
 
@@ -388,7 +388,7 @@ fn main() {
 }
 ```
 
-**Try it:** `fn at(v: &[i32], i: usize) -> i32` returning `-1` on miss via `v.get(i).copied().unwrap_or(-1)` (unwrap_or never panics — fine anywhere).
+**Do it now (60 seconds, before scrolling):** `fn at(v: &[i32], i: usize) -> i32` returning `-1` on miss via `v.get(i).copied().unwrap_or(-1)` (unwrap_or never panics — fine anywhere).
 **Gotcha:** `.get()` on `HashMap` takes `&key` (`map.get(&k)`) — key borrow rules (2.16).
 **Checkpoint:** `v[99]` on len-3 vec? *(runtime panic)*
 
@@ -426,7 +426,7 @@ fn main() {
 }
 ```
 
-**Try it:** sort words by length (`sort_by_key(|w| w.len())`).
+**Do it now (60 seconds, before scrolling):** sort words by length (`sort_by_key(|w| w.len())`).
 **Gotcha:** floats aren't `Ord` — use `sort_by(|a, b| a.total_cmp(b))`.
 **Checkpoint:** `dedup` without `sort` on `[1,1,2,1]`? *(removes only adjacent → [1,2,1])*
 
@@ -459,7 +459,7 @@ fn main() {
 }
 ```
 
-**Try it:** `fn first_two(xs: &[i32]) -> Option<&i32>` via `xs.get(0)`.
+**Do it now (60 seconds, before scrolling):** `fn first_two(xs: &[i32]) -> Option<&i32>` via `xs.get(0)`.
 **Gotcha:** slice borrow blocks buffer mutation while live (Unit 3 E0502).
 **Checkpoint:** `&v[1..3]` type? *(&[i32], len 2)*
 
@@ -492,7 +492,7 @@ fn main() {
 }
 ```
 
-**Try it:** insert same key twice; print the returned old value from the second `insert`.
+**Do it now (60 seconds, before scrolling):** insert same key twice; print the returned old value from the second `insert`.
 **Gotcha:** keys need `Hash + Eq` (`f64` excluded); iteration order is unspecified.
 **Checkpoint:** `scores["grace"]`? *(panic — use `.get()`)*
 
@@ -533,7 +533,7 @@ fn word_freq(text: &str) -> HashMap<&str, u32> {
 fn main() { println!("{:?}", word_freq("rust std rust iter rust")); }
 ```
 
-**Try it:** letter frequencies of `"mississippi"`; `.and_modify()` variant (bump-or-seed).
+**Do it now (60 seconds, before scrolling):** letter frequencies of `"mississippi"`; `.and_modify()` variant (bump-or-seed).
 **Gotcha:** `or_insert_with(|| expensive())` computes lazily — `or_insert(expensive())` always computes.
 **Checkpoint:** Why entry-API over `contains_key`+`get_mut`? *(one search, no race window)*
 
@@ -573,7 +573,7 @@ fn main() {
 }
 ```
 
-**Try it:** unique words of a sentence via `HashSet`; smallest/largest key via `first_key_value`/`last_key_value`.
+**Do it now (60 seconds, before scrolling):** unique words of a sentence via `HashSet`; smallest/largest key via `first_key_value`/`last_key_value`.
 **Gotcha:** `BTreeMap` needs `Ord` keys; `HashMap` iteration order randomizes per run.
 **Checkpoint:** Need keys in order → ? *(BTreeMap)*
 
@@ -607,7 +607,7 @@ fn main() {
 }
 ```
 
-**Try it:** `.and_then()` chain: lookup then uppercase, `None` propagates.
+**Do it now (60 seconds, before scrolling):** `.and_then()` chain: lookup then uppercase, `None` propagates.
 **Gotcha:** `opt.unwrap()` on `None` panics with a useless message — `expect("why")` in tests, `match` in code.
 **Checkpoint:** `find_user(9).map(…)` → ? *(None — map skips)*
 
@@ -643,7 +643,7 @@ fn main() {
 }
 ```
 
-**Try it:** return `Result` from a read-file fn; match `e.kind() == NotFound` (2.20 preview).
+**Do it now (60 seconds, before scrolling):** return `Result` from a read-file fn; match `e.kind() == NotFound` (2.20 preview).
 **Gotcha:** `parse` error type depends on target (`ParseIntError`, `ParseFloatError`, custom `FromStr::Err`).
 **Checkpoint:** `Err` handling with `?` vs `match` — when is each clearer? *(? for straight-line fallible fns; match when arms differ)*
 
@@ -680,7 +680,7 @@ fn read_first_line(path: &str) -> Result<String, std::io::Error> {
 fn main() { println!("{:?}", read_first_line("missing.txt")); }
 ```
 
-**Try it:** add `fn port_or_none(s: &str) -> Option<u16>` with `s.parse().ok()?` + `u16::try_from(n).ok()`.
+**Do it now (60 seconds, before scrolling):** add `fn port_or_none(s: &str) -> Option<u16>` with `s.parse().ok()?` + `u16::try_from(n).ok()`.
 **Gotcha:** `?` needs error types convertible into the fn's `E` — mismatched types give E0277 hints; unify with `map_err`/`From`.
 **Checkpoint:** `?` on `Err` in `-> Result<_, io::Error>` fn returns? *(early `Err(e.into())`)*
 
@@ -732,7 +732,7 @@ fn parse_radius(text: &str) -> Result<f64, ParseErr> {
 fn main() { println!("{:?}", parse_radius("2.5")); println!("{}", parse_radius("x").unwrap_err()); }
 ```
 
-**Try it:** add a `TooBig(f64)` variant when radius > 1000; match it in `main`.
+**Do it now (60 seconds, before scrolling):** add a `TooBig(f64)` variant when radius > 1000; match it in `main`.
 **Gotcha:** `impl Error` needs `Debug + Display` — missing either is E0277/E0046 noise.
 **Checkpoint:** `{}` vs `{:?}` for errors? *(`{}` Display for humans; `{:?}` Debug for logs)*
 
@@ -769,7 +769,7 @@ fn main() {
 }
 ```
 
-**Try it:** write a plain function `fn birthday(u: &mut User)` that adds 1 to `u.age` (methods proper arrive in Unit 4).
+**Do it now (60 seconds, before scrolling):** write a plain function `fn birthday(u: &mut User)` that adds 1 to `u.age` (methods proper arrive in Unit 4).
 **Gotcha:** struct update `..u` *moves* remaining non-`Copy` fields — `u` is partially moved after (E0382 if fully used).
 **Checkpoint:** `u.name` after `let u2 = User { age: 40, ..u };`? *(moved — unreachable)*
 

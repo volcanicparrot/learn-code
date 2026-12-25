@@ -28,7 +28,7 @@ fn main() {
 }
 ```
 
-**Try it:** add `println!("{s}");` — read E0382 + the clone hint.
+**Do it now (60 seconds, before scrolling):** add `println!("{s}");` — read E0382 + the clone hint.
 **Gotcha:** passing a `String` to a fn moves it too (parameter owns it).
 **Checkpoint:** After `let t = s;`, is `s` usable? *(No — moved.)*
 
@@ -66,7 +66,7 @@ fn main() {
 }
 ```
 
-**Try it:** predict: `(1, "x".to_string())` copied or moved on assign?
+**Do it now (60 seconds, before scrolling):** predict: `(1, "x".to_string())` copied or moved on assign?
 **Gotcha:** a tuple is `Copy` only if *every* field is.
 **Checkpoint:** `String` copied? *(No — moves. `char`? Yes.)*
 
@@ -103,7 +103,7 @@ fn main() {
 }
 ```
 
-**Try it:** print `u.name` after the move → E0382 partial move.
+**Do it now (60 seconds, before scrolling):** print `u.name` after the move → E0382 partial move.
 **Gotcha:** struct-update syntax `..u` moves the rest (2.22).
 **Checkpoint:** Partially-moved struct — what's still usable? *(untouched Copy fields only)*
 
@@ -139,7 +139,7 @@ fn main() {
 }
 ```
 
-**Try it:** clone a `Vec<String>`; note both vectors own separate strings.
+**Do it now (60 seconds, before scrolling):** clone a `Vec<String>`; note both vectors own separate strings.
 **Gotcha:** `clone()` on `Rc` is cheap (counter bump) — see 4.20. On `String` it allocates.
 **Checkpoint:** Clone vs move — choose when both owners must live on? *(clone)*
 
@@ -180,7 +180,7 @@ fn main() {
 }   // prints: drop B, then drop A
 ```
 
-**Try it:** nested struct with its own `Drop` + two field Guards — predict order, verify.
+**Do it now (60 seconds, before scrolling):** nested struct with its own `Drop` + two field Guards — predict order, verify.
 **Checkpoint:** Two `Guard`s declared A then B drop in which order? *(B, then A)*
 
 
@@ -219,7 +219,7 @@ fn main() {
 }
 ```
 
-**Try it:** call `word_count` three times on one `String`; also on a literal.
+**Do it now (60 seconds, before scrolling):** call `word_count` three times on one `String`; also on a literal.
 **Gotcha:** prefer `&str` params over `&String` — accept the *view*, not the container.
 **Checkpoint:** How many `&T` may be live at once? *(Unlimited — while no `&mut` exists.)*
 
@@ -261,7 +261,7 @@ fn main() {
 }
 ```
 
-**Try it:** pass `&String` to a `&str` param three ways: coercion, `.as_str()`, `&s[..]`.
+**Do it now (60 seconds, before scrolling):** pass `&String` to a `&str` param three ways: coercion, `.as_str()`, `&s[..]`.
 **Gotcha:** field access auto-derefs (`p.x` on `&Point` compiles); only raw pointers need `(*p).x`.
 **Checkpoint:** When is explicit `.as_str()` clearer than coercion? *(In generic code / ambiguous types.)*
 
@@ -295,7 +295,7 @@ fn main() {
 }
 ```
 
-**Try it:** rewrite a `&String` fn to `&str`; call it with both a `String` and a literal.
+**Do it now (60 seconds, before scrolling):** rewrite a `&String` fn to `&str`; call it with both a `String` and a literal.
 **Gotcha:** `String` parameters move — only take owned when you must consume/return it.
 **Checkpoint:** Read-only fn taking text — parameter type? *(`&str`)*
 
@@ -333,7 +333,7 @@ fn main() {
 }
 ```
 
-**Try it:** hold `&mut s` and try to also take `&s` (E0502 preview — next lesson).
+**Do it now (60 seconds, before scrolling):** hold `&mut s` and try to also take `&s` (E0502 preview — next lesson).
 **Gotcha:** two `&mut` in one scope = E0499; reborrow with `&mut *r` to pass it along briefly.
 **Checkpoint:** Why must the *binding* be `mut` to borrow `&mut`? *(compiler tracks the grant)*
 
@@ -380,6 +380,7 @@ fn demo() {
 fn main() { demo(); }
 ```
 
+**Do it now (60 seconds, before scrolling):** fix `broken` three ways (scope / `to_string()` / return index). Verify each compiles.
 <!-- SNIP:ERR -->
 ```rust
 fn broken() {
@@ -390,7 +391,7 @@ fn broken() {
 }
 ```
 
-**Try it:** fix `broken` three ways (scope / `to_string()` / return index). Verify each compiles.
+
 **Gotcha:** a slice borrows the *whole buffer* — `&s[..5]` blocks any `&mut s` while `first` lives.
 **Checkpoint:** E0502 in one sentence? *(live shared borrow + mutable borrow overlap)*
 
@@ -431,7 +432,7 @@ fn main() {
 }
 ```
 
-**Try it:** `retain` instead of a manual removal loop (`v.retain(|x| !x.is_empty())`).
+**Do it now (60 seconds, before scrolling):** `retain` instead of a manual removal loop (`v.retain(|x| !x.is_empty())`).
 **Gotcha:** `for x in &mut v` ≡ `v.iter_mut()`; `split_at_mut` splits disjoint `&mut`s (E0499 fix).
 **Checkpoint:** Mutate every element — which iterator? *(`iter_mut` / `&mut v`)*
 
@@ -465,6 +466,7 @@ fn main() {
 }
 ```
 
+**Do it now (60 seconds, before scrolling):** make `bad` return the `String` instead; then cache `first_word(&text)` and `text.clear()` — E0502 again (3.10).
 <!-- SNIP:ERR -->
 ```rust
 fn bad() -> &str {
@@ -473,7 +475,7 @@ fn bad() -> &str {
 }
 ```
 
-**Try it:** make `bad` return the `String` instead; then cache `first_word(&text)` and `text.clear()` — E0502 again (3.10).
+
 **Gotcha:** `Box::leak` can force `'static` — almost never the right fix; prefer owned/`Arc<str>`.
 **Checkpoint:** Returning a slice of a *local*? *(E0515 — return owned)*
 
@@ -512,7 +514,7 @@ fn main() {
 }
 ```
 
-**Try it:** write `fn first_line(s: &str) -> &str` with elision only.
+**Do it now (60 seconds, before scrolling):** write `fn first_line(s: &str) -> &str` with elision only.
 **Gotcha:** elision never invents `'static` — outputs borrow inputs.
 **Checkpoint:** `fn g(x: &str, y: &str) -> &str` — why no elision? *(two input lifetimes; compiler can't pick)*
 
@@ -554,7 +556,7 @@ fn main() {
 }
 ```
 
-**Try it:** reproduce E0597: result of `longest` assigned outside the block where one input dies; fix by hoisting the owner.
+**Do it now (60 seconds, before scrolling):** reproduce E0597: result of `longest` assigned outside the block where one input dies; fix by hoisting the owner.
 **Gotcha:** bounds `T: 'a` = "contains no refs shorter than `'a`" — advanced APIs (Phase 13).
 **Checkpoint:** In `longest`, what does `'a` promise about x, y, result? *(all live ≥ 'a)*
 
@@ -594,7 +596,7 @@ fn main() {
 }
 ```
 
-**Try it:** write `fn needs_static(s: &'static str)`; try passing a local `String`'s `&str` — read the error; fix by dropping `'static`.
+**Do it now (60 seconds, before scrolling):** write `fn needs_static(s: &'static str)`; try passing a local `String`'s `&str` — read the error; fix by dropping `'static`.
 **Gotcha:** `Box::leak` manufactures `'static` by leaking — smell, not solution.
 **Checkpoint:** Honest `'static` source? *(literals, statics, leaked-by-design)*
 
@@ -635,7 +637,7 @@ fn main() {
 }
 ```
 
-**Try it:** `enum List { Nil, Cons(i32, Box<List>) }` — why does `Box` fix E0072?
+**Do it now (60 seconds, before scrolling):** `enum List { Nil, Cons(i32, Box<List>) }` — why does `Box` fix E0072?
 **Gotcha:** `enum List { Next(List) }` is E0072 (infinite size) — indirect it.
 **Checkpoint:** Why is `Vec<Tree>` inside the variant legal? *(heap indirection breaks the cycle)*
 
@@ -672,7 +674,7 @@ fn action(s: &Signal) -> &'static str {
 fn main() { println!("{}", action(&Signal::Slow(30))); }
 ```
 
-**Try it:** add a variant, delete its arm, read E0004, fix exhaustively.
+**Do it now (60 seconds, before scrolling):** add a variant, delete its arm, read E0004, fix exhaustively.
 **Gotcha:** `_ =>` silences E0004 and *future* variants — new cases pass silently. Explicit arms > `_`.
 **Checkpoint:** Missing arm error? *(E0004 non-exhaustive patterns)*
 
@@ -715,7 +717,7 @@ fn main() {
 }
 ```
 
-**Try it:** `.zip()` two `Option`s; `.flatten()` an `Option<Option<_>>`.
+**Do it now (60 seconds, before scrolling):** `.zip()` two `Option`s; `.flatten()` an `Option<Option<_>>`.
 **Gotcha:** `opt.unwrap()` on `None` panics — `unwrap_or`/`?`/`match` in code, `expect("why")` only in tests/main.
 **Checkpoint:** `.map()` on `None` → ? *(stays `None`, closure skipped)*
 
@@ -758,7 +760,7 @@ fn main() {
 }
 ```
 
-**Try it:** early-return guard chain with two `let … else` in one fn.
+**Do it now (60 seconds, before scrolling):** early-return guard chain with two `let … else` in one fn.
 **Gotcha:** `else` block must diverge — a plain value is E0272-ish type error.
 **Checkpoint:** After `let Some(x) = opt else { return; };`, `x`'s type? *(inner T, narrowed)*
 
@@ -807,7 +809,7 @@ fn counts() {
 }
 ```
 
-**Try it (the real build):** read a file (match-first, 2.20), print all
+**Do it now (60 seconds, before scrolling):** read a file (match-first, 2.20), print all
 stats; Unicode case `"héllo wörld"` — chars 11, bytes more, no panic.
 Evidence for the borrowing path: highlight every `to_string()` — there should be none (real allocation counting comes later).
 **Checkpoint (Unit 3 gate):** E0502 cause + 3 fixes · `longest<'a>` cold +

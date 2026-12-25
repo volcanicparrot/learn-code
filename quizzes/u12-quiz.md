@@ -1,9 +1,7 @@
 # Unit 12 — Closed-Book Quiz (16 questions)
 
 Timed, closed-book: 30 seconds per MCQ/predict item, 2 minutes per
-fix/write item (timing includes listening and typing time). No heading
-navigation back inside the quiz, no compiler. Write answers in a typed
-plain-text file (or on paper),
+fix/write item. No scrolling up, no compiler. Write answers on paper,
 then check `u12-answer-key.md`. Pass bar: 80%. Re-drill misses.
 
 ## Q1 (lesson 12.1)
@@ -101,7 +99,10 @@ D. The function can only be tested inside a browser.
 
 Embedded [Predict · A★]**
 For a `#![no_std]` lib crate (edition 2024):
-```text
+```
+
+**Do it now (60 seconds, before scrolling):** on-target `panic!` handler + `defmt` log line visible in the probe output; photo/screenshot in README.
+text
 pub fn make<'a>(s: &'a str) -> String { s.to_string() }
 ```
 Name the first two compiler errors.

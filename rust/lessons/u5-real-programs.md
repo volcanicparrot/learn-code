@@ -31,7 +31,7 @@ fn main() {
 }
 ```
 
-**Try it:** spawn two threads, join both, add their results.
+**Do it now (60 seconds, before scrolling):** spawn two threads, join both, add their results.
 **Gotcha:** a forgotten `join` handle detaches the thread — main may exit first.
 **Checkpoint:** Data a spawned thread may capture by reference? *(Only `'static` data — e.g. a string literal `&'static str`. Everything else: move owned data in.)*
 
@@ -68,7 +68,7 @@ fn main() {
 }
 ```
 
-**Try it:** borrow a `&str` in a scoped thread (impossible with `spawn`).
+**Do it now (60 seconds, before scrolling):** borrow a `&str` in a scoped thread (impossible with `spawn`).
 **Gotcha:** a panic inside `scope` propagates after all threads join.
 **Checkpoint:** `spawn` vs `scope` — borrowing? *(scope yes, spawn no)*
 
@@ -110,7 +110,7 @@ fn main() {
 }
 ```
 
-**Try it:** move an `Arc<Mutex<i32>>` into a thread; try `Rc` and read E0277.
+**Do it now (60 seconds, before scrolling):** move an `Arc<Mutex<i32>>` into a thread; try `Rc` and read E0277.
 **Gotcha:** `Arc<RefCell<_>>` is **not** `Send` (RefCell `!Sync`) — use `Mutex`.
 **Checkpoint:** `Rc` across threads fails because? *(non-atomic counter — data race)*
 
@@ -153,7 +153,7 @@ fn main() {
 }
 ```
 
-**Try it:** bounded `sync_channel(2)` — watch the producer block.
+**Do it now (60 seconds, before scrolling):** bounded `sync_channel(2)` — watch the producer block.
 **Gotcha:** `send` errors if receiver dropped; clone the sender per producer.
 **Checkpoint:** Channel closed when? *(last `Sender` dropped → `rx` iterator ends)*
 
@@ -196,7 +196,7 @@ fn main() {
 }
 ```
 
-**Try it:** replace `Mutex` with a lost-update race (`Cell`-style raw
+**Do it now (60 seconds, before scrolling):** replace `Mutex` with a lost-update race (`Cell`-style raw
 `usize` behind `Arc` can't compile — that's the point; simulate the
 logic race single-threaded instead).
 **Gotcha:** hold guards briefly; never across `.await` (5.11) or blocking IO.
@@ -237,7 +237,7 @@ fn main() {
 }
 ```
 
-**Try it:** two concurrent readers via `Arc<RwLock<_>>` + `scope`; writer starvation note in a comment.
+**Do it now (60 seconds, before scrolling):** two concurrent readers via `Arc<RwLock<_>>` + `scope`; writer starvation note in a comment.
 **Gotcha:** prefer `Mutex` unless reads dominate *and* contend heavily — `RwLock` isn't free.
 **Checkpoint:** Poisoned lock handling pattern? *(`match lock() { Ok(g) => …, Err(p) => recover via p.into_inner() after auditing }`)*
 
@@ -278,7 +278,7 @@ fn main() {
 }
 ```
 
-**Try it:** stop-flag pattern: worker loops `while !stop.load(SeqCst)`.
+**Do it now (60 seconds, before scrolling):** stop-flag pattern: worker loops `while !stop.load(SeqCst)`.
 **Gotcha:** `Relaxed` gives no happens-before guarantees — subtle bugs; learn acquire/release before using it.
 **Checkpoint:** Safe default ordering? *(SeqCst)*
 
@@ -312,7 +312,7 @@ fn lazy_demo() {
 fn main() { lazy_demo(); }
 ```
 
-**Try it:** compare with a plain fn call — when does each body execute?
+**Do it now (60 seconds, before scrolling):** compare with a plain fn call — when does each body execute?
 **Gotcha:** “forgot to `.await`” bugs compile fine and silently do nothing (clippy `unused_future` warns).
 **Checkpoint:** Unpolled future's body runs? *(Never.)*
 
@@ -359,7 +359,7 @@ async fn main() {
 // ⚠ rustls needs a C compiler at BUILD time (cc-rs) — VS Build Tools or mingw gcc BEFORE this lesson.
 ```
 
-**Try it:** `cargo add tokio@1 --features full` (no reqwest yet — tokio alone needs no C compiler); `#[tokio::main]` hello-async printing.
+**Do it now (60 seconds, before scrolling):** `cargo add tokio@1 --features full` (no reqwest yet — tokio alone needs no C compiler); `#[tokio::main]` hello-async printing.
 **Gotcha:** pin `reqwest@0.12` — 0.13 dropped the `rustls-tls` feature name.
 **Checkpoint:** `std::future::block_on` exists? *(No — E0425. Use a runtime.)*
 
@@ -412,7 +412,7 @@ pub async fn finishes_within<F: std::future::Future>(d: Duration, fut: F) -> boo
 // finishes_within(1s, ready)==true, finishes_within(1ms, sleep 10s)==false.
 ```
 
-**Try it:** `tokio::time::timeout(d, fut)` — name the timeout error type (`Elapsed`).
+**Do it now (60 seconds, before scrolling):** `tokio::time::timeout(d, fut)` — name the timeout error type (`Elapsed`).
 **Gotcha:** cancellation-unsafe futures lose partial work in `select!` — scope guards so drops are safe (5.11).
 **Checkpoint:** `join!` vs `select!`? *(both finish vs first wins)*
 
@@ -455,7 +455,7 @@ fn main() { scope_the_guard(&Mutex::new(1)); }
 // async fn bad(m: &Mutex<i32>) { let g = m.lock().unwrap(); other().await; } // guard lives across await → !Send
 ```
 
-**Try it:** write the async-lock version shape in comments: acquire → copy out → drop → await.
+**Do it now (60 seconds, before scrolling):** write the async-lock version shape in comments: acquire → copy out → drop → await.
 **Gotcha:** `Ref`/`RefMut` held across `.await` make the future `!Send` the same way (verified E0277); `Rc`/`RefCell`-across-await same trap.
 **Checkpoint:** Guard across await + `spawn` → ? *(compile error E0277, not a runtime hang)*
 
@@ -503,7 +503,7 @@ mod tests {
 fn main() { println!("{}", add(2, 3)); }
 ```
 
-**Try it:** add a failing `assert_eq!`, read the left/right diff, fix it. Run `cargo test -- --nocapture` with a `println!` inside a test — spot it now?
+**Do it now (60 seconds, before scrolling):** add a failing `assert_eq!`, read the left/right diff, fix it. Run `cargo test -- --nocapture` with a `println!` inside a test — spot it now?
 **Gotcha:** tests compile with `cfg(test)` — library code under test must be reachable (`pub` or same module).
 **Checkpoint:** `println!` in tests shows by default? *(No — captured; `--nocapture`.)*
 
@@ -526,9 +526,11 @@ B.** Captured = hidden in the bin (J43); `-- --nocapture` shows it.
 
 ### 5.13 Doc-Tests
 
-**Idea:** `///` examples on public items are *executed* by `cargo test`.
-They're documentation you can't let rot. Fences: plain = runs; `ignore`
-decides at authoring time (crates.io renders them greyed).
+**Idea:** `///` examples on public items are *executed* by `cargo test`
+— **on lib targets**. In a bin-only crate (`main.rs` doc comments),
+`cargo test` runs 0 doc-tests and a broken assert passes silently
+(verified). They're documentation you can't let rot — if the crate is
+lib-shaped. Fences: plain = runs; `ignore` decides at authoring time.
 
 <!-- SNIP:OK -->
 ```rust
@@ -542,7 +544,7 @@ fn doc_demo() { println!("{}", add(2, 3)); }
 // /// pub fn add(a: i32, b: i32) -> i32 { a + b }
 ```
 
-**Try it:** break the doc example value — watch `cargo test` fail (the Phase 14 gate trick).
+**Do it now (60 seconds, before scrolling):** break the doc example value — watch `cargo test` fail (the Phase 14 gate trick).
 **Gotcha:** doc-tests link against the crate by name (`lessons::add` needs `pub` + correct crate name).
 **Checkpoint:** Doc example breaks → which command catches it? *(`cargo test`)*
 
@@ -578,7 +580,7 @@ fn parse_port(s: &str) -> Option<u16> {
 fn main() { println!("{:?}", parse_port(" 8080 ")); }
 ```
 
-**Try it:** panic on purpose (`panic!("boom")`), re-run with backtrace env on; find *your* fn in the frames.
+**Do it now (60 seconds, before scrolling):** panic on purpose (`panic!("boom")`), re-run with backtrace env on; find *your* fn in the frames.
 **Gotcha:** backtraces are off by default — the env var is the lesson.
 **Checkpoint:** `dbg!` return value? *(the expression itself, unchanged)*
 
@@ -609,8 +611,8 @@ cargo fmt --check   # CI: fail if unformatted
 cargo fmt           # fix in place
 ```
 
-**Try it:** write `let x = 1; if x == 1 { println!("y") }` — clippy
-suggests `assert!`/`if x == 1` simplifications? Apply `--fix` and diff.
+
+**Do it now (60 seconds, before scrolling):** write `let v = vec![1,2,3]; let n = v.len() + v.len(); if n == 6 { println!("ok") }` and run clippy — note: the classic `if x == 1` snippet produces **zero lints** (verified); this one trips `len_without_is_empty`-class/style lints on patterns like it. Apply `--fix` and diff before/after.
 **Gotcha:** clippy suggestions are advice, not orders — `#[allow(clippy::…)]` needs a comment saying why.
 **Checkpoint:** CI lint gate command? *(clippy `-- -D warnings`)*
 
@@ -634,7 +636,8 @@ B.** `-D warnings` promotes every clippy lint to a build failure in CI
 
 **Idea:** `[profile.release]` (`lto`, `codegen-units`, `opt-level`,
 `strip`); features gate optional deps/code (`default-features = false`
-+ opt-ins); versions are semver reqs (`"1"` = ≥1.0.0 <2.0.0).
++ opt-ins); versions are semver reqs (`"1"` = ≥1.0.0 <2.0.0; `"0.2"` =
+≥0.2.0 <0.3.0; `"0.0.3"` = exactly 0.0.3 — pre-1.0 majors tighten, verified).
 
 ```toml
 [package]
@@ -657,7 +660,7 @@ opt-level = 3
 strip = true
 ```
 
-**Try it:** `cargo add serde --features derive` vs hand-write the table; compare `Cargo.lock` diff.
+**Do it now (60 seconds, before scrolling):** `cargo add serde --features derive` vs hand-write the table; compare `Cargo.lock` diff.
 **Gotcha:** `strip = true` shrinks binaries (answers “why huge?” — SO canonical thread).
 **Checkpoint:** `version = "1"` allows? *(≥1.0.0, <2.0.0)*
 
@@ -692,7 +695,7 @@ cargo update -p serde
 cargo audit        # install once: cargo install cargo-audit
 ```
 
-**Try it:** `cargo tree -d` (duplicates) on a project with two versions of one crate.
+
 **Gotcha:** `Cargo.lock` in a *library* repo is committed too (workspace root) — deleting it breaks `--locked` CI.
 **Checkpoint:** Binary lockfile policy? *(commit it; CI `--locked`)*
 
@@ -707,7 +710,10 @@ Write the three shell commands:
 <summary>Answer</summary>
 
 B:**
-    ```powershell
+    ```
+
+**Do it now (60 seconds, before scrolling):** `cargo tree -d` (duplicates) on a project with two versions of one crate.
+powershell
     cargo tree
     cargo update
     cargo build --locked
@@ -719,6 +725,7 @@ B:**
 
 ### 5.18 docs.rs Publishing
 
+**Do it now (60 seconds, before scrolling):** `cargo package --list` on any crate — spot files excluded by `.gitignore`/`.cargoignore`.
 **Idea:** publishing = metadata (license!, description, repo, keywords)
 + `cargo login` + token + `cargo package` (what ships) + dry-run +
 `cargo publish`. docs.rs builds docs from the published package;
@@ -731,7 +738,7 @@ cargo publish --dry-run
 cargo publish
 ```
 
-**Try it:** `cargo package --list` on any crate — spot files excluded by `.gitignore`/`.cargoignore`.
+
 **Gotcha:** never commit a crates.io token; yank (not delete) bad versions.
 **Checkpoint:** `cargo package` vs `cargo publish`? *(package = tarball preview; publish = upload)*
 
@@ -762,7 +769,7 @@ members = ["crates/*"]
 resolver = "3" # edition-2024 workspaces: resolver 3 (2024 feature rules)
 ```
 
-**Try it:** split a toy app: `crates/core` (lib, `/target` gitignored) + `crates/cli` (bin calling core). `cargo run -p cli`.
+**Do it now (60 seconds, before scrolling):** split a toy app: `crates/core` (lib, `/target` gitignored) + `crates/cli` (bin calling core). `cargo run -p cli`.
 **Gotcha:** workspace root `Cargo.lock` governs all members — one bad update breaks all; update per-crate with `-p`.
 **Checkpoint:** Workspace benefit in one line? *(one lockfile, shared builds)*
 
@@ -803,7 +810,11 @@ impl std::fmt::Display for CliErr {
         }
     }
 }
-impl std::error::Error for CliErr {}
+impl std::error::Error for CliErr {
+    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
+        match self { CliErr::Io(e) => Some(e), CliErr::Usage(_) => None }
+    }
+}
 impl From<io::Error> for CliErr {
     fn from(e: io::Error) -> Self { CliErr::Io(e) }
 }
@@ -813,19 +824,23 @@ fn run() -> Result<(), CliErr> {
     // TODO: args[1] or Err(CliErr::Usage(...))
     // TODO: read file match-first (NotFound → friendly message)
     // TODO: count words/chars, print both
-    Ok(())
+    todo!("fill the three TODOs — until then this must FAIL, not exit 0")
 }
 fn main() {
+    // Exit doctrine (14.2): Ok -> 0, Usage -> 2, Io -> 1.
     std::process::exit(match run() {
         Ok(()) => 0,
-        Err(e) => { eprintln!("error: {e}"); 1 }
+        Err(CliErr::Usage(m)) => { eprintln!("{m}"); 2 }
+        Err(CliErr::Io(e)) => { eprintln!("io error: {e}"); 1 }
     });
 }
 // tests to add: empty file, missing file, unicode text (#[cfg(test)] mod tests)
 ```
 
+**Do it now (60 seconds, before scrolling):** close the explanation, type the example's smallest variant from memory (change one value), run it, and say the exact output aloud before continuing to 5.20.
 **Build (definition of done):** `wordcount <file>` prints words+chars;
-no args → usage on stderr + exit 1; missing file → `io error: …` exit 1;
+no args → usage on stderr + exit 2 (usage doctrine, 14.2); missing file →
+`io error: …` exit 1;
 EOF-safe; ≥3 tests green; `cargo clippy -- -D warnings` clean;
 `cargo build --release` binary runs standalone. Then upgrade path:
 `clap` + `anyhow`/`thiserror` (LIBRARIES.md §2–3).

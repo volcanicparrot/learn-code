@@ -22,7 +22,7 @@ mod greetings {
 fn main() { println!("{}", greetings::hello()); }
 ```
 
-**Try it:** split a `calc` inline module (`add`, `sub`) + a file module next to `main.rs`.
+**Do it now (60 seconds, before scrolling):** split a `calc` inline module (`add`, `sub`) + a file module next to `main.rs`.
 **Gotcha:** `mod model;` with no `model.rs` beside it → E0583 file-not-found.
 **Checkpoint:** Two ways to declare a module? *(inline block / file)*
 
@@ -62,7 +62,7 @@ mod bank {
 fn main() { let a = bank::Account::new(); println!("{:?}", a.balance()); }
 ```
 
-**Try it:** break privacy by making `cents` `pub`, set it negative, name the invariant you lost.
+**Do it now (60 seconds, before scrolling):** break privacy by making `cents` `pub`, set it negative, name the invariant you lost.
 **Gotcha:** `pub` on a field freezes your representation for every downstream crate.
 **Checkpoint:** Most-restrictive visibility that works? *(private; widen only on errors)*
 
@@ -114,7 +114,7 @@ fn main() {
 }
 ```
 
-**Try it:** `use std::io::{self, Read};` — why `self` in the group? (to bring `io` itself in.)
+**Do it now (60 seconds, before scrolling):** `use std::io::{self, Read};` — why `self` in the group? (to bring `io` itself in.)
 **Gotcha:** explicit `use` beats glob `use prelude::*;` in your own code (name collisions bite later).
 **Checkpoint:** `super::` from a child module reaches? *(parent module)*
 
@@ -151,7 +151,7 @@ pub fn greeting(name: &str) -> String { format!("hello, {name}") }
 fn lib_shape_demo() { println!("{}", greeting("world")); }
 ```
 
-**Try it:** `cargo new --lib demo`; move a fn into `lib.rs`, call it from a `main.rs` you add.
+**Do it now (60 seconds, before scrolling):** `cargo new --lib demo`; move a fn into `lib.rs`, call it from a `main.rs` you add.
 **Gotcha:** private lib items are invisible to bins/tests — `pub` deliberately, re-export with `pub use`.
 **Checkpoint:** Where do integration tests in `tests/` import from? *(the lib crate by name)*
 
@@ -185,7 +185,7 @@ impl Area for Sq { fn area(&self) -> f64 { self.0 * self.0 } }
 fn main() { println!("{}", Sq(3.0).area()); }
 ```
 
-**Try it:** add `Circle(f64)` + `impl Area` (π·r²).
+**Do it now (60 seconds, before scrolling):** add `Circle(f64)` + `impl Area` (π·r²).
 **Gotcha:** `impl ForeignTrait for ForeignType` → orphan error; use a newtype or your own extension trait (SYNTAX §9 gallery).
 **Checkpoint:** Who may impl `Display` for your `struct`? *(you — you own the type)*
 
@@ -226,7 +226,7 @@ trait Show: Area + Named {}                       // supertraits
 fn main() { println!("{}", Sq(2.0).describe()); }
 ```
 
-**Try it:** override `describe` for `Sq` only; note `Circle` keeps the default.
+**Do it now (60 seconds, before scrolling):** override `describe` for `Sq` only; note `Circle` keeps the default.
 **Gotcha:** a *required* method (no body) missing in an impl → E0046 listing what's missing.
 **Checkpoint:** Default method overridden where? *(in the type's `impl Trait` block)*
 
@@ -260,7 +260,7 @@ fn print_two<T: std::fmt::Display + Clone>(a: T, b: T) { print_it(a.clone()); pr
 fn main() { print_two(42, 7); print_two("hi", "there"); }
 ```
 
-**Try it:** bound with `where T: Clone` clause form instead — same fn.
+**Do it now (60 seconds, before scrolling):** bound with `where T: Clone` clause form instead — same fn.
 **Gotcha:** overly tight bounds reject valid callers; bound only what the body uses.
 **Checkpoint:** `print_it(42)` works because `i32: Display` — what fails? *(types without Display → E0277)*
 
@@ -292,7 +292,7 @@ fn get_iter() -> impl Iterator<Item = i32> { [1, 2, 3].into_iter() }
 fn main() { print_it2(3.5); for n in get_iter() { print!("{n} "); } println!(); }
 ```
 
-**Try it:** `fn first(x: impl Iterator<Item = u8>) -> Option<u8>` consuming one item.
+**Do it now (60 seconds, before scrolling):** `fn first(x: impl Iterator<Item = u8>) -> Option<u8>` consuming one item.
 **Gotcha:** two `impl Trait` params are *different* types — can't assume same type; use `<T>` (4.12) when they must match.
 **Checkpoint:** `impl Trait` in arg position ≈ which generic form? *(`<T: Trait>` with one use)*
 
@@ -327,7 +327,7 @@ fn words<'a>(text: &'a str) -> impl Iterator<Item = &'a str> + use<'a> {
 fn main() { for w in words("a bb ccc") { print!("{w} "); } println!(); }
 ```
 
-**Try it:** drop `+ use<'a>` (2024 captures by default) — still compiles? When would restricting matter? (hiding a longer-lived capture)
+**Do it now (60 seconds, before scrolling):** drop `+ use<'a>` (2024 captures by default) — still compiles? When would restricting matter? (hiding a longer-lived capture)
 **Gotcha:** pre-2024 tutorials show `Captures` tricks / `'_` outlives hacks — superseded by `use<…>`.
 **Checkpoint:** `use<'a>` restricts or widens capture? *(restricts)*
 
@@ -368,7 +368,7 @@ fn main() {
 }
 ```
 
-**Try it:** add a generic method to `Area` — watch `dyn` break (E0038).
+**Do it now (60 seconds, before scrolling):** add a generic method to `Area` — watch `dyn` break (E0038).
 **Gotcha:** bare `Trait` in type position is a hard error since 2021 — always `dyn`.
 **Checkpoint:** Generics vs `dyn` — compile-time vs runtime dispatch? *(monomorphised vs vtable)*
 
@@ -402,7 +402,7 @@ fn as_super(x: &dyn Sub) -> &dyn Super { x }   // automatic upcast
 fn main() { println!("{}", as_super(&Impl).who()); }
 ```
 
-**Try it:** `Box<dyn Sub>` → `Box<dyn Super>` upcast (same auto rule).
+**Do it now (60 seconds, before scrolling):** `Box<dyn Sub>` → `Box<dyn Super>` upcast (same auto rule).
 **Gotcha:** downcasting needs `Any` + `downcast_ref` — not automatic.
 **Checkpoint:** Upcast direction? *(Sub → Super, automatic)*
 
@@ -442,7 +442,7 @@ fn main() {
 }
 ```
 
-**Try it:** `fn first<T>(xs: &[T]) -> Option<&T> { xs.first() }` — turbofish `first::<i32>(&v)`?
+**Do it now (60 seconds, before scrolling):** `fn first<T>(xs: &[T]) -> Option<&T> { xs.first() }` — turbofish `first::<i32>(&v)`?
 **Gotcha:** unused type params need a `PhantomData<T>` marker or E0392.
 **Checkpoint:** `<T: Clone>` on the second impl restricts what? *(only Clone types get `dup`)*
 
@@ -477,7 +477,7 @@ fn use_out<T: HasOutput>(t: T) -> T::Output { t.out() }
 fn main() { println!("{}", use_out(Celsius(21.0))); }
 ```
 
-**Try it:** two impls with different `Output`s; show why associated types beat a free `<Out>` parameter here.
+**Do it now (60 seconds, before scrolling):** two impls with different `Output`s; show why associated types beat a free `<Out>` parameter here.
 **Gotcha:** missing `type Output = …;` in an impl → E0191/E0046.
 **Checkpoint:** Associated type vs type parameter — cardinality? *(one fixed per impl vs caller-chosen)*
 
@@ -514,7 +514,7 @@ fn main() {
 }
 ```
 
-**Try it:** derive `Ord`/`PartialOrd` on a `Priority` enum; sort a vec of them.
+**Do it now (60 seconds, before scrolling):** derive `Ord`/`PartialOrd` on a `Priority` enum; sort a vec of them.
 **Gotcha:** derives require fields to implement the trait too (E0277 otherwise).
 **Checkpoint:** Hand-writing `Debug` vs deriving — when hand-write? *(custom format/security redaction)*
 
@@ -555,7 +555,7 @@ fn main() {
 }
 ```
 
-**Try it:** `move` closure owning a `String` (thread-ready); call twice.
+**Do it now (60 seconds, before scrolling):** `move` closure owning a `String` (thread-ready); call twice.
 **Gotcha:** a non-`move` closure borrowing a local dies with the local — can't outlive the scope (E0373).
 **Checkpoint:** Mutating capture → which Fn trait? *(FnMut)*
 
@@ -593,7 +593,7 @@ fn main() {
 }
 ```
 
-**Try it:** `FnOnce` demo: closure owning a `String`, called once.
+**Do it now (60 seconds, before scrolling):** `FnOnce` demo: closure owning a `String`, called once.
 **Gotcha:** `FnOnce` fns consume the closure — passing it again is E0382.
 **Checkpoint:** Weakest bound for a pure `|n| n+1`? *(Fn)*
 
@@ -627,7 +627,7 @@ fn main() {
 }
 ```
 
-**Try it:** `zip` two slices into pairs; `take(2)` a `cycle` (danger! infinite without take).
+**Do it now (60 seconds, before scrolling):** `zip` two slices into pairs; `take(2)` a `cycle` (danger! infinite without take).
 **Gotcha:** `chunks`/`windows` are *slice* methods, not Iterator adapters.
 **Checkpoint:** `map` without a consumer runs? *(No — lazy.)*
 
@@ -664,7 +664,7 @@ fn main() {
 }
 ```
 
-**Try it:** `partition` even/odd; `fold(0, |acc, x| acc + x)` sum without `sum()`.
+**Do it now (60 seconds, before scrolling):** `partition` even/odd; `fold(0, |acc, x| acc + x)` sum without `sum()`.
 **Gotcha:** `collect::<Vec<_>>()` needs the type stated or inferred from annotation (E0282 otherwise).
 **Checkpoint:** `iter` vs `into_iter` — ownership? *(borrow `&T` vs consume `T`)*
 
@@ -704,7 +704,7 @@ fn main() {
 }
 ```
 
-**Try it:** `enum Tree { Leaf(i32), Branch(Box<Tree>, Box<Tree>) }` depth fn.
+**Do it now (60 seconds, before scrolling):** `enum Tree { Leaf(i32), Branch(Box<Tree>, Box<Tree>) }` depth fn.
 **Gotcha:** `Box` derefs transparently (`*b`, method calls) — no `unsafe` needed; `Box::pin` for futures (4.23).
 **Checkpoint:** `enum L { Next(L) }` error? *(E0072 infinite size)*
 
@@ -742,7 +742,7 @@ fn main() {
 }
 ```
 
-**Try it:** parent/child `Weak` links that don't leak (strong_count returns to 1 when tree drops).
+**Do it now (60 seconds, before scrolling):** parent/child `Weak` links that don't leak (strong_count returns to 1 when tree drops).
 **Gotcha:** `Rc` is `!Send` — across threads use `Arc` (and `Arc<T>` Send iff T Send+Sync; `Arc<RefCell<_>>` is NOT Send).
 **Checkpoint:** Cycle-safe shared graph primitive? *(Rc/Arc + Weak back-edges)*
 
@@ -779,7 +779,7 @@ fn main() {
 }
 ```
 
-**Try it:** trigger the RefCell double-borrow panic on purpose; read the message.
+**Do it now (60 seconds, before scrolling):** trigger the RefCell double-borrow panic on purpose; read the message.
 **Gotcha:** reaching for `RefCell` to dodge the borrow checker usually means the design wants ownership changes (3.x) — use deliberately (caches, graphs).
 **Checkpoint:** `Cell` works on which types? *(Any `T` via `set`/`replace`/`take` — only `get` needs `Copy`. `Cell<String>` is common.)*
 
@@ -827,7 +827,7 @@ fn shout_or_borrow(s: &str) -> Cow<'_, str> {
 fn main() { println!("{} {}", shout_or_borrow("abc"), shout_or_borrow("a1")); }
 ```
 
-**Try it:** `trim` wrapper returning `Cow` (borrow if already trimmed).
+**Do it now (60 seconds, before scrolling):** `trim` wrapper returning `Cow` (borrow if already trimmed).
 **Gotcha:** `Cow::Owned` variant construction: `Cow::Owned(s.to_string())`.
 **Checkpoint:** Clean-path cost of `Cow`? *(one branch — zero alloc)*
 
@@ -864,7 +864,7 @@ fn main() {
 }
 ```
 
-**Try it:** `async move {}` block; note `+ Send` bound needed for `tokio::spawn`.
+**Do it now (60 seconds, before scrolling):** `async move {}` block; note `+ Send` bound needed for `tokio::spawn`.
 **Gotcha:** `Pin` is not `unsafe` to *create* — moving pinned data after poll is what breaks.
 **Checkpoint:** Why pin? *(futures may hold refs to their own locals across awaits)*
 
@@ -911,7 +911,7 @@ fn total_generic<T: Area>(shapes: &[T]) -> f64 { shapes.iter().map(|s| s.area())
 fn main() { println!("{}", total_generic(&[Sq(2.0), Sq(3.0)])); }
 ```
 
-**Try it (the real build):** add `Circle` + a `parse("circle 2.5") -> Result<Box<dyn Area>, String>`; print a table sorted by area descending (`sort_by` + `total_cmp`).
+**Do it now (60 seconds, before scrolling):** add `Circle` + a `parse("circle 2.5") -> Result<Box<dyn Area>, String>`; print a table sorted by area descending (`sort_by` + `total_cmp`).
 **Checkpoint (Unit 4 gate):** trait + default method cold · `dyn` vs generic dispatch explained in writing · adapter pipeline from memory · `Rc` cycle leak proven with `strong_count` · shape engine tests green.
 
 **Unit 4 done-check:** modules hide details, traits/generics abstract, closures/iterators compose, smart pointers share safely. → [Unit 5](u5-real-programs.md)
@@ -1004,6 +1004,7 @@ fn module_demo() {
 }
 ```
 
+**Do it now (60 seconds, before scrolling):** close the explanation, type the example's smallest variant from memory (change one value), run it, and say the exact output aloud before continuing to 4.1.
 `Secret` is invisible outside `shapes` — yet `shapes::inner` can use it,
 because a module's descendants share its secrets. That's the whole rule:
 private means *this module and its children*, nothing more.
@@ -1167,6 +1168,7 @@ fn trait_demo() {
 }
 ```
 
+**Do it now (60 seconds, before scrolling):** close the explanation, type the example's smallest variant from memory (change one value), run it, and say the exact output aloud before continuing to 4.2.
 The failing shape — a trait that can't become an object:
 
 <!-- SNIP:ERR -->
@@ -1297,6 +1299,7 @@ fn generics_demo() {
 }
 ```
 
+**Do it now (60 seconds, before scrolling):** close the explanation, type the example's smallest variant from memory (change one value), run it, and say the exact output aloud before continuing to 4.3.
 The failing shape — using an operator without the bound that allows it:
 
 <!-- SNIP:ERR -->
@@ -1427,6 +1430,7 @@ fn closures_demo() {
 }
 ```
 
+**Do it now (60 seconds, before scrolling):** close the explanation, type the example's smallest variant from memory (change one value), run it, and say the exact output aloud before continuing to 4.4.
 The failing shape — calling an `FnOnce` closure twice:
 
 <!-- SNIP:ERR -->
@@ -1580,6 +1584,7 @@ fn smart_demo() {
 }
 ```
 
+**Do it now (60 seconds, before scrolling):** close the explanation, type the example's smallest variant from memory (change one value), run it, and say the exact output aloud before continuing to 4.5.
 The failing shape — a recursive type with no indirection:
 
 <!-- SNIP:ERR -->
@@ -1753,6 +1758,7 @@ mod tests {
 }
 ```
 
+**Do it now (60 seconds, before scrolling):** close the explanation, type the example's smallest variant from memory (change one value), run it, and say the exact output aloud before continuing to 4.6.
 The failing shape — a mixed array of bare values can't be a slice of
 trait-object references:
 

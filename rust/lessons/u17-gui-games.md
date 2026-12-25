@@ -35,31 +35,34 @@
 fn main() { println!("egui shape — immediate mode, rebuilt every frame"); }
 ```
 
-**Try it:** counter app (button+label) — the hello-world of egui.
+**Do it now (60 seconds, before scrolling):** counter app (button+label) — the hello-world of egui.
 **Gotcha:** state lives in *your* struct, not in widgets — design state first.
 **Checkpoint:** Immediate vs retained? *(describe-every-frame vs persistent widget tree)*
 
 
+
 **Quick check** (try it before peeking):
 
-The §17.1 snippet
-    (`eframe::run_native("demo", opts, Box::new(|_| Box::new(App { count: 0 })))`
-    at `eframe = "0.29"`) fails with E0308. The creator closure must return:
-    A. `Box<App>`  B. `Box<dyn App>`  C. `Result<Box<dyn App>, Box<dyn Error>>`
-    D. `App`
+· MCQ · B ★★** — In egui, where do a window's dragged
+position, a scroll area's offset and a text field's cursor survive
+between frames?
+A. Only in fields you declare on your `App` struct
+B. In the widget tree egui retains for you, like Unity's Canvas
+C. In egui `Context` memory keyed by widget `Id`, alongside your struct
+D. Nowhere — widgets are rebuilt from scratch, so drag state resets each frame
 
 <details>
 <summary>Answer</summary>
 
-C. eframe's creator closure returns
-    `Result<Box<dyn App>, Box<dyn Error>>`; compiling the lesson's 0.29
-    snippet gives E0308 and rustc's own help text suggests wrapping in
-    `Ok(...)`. ★ flagship trap: the "fastest path" snippet fails as
-    printed.
+— C.** egui is immediate-mode for *drawing*, but widget
+state with an `Id` (window drag, scroll, text cursor) persists in
+`Context` memory between frames — eframe 0.38 even gates persisting
+it behind `persist_egui_memory` **[docs]**. ★★ A is the lesson's
+Gotcha overclaim ("state lives in *your* struct, not in widgets") —
+true for app state, false for widget state; B is the retained-tree
+(UGUI) instinct the heading exists to break; D is the overcorrection.
 
 </details>
-
-
 **Screen-reader check** (linear format — answer aloud or in a typed file):
 
 Given context, stated in words: an egui application uses the creator
@@ -91,38 +94,46 @@ the boxed value as a boxed dyn App trait object on the same line.
 // Cargo.toml: iced = "0.14" (0.13's 4-arg run() no longer exists)
 // #[derive(Debug, Clone)]
 // enum Msg { Inc, Dec }
-// struct Model { n: i32 }
+// #[derive(Default)] struct Model { n: i32 }
 // impl Model {
 //     fn update(&mut self, m: Msg) { match m { Msg::Inc => self.n += 1, Msg::Dec => self.n -= 1 } }
-//     fn view(&self) -> iced::Element<'_, Msg> { iced::widget::text(format!("{}", self.n)).into() }
+//     fn view(&self) -> iced::Element<'_, Msg> {
+//         iced::widget::column![
+//             iced::widget::text(format!("{}", self.n)),
+//             iced::widget::button("inc").on_press(Msg::Inc),
+//             iced::widget::button("dec").on_press(Msg::Dec),
+//         ].into()
+//     }
 // }
 // fn main() -> iced::Result { iced::application("counter", Model::update, Model::view).run() }
 // (iced 0.14: run(update, view) via the application builder; derive Default for Model.)
 fn main() { println!("iced shape — Elm loop: update + view"); }
 ```
 
-**Try it:** Inc/Dec counter + reset button.
+**Do it now (60 seconds, before scrolling):** Inc/Dec counter + reset button.
 **Checkpoint:** Where does state change? *(only in `update` — view is pure)*
+
 
 
 **Quick check** (try it before peeking):
 
-Ignoring whether it compiles, run the §17.2
-    logic by hand: `Model { n: 0 }`, apply `update(Inc)`, `update(Inc)`,
-    `update(Dec)`. What does `view` display?
+· Predict · B ★** — Iced model, `n = 0`, messages applied in
+order: `Inc`, `Inc`, `Dec`, `Dec`, `Dec`. (a) What does `view` display?
+(b) `view` is called twice with no message between — can the two
+rendered strings differ? Why/why not, in one clause.
 
 <details>
 <summary>Answer</summary>
 
-`"1"`. 0 → Inc → 1 → Inc → 2 → Dec → 1; `view` shows the
-    count. (The companion's test asserts exactly this sequence.) The ★:
-    the lesson's snippet cannot reach this code — at iced 0.13.1 it fails
-    E0061/E0593/E0599 (compiled; see §1/17.2). Predicting the *logic* and
-    knowing the *text* is broken are both the lesson now.
+— (a) `"-1"`.** 0→1→2→1→0→−1; `view` formats `n`
+**[compiled: std analog; companion source test asserts the
+3-message prefix → 1]**. (b) No — `view(&self)` cannot mutate `n`, so repeated calls
+with no intervening `update` render identically (the fresh `String`
+allocates, but the *value* is pure) ★. This is precisely the
+discipline MonoBehaviour lacks: in Unity two `OnGUI` passes can
+disagree because anything may mutate between them.
 
 </details>
-
-
 **Screen-reader check** (linear format — answer aloud or in a typed file):
 
 Given context, stated in words: an Elm-style model holds an integer
@@ -165,28 +176,34 @@ leaves n at 1, and the pure view displays the text 1.
 fn main() { println!("tauri shape — invoke bridges JS<->Rust"); }
 ```
 
-**Try it:** one command + one button; measure bundle vs Electron baseline in README.
-**Checkpoint:** Backend/frontend split? *(Rust commands + web UI; permissions in tauri.conf.json)*
+**Do it now (60 seconds, before scrolling):** one command + one button; measure bundle vs Electron baseline in README.
+**Checkpoint:** Backend/frontend split? *(Rust commands + web UI; permissions in Tauri 2 capability files (`capabilities/*.json`), not just tauri.conf.json; the frontend needs `withGlobalTauri: true` or the `@tauri-apps/api/core` import — `window.__TAURI__` is not injected by default. UNVERIFIED here: no Tauri companion.)*
+
 
 
 **Quick check** (try it before peeking):
 
-The Rust side registers
-    `tauri::generate_handler![add]` and defines `fn add(...)`. The
-    frontend button runs
-    `window.__TAURI__.core.invoke('greet', { name: 'ada' })` and throws
-    "command greet not found." Fix it with one changed line.
+· Fix · A ★** — Fresh Tauri 2 scaffold. Rust registers
+`greet`; the page's button does
+`window.__TAURI__.core.invoke('greet', { name: 'ada' })` and throws
+`TypeError: Cannot read properties of undefined (reading 'core')`
+before any "command not found". Give the one-line config fix *or*
+the one-line import fix that makes the call reach Rust (name which
+you'd ship for a bundled app, one clause).
 
 <details>
 <summary>Answer</summary>
 
-** register what the frontend calls:
-    `.invoke_handler(tauri::generate_handler![greet])` (and define
-    `greet`). One line, as asked.
+—** ship the import: `import { invoke } from
+'@tauri-apps/api/core'` and call `invoke('greet', { name: 'ada' })`.
+The config alternative is `"app": { "withGlobalTauri": true }` in
+`tauri.conf.json`, which injects `window.__TAURI__` **[docs: Tauri v2
+config reference]**. (Bundled apps should import — global injection
+exposes the IPC surface to any script in the page; either way the
+error is *missing injection*, not a missing command.) ★ The lesson's
+snippet assumes the global exists by default; in Tauri 2 it doesn't.
 
 </details>
-
-
 **Screen-reader check** (linear format — answer aloud or in a typed file):
 
 Question: In a Tauri application, how does the JavaScript frontend ask
@@ -221,39 +238,43 @@ Minimal viable: clear colour frame, then/shader triangle.
 // Key calls (wiring abbreviated):
 // let instance = wgpu::Instance::default();
 // let adapter = pollster::block_on(instance.request_adapter(&Default::default())).unwrap();
-// let (device, queue) = pollster::block_on(adapter.request_device(&Default::default(), None)).unwrap();
-// // surface configure → frame → encoder.begin_render_pass(...).set_clear_color(...) → submit
-// Triangle adds: bind group layout + shader module + draw(3,..) — see wgpu examples repo.
+// let (device, queue) = pollster::block_on(adapter.request_device(&Default::default())).unwrap();
+// // (wgpu 31: request_device takes ONE argument — no `None`)
+// // surface configure → frame → encoder (command encoder) → begin_render_pass → submit → present:
+// // the cleared frame appears only after queue.submit + surface frame present.
+// // Triangle adds a shader module + pipeline + draw(3, ..) — see the wgpu examples repo.
 fn main() { println!("wgpu shape — see comment for the call chain"); }
 ```
 
-**Try it:** clear-to-colour first (no geometry); then the tutorial triangle.
+**Do it now (60 seconds, before scrolling):** clear-to-colour first (no geometry); then the tutorial triangle.
 **Gotcha:** validation errors are your debugger — enable `validation` feature early.
 **Checkpoint:** wgpu vs egui (17.1)? *(raw GPU API vs batteries-included immediate GUI)*
 
 
+
 **Quick check** (try it before peeking):
 
-Write the three `pollster::block_on` lines
-    that go instance → adapter → (device, queue), in the form the
-    `gui-audio-check` companion uses.
+· Write-3 · B ★** — Write the 3 lines instance → adapter →
+(device, queue) for **wgpu 31** with `pollster::block_on`, in a fn
+returning `Result<_, Box<dyn Error>>`. (The lesson's
+`request_device(&desc, None)` form is not accepted.)
 
 <details>
 <summary>Answer</summary>
 
-
-    ```text
-    let instance = wgpu::Instance::default();
-    let adapter = pollster::block_on(instance.request_adapter(&wgpu::RequestAdapterOptions::default()))?;
-    let (device, queue) = pollster::block_on(adapter.request_device(&Default::default(), None))?;
-    ```
-    (Shape taken from the repo's own `gui-audio-check` companion, which
-    executes the adapter request; `request_adapter` returns `Result` in
-    current wgpu.)
+—**
+```text
+let instance = wgpu::Instance::default();
+let adapter = pollster::block_on(instance.request_adapter(&wgpu::RequestAdapterOptions::default()))?;
+let (device, queue) = pollster::block_on(adapter.request_device(&wgpu::DeviceDescriptor::default()))?;
+```
+wgpu 31 `request_device` takes one `&DeviceDescriptor` argument
+and returns `Result<(Device, Queue), RequestDeviceError>` **[docs:
+wgpu 31.0.1]** — the lesson's `(&desc, None)` two-arg form (and its
+Quick-check "answers" copied from it) fails E0061 against 31 ★.
+`request_adapter` likewise returns `Result`, hence the `?`s.
 
 </details>
-
-
 **Screen-reader check** (linear format — answer aloud or in a typed file):
 
 Given context, stated in words: a wgpu program runs these steps in
@@ -289,30 +310,45 @@ use bevy::prelude::*;
 fn integrate(mut q: Query<(&mut Transform, &Velocity)>, time: Res<Time>) {
     for (mut t, v) in &mut q { t.translation.x += v.0 * time.delta_secs(); }
 }
-fn main() { let _ = App::new(); println!("bevy shape — systems over Queries"); }
+fn main() {
+    // A real app wires plugins + systems; `App::new()` alone opens NO window.
+    App::new()
+        .add_plugins(DefaultPlugins)
+        .add_systems(Startup, setup)
+        .add_systems(Update, integrate)
+        .run();
+}
+fn setup(mut commands: Commands) {
+    commands.spawn((Transform::default(), Velocity(120.0)));
+}
 ```
 
-**Try it:** one entity + integrate system + `window` plugin; move it with V.
+**Do it now (60 seconds, before scrolling):** one entity + integrate system + `window` plugin; move it with V.
 **Checkpoint:** ECS vs OOP inheritance? *(data + free fns over inheritance trees)*
+
 
 
 **Quick check** (try it before peeking):
 
-A system takes
-    `Query<(&mut Transform, &Velocity)>`. For an entity's row to appear
-    in the iteration, the entity must have:
-    A. `Transform` only  B. `&Velocity` only  C. both `Transform` and
-    `Velocity`  D. either one
+· MCQ · A ★** — You uncomment 17.5 verbatim and run it.
+What happens on screen and in `integrate`?
+A. A window opens and `integrate` runs every frame
+B. Nothing: the `App` is dropped unused — no systems, plugins, entities or `.run()`
+C. `integrate` runs once, then the program exits
+D. A window opens; `integrate` panics on the empty query
 
 <details>
 <summary>Answer</summary>
 
-C. A `Query` row requires *all* listed components present.
-    (`With<Player>`-style filters in the appendix narrow further; the
-    base rule is conjunction.)
+— B.** `App::new()` is built and discarded; no
+`add_systems`, no plugins, no spawn, no `.run()` — the process just
+prints its shape line. ★ Unity auto-runs every `MonoBehaviour` on
+an active GameObject; Bevy runs *only* what you register, and this
+snippet registers nothing. (Fix shape: `App::new().add_plugins(DefaultPlugins)
+.add_systems(Startup, setup).add_systems(Update, integrate).run()`
+with `setup` spawning `(Transform, Velocity)`.)
 
 </details>
-
 ### 17.6 `macroquad` 2D Loop
 
 **Idea:** friendly 2D immediate drawing (shapes/text) over a game loop —
@@ -332,28 +368,34 @@ fastest to “something moves on screen”.
 //         x = (x + 2.0) % 800.0;
 //     }
 // }
-fn main() { println!("macroquad shape — draw calls per frame"); }
+fn main() { println!("macroquad shape — immediate draw calls per frame (no retained scene)"); }
 ```
 
-**Try it:** bouncing ball with velocity + wall bounce (fixed dt from 16.10-style accumulation).
+**Do it now (60 seconds, before scrolling):** bouncing ball with velocity + wall bounce (fixed dt from 16.10-style accumulation).
 **Checkpoint:** Retained scene graph? *(No — redraw everything each frame)*
+
 
 
 **Quick check** (try it before peeking):
 
-In §17.6's loop the circle is drawn at `x`,
-    then `next_frame().await`, then `x = (x + 2.0) % 800.0`. Starting
-    `x = 100.0`, at what `x` is the circle drawn on the third frame?
+· Predict · B ★** — The 17.6 loop advances `x += 2.0` once
+per frame. (a) Starting `x = 100.0`, at what `x` is the circle drawn
+on the 3rd frame? (b) The same build at 120 fps vs 30 fps: how far
+does the circle travel in one second in each case? (c) Name the
+macroquad call that fixes (b) without an accumulator.
 
 <details>
 <summary>Answer</summary>
 
-`104.0`. Frame 1 draws 100, then x→102; frame 2 draws
-    102, x→104; frame 3 draws **104**. (Reading the loop order; the
-    off-by-one is the point.)
+— (a) 104.0** (draw-then-advance order: 100, 102, **104**)
+**[compiled]**. (b) 30 fps → 60 px/s; 120 fps → 240 px/s
+**[compiled analog]** — speed is bought in frames, not seconds ★.
+(c) `get_frame_time()` (macroquad) as the per-frame dt:
+`x += 120.0 * get_frame_time();` (or the 17.12 accumulator if the
+motion must be fixed-step). This is `Time.deltaTime`'s exact
+counterpart and the lesson's snippet never calls it.
 
 </details>
-
 ### 17.7 `image` Crate IO
 
 **Idea:** `image` decode/encode (png/jpeg/gif/webp…), resize/filter,
@@ -390,26 +432,32 @@ pub fn thumbnail_dims(path: &std::path::Path, max: u32)
 // exactly 1 strongly-red pixel (red=120 at x=3,y=0).
 ```
 
-**Try it:** thumbnail a photo; print dimensions before/after.
+**Do it now (60 seconds, before scrolling):** thumbnail a photo; print dimensions before/after.
 **Gotcha:** formats need features (`png`, `jpeg`…) — missing feature = runtime “format not supported”.
-**Checkpoint:** `thumbnail` vs `resize`? *(aspect-preserved fit vs exact dims)*
+**Checkpoint:** `thumbnail` vs `resize` vs `resize_exact`? *(`thumbnail` = aspect-preserved fit with a fast filter; `resize` = aspect-preserved fit with your chosen filter; `resize_exact` = exact dims, may distort. Verified: 4x2 `resize(2,2)` → (2,1); `resize_exact(2,2)` → (2,2).)*
+
 
 
 **Quick check** (try it before peeking):
 
-`img.save("thumb.avif")` returns an
-    unsupported-format error. Fix it (either the filename or one
-    Cargo.toml line) so the save succeeds.
+· Fix · B ★★** — `opened.resize(2, 2, FilterType::Triangle)`
+on a 4×2 image yields a 2×1 image, but the thumbnail *must* be
+exactly 2×2. One-word fix, and state in one clause why the
+Checkpoint's "thumbnail = aspect-preserved, resize = exact dims"
+rule misled you.
 
 <details>
 <summary>Answer</summary>
 
-** save as `"thumb.png"`, or add the feature:
-    `image = { version = "0.25", features = ["avif"] }`. AVIF is not in
-    image 0.25's default feature set; PNG is.
+— `resize_exact`.** `resize` fits *within* the bounds
+preserving aspect (4×2 → 2×1); `resize_exact` forces 2×2
+**[compiled, image 0.25.10]**. ★★ The Checkpoint's pairing is
+backwards: the aspect-preserving pair is `thumbnail`/`resize`
+(they differ in filter/speed — pixel (0,0) red 20 vs 29 in my
+probe), and exactness belongs to a third method the lesson
+never names.
 
 </details>
-
 ### 17.8 `resvg` / `tiny-skia`
 
 **Idea:** `resvg` parses SVG → `tiny-skia` rasterizes to a `Pixmap`
@@ -438,33 +486,42 @@ pub fn svg_to_png_bytes(svg: &str, width: u32, height: u32)
 // (Earlier sketches pinned resvg 0.44 / FitTo — API moved; pin 0.51.)
 ```
 
+**Do it now (60 seconds, before scrolling):** close the explanation, type the example's smallest variant from memory (change one value), run it, and say the exact output aloud before continuing to 17.8.
 **Checkpoint:** SVG string or bytes? *(parse to `usvg::Tree` first — resvg renders the tree, not raw text)*
+
 
 
 **Quick check** (try it before peeking):
 
-In three lines, using the resvg 0.51 API
-    (§17.8 main): parse SVG text to a tree, build the scale transform for
-    a 100×100 pixmap, render into the pixmap.
+· Write-3 · A** — In 3 lines (resvg 0.51): parse SVG text
+to a tree, build the `Transform` for a 100×100 pixmap **without
+distorting** a non-square SVG, render into the pixmap. (`FitTo`
+is not accepted.)
 
 <details>
 <summary>Answer</summary>
 
-
-    ```text
-    let tree = usvg::Tree::from_str(svg, &usvg::Options::default(), &usvg::Resolvers::default())?;
-    let tf = tiny_skia::Transform::from_scale(100.0 / tree.size().width(), 100.0 / tree.size().height());
-    resvg::render(&tree, tf, &mut pixmap.as_mut());
-    ```
-    ★ `FitTo` is the stale-API trap: it was removed in resvg 0.51
-    (appendix 17.8 still teaches it — see §3).
+—**
+```text
+let tree = usvg::Tree::from_str(svg, &usvg::Options::default(), &usvg::Resolvers::default())?;
+let s = (100.0 / tree.size().width()).min(100.0 / tree.size().height());
+resvg::render(&tree, tiny_skia::Transform::from_scale(s, s), &mut pixmap.as_mut());
+```
+Uniform `s` letterboxes instead of stretching **[compiled: the
+lesson-recipe non-uniform scale puts red at (50,75) of a 200×100→100×100
+render]**. ★ `FitTo` was removed in resvg 0.51; scaling lives in
+the `Transform` (companion comment, lines 51–57, verified by the
+passing `svg_renders_to_png` test).
 
 </details>
-
 ### 17.9 `cpal` Audio Output
 
 **Idea:** `cpal` cross-platform audio IO: `Device` → `StreamConfig` →
 output stream with a data callback (sine wave = hello world).
+Lifetime rule: dropping the `Stream` stops the callback — bind it
+(`let _stream = ...;`, never `let _ = ...`). cpal 0.18 takes
+`StreamConfig` by value; `SupportedStreamConfig` (negotiated) converts
+into it via `.config()`.
 
 <!-- SNIP:FRAG — needs cpal -->
 ```rust
@@ -480,28 +537,37 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 }
 ```
 
-**Try it:** sine callback (phase accumulator per sample); stop on Enter.
+**Do it now (60 seconds, before scrolling):** sine callback (phase accumulator per sample); stop on Enter.
 **Gotcha:** callback must never block/allocate — precompute, use atomics for control.
 **Checkpoint:** What's a `StreamConfig`? *(sample rate + channels + format contract)*
 
 
+
 **Quick check** (try it before peeking):
 
-Why must a cpal output callback never allocate,
-    lock, or print?
-    A. the compiler forbids it  B. it runs on the real-time audio thread;
-    blocking/allocation can glitch or deadlock the stream  C. cpal
-    panics on any allocation  D. callbacks are `FnOnce`
+· MCQ · B ★** — You build a cpal output stream correctly,
+call `.play()`, store nothing (`let _ = stream;` dropped at the
+semicolon), and hear silence. Why?
+A. cpal needs `Stream::play()` on a *second*, kept handle
+B. Dropping the `Stream` stops playback — the handle must live as long as the sound
+C. The callback was `FnOnce`, so it fired zero times
+D. `default_output_config` must be re-queried per buffer
 
 <details>
 <summary>Answer</summary>
 
-B. The callback runs on the real-time audio thread;
-    blocking or allocating there glitches the stream or deadlocks
-    against the very lock you took.
+— B.** cpal's `Stream` is RAII: the callback thread lives
+as long as the handle; `let _ = stream;` drops it at the semicolon
+and playback stops — keep it bound (`let _stream = …;`) for the
+sound's lifetime **[docs: cpal UPGRADING — "dropping the stream
+still halts immediately"; 0.18 also returns streams paused on every
+backend, so `.play()` is required]**. ★ The Unity instinct ("AudioSource owns its
+clip") is exactly wrong here, and 17.9 never warns. (Version
+footnote for the marker: on cpal 0.18 `build_output_stream` takes
+`StreamConfig` by value + `timeout: Option<Duration>` with a
+`SizedSample` bound **[docs]**, not 0.15's `&config`.)
 
 </details>
-
 ### 17.10 `rodio` / `symphonia` Playback
 
 **Idea:** `rodio` plays decoders over cpal (`Sink`); `symphonia` is the
@@ -509,35 +575,47 @@ pure-Rust decoder underneath many stacks. Playback vs decode split.
 
 <!-- SNIP:FRAG — needs rodio -->
 ```rust
-// Cargo.toml: rodio = "0.20"
-fn main() {
-    // let (_stream, handle) = rodio::OutputStream::try_default().unwrap();
-    // let sink = rodio::Sink::try_new(&handle).unwrap();
-    // let file = std::fs::File::open("song.ogg").unwrap();
-    // sink.append(rodio::Decoder::new(file).unwrap());
-    // sink.sleep_until_end();
-    println!("rodio shape — Decoder -> Sink -> cpal");
-}
+// Cargo.toml: rodio = "0.23"
+// rodio 0.21-0.22 renamed the playback API: `OutputStream::try_default`,
+// `Sink::try_new`, and `Decoder::new(BufReader)` are GONE. Current shape:
+// let (_stream, handle) = rodio::OutputStreamBuilder::open_default_stream().unwrap();
+// let sink = rodio::Player::connect_new(handle.as_mixer());  // or Sink in older pins
+// let file = std::fs::File::open("song.ogg").unwrap();
+// sink.append(rodio::Decoder::new(file).unwrap());
+fn main() { println!("rodio shape — Decoder -> Player/Sink -> cpal (0.23 spellings)"); }
 ```
 
+**Do it now (60 seconds, before scrolling):** close the explanation, type the example's smallest variant from memory (change one value), run it, and say the exact output aloud before continuing to 17.10.
 **Checkpoint:** Decode vs playback crates? *(symphonia decodes; rodio/cpal play)*
+
 
 
 **Quick check** (try it before peeking):
 
-`let src = rodio::Decoder::new(file).unwrap();`
-    where `song.ogg` is corrupt. The failure surfaces:
-    A. at `Decoder::new`  B. at `sink.append`  C. at `sleep_until_end`,
-    after partial playback  D. never — rodio plays silence
+· Predict · B ★** — `rodio::Decoder::new(r)` where
+(a) `r` is garbage bytes, (b) `r` is a valid WAV header declaring
+8000 data bytes but the file ends after 1000. For each: does the
+failure surface at `Decoder::new`, or later — and if later, where?
 
 <details>
 <summary>Answer</summary>
 
-A. `Decoder::new` probes the header and errors there;
-    `append`/`sleep_until_end` are never reached.
+— (a) at `Decoder::new`:** garbage fails the header probe
+and returns `Err` before `append` is reached (the lesson's Quick
+check is right *for this half*). (b) **later:** a valid header
+constructs fine; the shortfall surfaces during iteration/playback
+as a short stream (and, for broken payloads, a decode error from
+the source iterator) — the "import error vs streaming error" split
+a Unity dev knows from `AudioClip` loading does not exist here ★.
+**[compiled: fresh rodio 0.23 probe — garbage → `Err` at
+construction; header-valid/truncated (declares 8000 samples, 1000
+present) → `Ok` claiming 1 s duration, iteration yields only 1000
+samples.]** Version footnote: current
+rodio (0.21+) removed `OutputStream::try_default`/`Sink::try_new`;
+the 0.23 spellings are `OutputStreamBuilder::open_default_stream()?`
+→ `Player::connect_new(stream.mixer())` **[docs: rodio UPGRADE]**.
 
 </details>
-
 ### 17.11 Choosing a Graphics Stack
 
 **Idea:** decision table as code — match the job to the stack before reaching for crates (7.14 vetting applies).
@@ -560,24 +638,28 @@ fn pick(job: &str) -> &'static str {
 fn main() { for j in ["tool-window", "raw-gpu", "game-2d"] { println!("{j} -> {}", pick(j)); } }
 ```
 
+**Do it now (60 seconds, before scrolling):** close the explanation, type the example's smallest variant from memory (change one value), run it, and say the exact output aloud before continuing to 17.11.
 **Checkpoint:** Window tool GUI in an afternoon → ? *(egui)*
+
 
 
 **Quick check** (try it before peeking):
 
-`pick("game_ecs")` returns the default arm
-    `"std first; …"`. Using §17.11's own match arms, fix the *call* (one
-    changed line) so it returns `"bevy"`.
+· Fix · A** — `pick("game_ecs")` returns
+`"std first; …"`. Using 17.11's own match arms, fix the *call*
+(one changed line) so it returns `"bevy"`. Then name the design
+change (one clause) that would make this class of bug a compile
+error.
 
 <details>
 <summary>Answer</summary>
 
-** `pick("game-ecs")`. The arm key is `"game-ecs"` (hyphen);
-    underscore input falls to the default arm — stringly-typed dispatch
-    is brittle by design, which is the lesson inside the lesson.
+—** `pick("game-ecs")` (hyphen; the underscore falls to
+the default arm) **[compiled]**. Design fix: an `enum Job { … }`
+(or consts) so a misspelled/underscore key is E0433/E0599 at
+compile time instead of a silent default-arm string at runtime ★.
 
 </details>
-
 ### 17.12 Game-Loop Math (std-only)
 
 **Idea:** fixed-timestep accumulator + lerp — the frame math every game/render loop needs, no crates required to learn it.
@@ -592,9 +674,10 @@ impl Vec2 {
     fn lerp(self, other: Vec2, t: f32) -> Vec2 { self.add(other.add(self.scale(-1.0)).scale(t)) }
 }
 fn fixed_step(acc: &mut f32, frame_dt: f32, step: f32) -> u32 {
-    *acc += frame_dt;
+    *acc += frame_dt.min(step * 5.0); // hitch guard IN the loop (a 10s hitch = 600 steps otherwise)
     let mut steps = 0;
-    while *acc >= step { *acc -= step; steps += 1; }
+    while *acc >= step && steps < 5 { *acc -= step; steps += 1; }
+    if steps >= 5 { *acc = 0.0; } // drop backlog instead of spiralling
     steps
 }
 fn main() {
@@ -605,7 +688,7 @@ fn main() {
 }
 ```
 
-**Try it:** spiral-of-death guard: clamp `steps` per frame; log dropped time.
+**Do it now (60 seconds, before scrolling):** the cap is already IN `fixed_step` above — feed a 10 s frame_dt and confirm it returns 5 steps, not 600. Note: this `lerp` extrapolates for t outside [0,1], unlike Unity's clamped `Vector3.Lerp`.
 **Checkpoint:** Why fixed step? *(deterministic physics; rendering interpolates with leftover acc)* Note the f32 trap in this very example: a 0.05 s frame against a 1/60 step runs **2** steps, not 3 — the f32 remainder 0.016666664 falls just short of step 0.016666668 (verified). Fixed-step code in f32 needs an epsilon or f64 accumulator.
 
 ---
@@ -614,33 +697,43 @@ fn main() {
 Atlas: [`../LIBRARIES.md` §13–§14`](../LIBRARIES.md)
 ---
 
+
 **Quick check** (try it before peeking):
 
-`fixed_step(&mut acc, 0.05, 1.0 / 60.0)`
-    with `acc = 0.0`: how many steps does the `while` loop run?
-    (*Rotation bent here: this float trap is the heading's real lesson.*)
+· Write-3 · B ★★** — Write 3 lines that add a
+spiral-of-death guard inside `fixed_step` (cap the accumulator
+and/or the steps per frame, dropping excess time). Your guard must
+keep the normal case intact: `fixed_step(&mut 0.0, 0.05, 1.0/60.0)`
+still runs its usual number of steps.
 
 <details>
 <summary>Answer</summary>
 
-2 steps. (Compiled and ran the lesson's `fixed_step`:
-    `steps = 2`, accumulator left 0.016666664.) 0.05 s is three 60 Hz
-    ticks on paper; in f32, `1.0/60.0` rounds up just enough that after
-    two subtractions the remainder (0.016666664) is less than the step
-    (0.016666668) by ~4×10⁻⁹ and the loop stops. ★★ If your paper answer
-    was 3, you understood the algorithm and met the float — the lesson
-    should have warned you which one it was testing.
+—**
+```text
+*acc = (*acc + frame_dt).min(0.25);
+while *acc >= step && steps < 5 { *acc -= step; steps += 1; }
+if steps == 5 { *acc = 0.0; }
+```
+**[compiled: normal 0.05 s frame still runs 2 steps (the f32 trap);
+a 10 s hitch runs 5 capped steps with the accumulator dropped to
+0 instead of 600 uncapped steps.]** ★★ Both halves are traps the
+heading half-teaches: the *uncapped* shipped loop is the
+spiral-of-death bug, and the "usual number of steps" for 0.05 s is
+**2, not 3**, because f32 `1.0/60.0` rounds up (remainder
+0.016666664 < step 0.016666668) — an f64 accumulator gives the
+paper answer 3 **[compiled]**.
+
+---
 
 </details>
-
-
 ---
 
 ## Appendix — Executed Deep Examples (kept)
 
 > Kept after Wave-2 audit (2026-12-25): the other eleven appendix drafts were deleted — they pinned superseded/absent APIs (incl. the removed resvg `FitTo` and a pseudocode wgpu fence). This one is std-only and executed-verified.
 
-### 17.12 game-loop math — fixed timestep + lerp
+### Appendix 17.12 game-loop math — fixed timestep + lerp (kept)
 
 **Idea:** a fixed timestep: accumulate frame time, step simulation by `DT` whole ticks, keep the remainder; interpolate between states for render with a hand-rolled `Vec2` (no nalgebra) — subtract, scale, add.
 
@@ -683,7 +776,7 @@ fn main() {
 }
 ```
 
-**Try it:** replace `0.02` with `0.05` — two fixed steps execute and `pos` creeps closer to `(100, 50)`.
+**Do it now (60 seconds, before scrolling):** replace `0.02` with `0.05` — two fixed steps execute and `pos` creeps closer to `(100, 50)`.
 **Gotcha:** never let `accumulator` grow unbounded — spiral of death: cap it (e.g. `accumulator.min(0.25)`) so a hiccup doesn't tunnel forever.
 **Checkpoint:** After one 20 ms frame, how many simulation steps ran and what is `pos`? *(Answers: one step; `pos = (10.0, 5.0)` — 10% of the way from `(0,0)` to `(100,50)`.)*
 

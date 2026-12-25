@@ -50,6 +50,7 @@ fn converts() {
 }
 ```
 
+**Do it now (60 seconds, before scrolling):** close the explanation, type the example's smallest variant from memory (change one value), run it, and say the exact output aloud before continuing to 12.1.
 **Build:** stdin loop (EOF-safe, 1.14) calling `convert`; ≥4 tests incl. both directions + both error kinds.
 **Checkpoint:** no `unwrap` outside tests/`main`; errors name the bad token.
 
@@ -117,6 +118,7 @@ fn missing_is_usage_not_panic() {
 }
 ```
 
+**Do it now (60 seconds, before scrolling):** close the explanation, type the example's smallest variant from memory (change one value), run it, and say the exact output aloud before continuing to 12.2.
 **Build:** compare against `wc`/`wc -w` on three fixtures (empty, unicode, CRLF); README table.
 **Checkpoint:** missing file = usage error exit 1, never a backtrace.
 
@@ -169,6 +171,7 @@ fn sums() {
 }
 ```
 
+**Do it now (60 seconds, before scrolling):** close the explanation, type the example's smallest variant from memory (change one value), run it, and say the exact output aloud before continuing to 12.3.
 **Build:** then redo with the `csv` crate (`cargo add csv`, FRAG wiring in LIBRARIES §1) — same output, less hand code. README compares.
 **Checkpoint:** malformed rows skipped *and counted* in a `skipped: N` line.
 
@@ -221,6 +224,7 @@ fn main() -> std::io::Result<()> {
 }
 ```
 
+**Do it now (60 seconds, before scrolling):** close the explanation, type the example's smallest variant from memory (change one value), run it, and say the exact output aloud before continuing to 12.4.
 **Build:** point it at a real 10k-line log (generate one); benchmark vs the manual-index version (7.9 Criterion table in README).
 **Checkpoint:** one pipeline, zero `for i in 0..len` loops, streaming (no whole-file `read_to_string`).
 
@@ -267,6 +271,7 @@ fn main() {
 fn sums_cents() { assert_eq!(totals("a|100|x\na|50|y")["a"], 150); }
 ```
 
+**Do it now (60 seconds, before scrolling):** close the explanation, type the example's smallest variant from memory (change one value), run it, and say the exact output aloud before continuing to 12.5.
 **Build:** add/load commands (`add <cat> <cents> <note>`, `list`), file persistence, ≥3 tests. Exit codes: usage errors → 2, IO → 1 (document them).
 **Checkpoint:** money in integer cents end-to-end — no float sums anywhere.
 
@@ -338,7 +343,7 @@ fn main() {
 }
 ```
 
-**Try it:** failed transfer leaves *both* balances unchanged — test it.
+**Do it now (60 seconds, before scrolling):** failed transfer leaves *both* balances unchanged — test it.
 **Checkpoint:** invariant list in README + a test per invariant.
 
 
@@ -375,6 +380,8 @@ workspace/
    ├─ Cargo.toml         (todo-cli; depends on todo-core by path)
    └─ src/main.rs        (args → core calls → print; exit codes)
 ```
+
+**Do it now (60 seconds, before scrolling):** close the explanation, type the example's smallest variant from memory (change one value), run it, and say the exact output aloud before continuing to 12.7.
 ```rust
 // lib.rs shape (compiles as the core's public surface):
 pub fn add_line(list: &mut Vec<String>, title: &str) -> Result<(), String> {
@@ -441,7 +448,7 @@ fn main() {
 }
 ```
 
-**Try it:** rayon version (`par_iter().map(count).sum()`) behind a feature flag; Criterion table serial/scoped/rayon in README.
+**Do it now (60 seconds, before scrolling):** rayon version (`par_iter().map(count).sum()`) behind a feature flag; Criterion table serial/scoped/rayon in README.
 **Gotcha:** threads for CPU work < file count just add overhead — measure the crossover.
 **Checkpoint:** scoped version borrows the text (no `Arc` needed) — say why.
 
@@ -480,6 +487,7 @@ async fn main() {
 }
 ```
 
+**Do it now (60 seconds, before scrolling):** close the explanation, type the example's smallest variant from memory (change one value), run it, and say the exact output aloud before continuing to 12.9.
 **Build:** bounded concurrency (`Semaphore`, 8.8) + `join_all` (`futures`); print a summary table. C-compiler prerequisite from 5.9 applies.
 **Checkpoint:** one bad URL never kills the run; timeout per request, not global.
 
@@ -541,6 +549,7 @@ pub async fn run_echo_server(listener: tokio::net::TcpListener) -> std::io::Resu
 // `main` shape: bind 127.0.0.1:4000, then `run_echo_server(listener).await`.
 ```
 
+**Do it now (60 seconds, before scrolling):** close the explanation, type the example's smallest variant from memory (change one value), run it, and say the exact output aloud before continuing to 12.10.
 **Build:** test with two clients (`nc`/PowerShell `TcpClient`); add a max-connections semaphore (8.8).
 **Checkpoint:** serves 2 clients concurrently; disconnect of one doesn’t kill the accept loop.
 
@@ -607,7 +616,7 @@ fn main() -> Result<(), ParseErr> {
 }
 ```
 
-**Try it:** add `Rect` (two numbers) — parse signature change is the lesson.
+**Do it now (60 seconds, before scrolling):** add `Rect` (two numbers) — parse signature change is the lesson.
 **Checkpoint:** parse errors are typed; unknown shape never panics.
 
 
@@ -651,6 +660,7 @@ fn formats() {
 }
 ```
 
+**Do it now (60 seconds, before scrolling):** close the explanation, type the example's smallest variant from memory (change one value), run it, and say the exact output aloud before continuing to 12.12.
 **Build:** `cargo new --lib`, `#![warn(missing_docs)]`, README+CHANGELOG, `cargo publish --dry-run` green in CI, then publish. MSRV pinned.
 **Checkpoint:** docs.rs page builds; README has a doctest that passes.
 
@@ -689,6 +699,7 @@ pub fn checked_abs(x: i32) -> i32 {
 fn main() { println!("{}", checked_abs(-7)); }
 ```
 
+**Do it now (60 seconds, before scrolling):** close the explanation, type the example's smallest variant from memory (change one value), run it, and say the exact output aloud before continuing to 12.13.
 **Build:** invariant table in README (per `unsafe` block: what/why/how); `cargo +nightly miri test` on the Rust-side parts (8.4).
 **Checkpoint:** every `unsafe` block names its guarantee; no raw calls leak into `main`.
 
@@ -728,6 +739,7 @@ pub fn checked_abs(x: i32) -> Option<i32> {
 fn main() { println!("wire axum+sqlx per LIBRARIES §5/§7 — see README steps"); }
 ```
 
+**Do it now (60 seconds, before scrolling):** close the explanation, type the example's smallest variant from memory (change one value), run it, and say the exact output aloud before continuing to 12.14.
 **Build:** CRUD + auth (argon2 hashes, no plaintext passwords), migrations via sqlx-cli, `tracing` spans on handlers, integration tests with a temp DB. Prerequisite primer (SQL/schema) written first.
 **Checkpoint:** grep your code: zero string-formatted SQL; zero stored passwords in plaintext.
 
@@ -766,6 +778,7 @@ pub fn greet(name: &str) -> String { format!("hello from Rust, {name}!") }
 fn main() {}
 ```
 
+**Do it now (60 seconds, before scrolling):** close the explanation, type the example's smallest variant from memory (change one value), run it, and say the exact output aloud before continuing to 12.15.
 **Build:** interactive widget (button → Rust fn → DOM update); deploy the `dist/` output (GitHub Pages). README links the live demo.
 **Checkpoint:** demo loads with no console errors; Rust fn is unit-tested natively first.
 
@@ -796,7 +809,7 @@ cargo install probe-rs-tools   # once
 cargo embed                    # or probe-rs run (per board crate docs)
 ```
 
-**Try it:** on-target `panic!` handler + `defmt` log line visible in the probe output; photo/screenshot in README.
+
 **Gotcha:** `std` does not exist here — `core`+`alloc` only; heapless collections (LIBRARIES §16).
 **Checkpoint (Unit 12 gate — portfolio):** published crate (12.12) + track capstone (12.9–12.15, one) both shipped with tests/CI/docs/README; workspace of 12.7 green.
 
@@ -804,7 +817,10 @@ cargo embed                    # or probe-rs run (per board crate docs)
 
 Embedded [Predict · A★]**
 For a `#![no_std]` lib crate (edition 2024):
-```text
+```
+
+**Do it now (60 seconds, before scrolling):** on-target `panic!` handler + `defmt` log line visible in the probe output; photo/screenshot in README.
+text
 pub fn make<'a>(s: &'a str) -> String { s.to_string() }
 ```
 Name the first two compiler errors.

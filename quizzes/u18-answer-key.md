@@ -57,7 +57,10 @@ C. B is the trap: the `(Shared, Local, Monotonics)` tuple
 
 ## Q8 (lesson 18.8)
 
-```toml
+```
+
+**Do it now (60 seconds, before scrolling):** put `runner` in `.cargo/config.toml`, run `cargo run
+toml
     [build]
     target = "thumbv7em-none-eabihf"
     [target.thumbv7em-none-eabihf]

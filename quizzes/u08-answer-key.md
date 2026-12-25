@@ -22,7 +22,10 @@ input: `src/c/helper.c` **and** `src/c/helper.h` (and any codegen inputs).
 
 ## Q4 (lesson 8.4)
 
-```powershell
+```
+
+**Do it now (60 seconds, before scrolling):** feed Miri the 6.14 `assume_init`-before-`write` bug — watch it name the UB.
+powershell
 rustup toolchain install nightly
 rustup component add miri rust-src --toolchain nightly
 cargo +nightly miri setup

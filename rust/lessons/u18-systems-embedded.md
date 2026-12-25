@@ -64,7 +64,7 @@ fn main() {
 }
 ```
 
-**Try it:** delete `extern crate alloc` and the `Vec`, take
+**Do it now (60 seconds, before scrolling):** delete `extern crate alloc` and the `Vec`, take
 `&[MilliVolts]` only, and confirm `core::cmp::min` + `core::ops::Add`
 still compile on their own.
 **Gotcha:** `core::fmt::Write` is not `std::fmt::Write`; `format!` and
@@ -126,7 +126,7 @@ fn main() -> ! {
 // #[panic_handler] fn panic(_: &PanicInfo) -> ! { loop {} } // only if no panic-halt
 ```
 
-**Try it:** add `#![no_std]` to a host `cargo build` and read the
+**Do it now (60 seconds, before scrolling):** add `#![no_std]` to a host `cargo build` and read the
 `#[panic_handler]` / `eh_personality` errors — that's the missing
 runtime, not a syntax mistake.
 **Gotcha:** `panic = "abort"` in `[profile.*]` avoids unwind symbols on
@@ -211,7 +211,7 @@ mod tests {
 }
 ```
 
-**Try it:** give `MockPin` a `Vec<(usize, bool)>` log and assert the
+**Do it now (60 seconds, before scrolling):** give `MockPin` a `Vec<(usize, bool)>` log and assert the
 exact high/low sequence, not just the edge count.
 **Gotcha:** embedded-hal 0.2 had `toggle()` on `OutputPin`; 1.0 removed
 it — check the version in `Cargo.toml` before trusting a tutorial.
@@ -278,7 +278,7 @@ async fn main(spawner: Spawner) {
 }
 ```
 
-**Try it:** spawn two tasks, one blinking at 500 ms and one reading a
+**Do it now (60 seconds, before scrolling):** spawn two tasks, one blinking at 500 ms and one reading a
 button with `Input::wait_for_high().await`; confirm they interleave
 without `unsafe` or an RTOS.
 **Gotcha:** task arguments must be `'static` and `Send`; blocking loops
@@ -349,7 +349,7 @@ mod app {
 }
 ```
 
-**Try it:** raise `report` to `priority = 2` and read the RTIC error
+**Do it now (60 seconds, before scrolling):** raise `report` to `priority = 2` and read the RTIC error
 about equal-priority shared access; lower it again to see the lock
 disappear when priorities differ.
 **Gotcha:** keep `#[task]` bodies short and never block on a shared lock
@@ -414,7 +414,7 @@ fn main() {
 }
 ```
 
-**Try it:** change the capacity to `[u8; 64]`-sized packets and feed 65
+**Do it now (60 seconds, before scrolling):** change the capacity to `[u8; 64]`-sized packets and feed 65
 bytes; confirm `Err(7)` is the *rejected* element, not a panic.
 **Gotcha:** `heapless` types are `Copy`-free and can be large — putting
 a `Vec<u8, 1024>` on a small Cortex-M stack hurts; prefer `static`
@@ -467,7 +467,7 @@ fn main() {
 }
 ```
 
-**Try it:** build with `probe-rs run --chip <CHIP> target/.../firmware.elf`
+**Do it now (60 seconds, before scrolling):** build with `probe-rs run --chip <CHIP> target/.../firmware.elf`
 and verify the decoded line appears in the RTT terminal; strip the ELF
 and watch formatting fail.
 **Gotcha:** `defmt` format specifiers are not `core::fmt` (`{=u16}`,
@@ -515,7 +515,7 @@ probe-rs run --chip STM32F407VGTx target/thumbv7em-none-eabihf/release/firmware.
 # then: cargo run --release
 ```
 
-**Try it:** put `runner` in `.cargo/config.toml`, run `cargo run
+
 --release`, and confirm one `defmt::info!` line plus a blinking LED
 with no manual flash command.
 **Gotcha:** `thumbv7em-none-eabihf` needs a hard-float MCU (FPU); for
@@ -535,7 +535,10 @@ Write the three lines of
 <summary>Answer</summary>
 
 
-    ```toml
+    ```
+
+**Do it now (60 seconds, before scrolling):** put `runner` in `.cargo/config.toml`, run `cargo run
+toml
     [build]
     target = "thumbv7em-none-eabihf"
     [target.thumbv7em-none-eabihf]
@@ -591,7 +594,7 @@ fn main() -> std::io::Result<()> {
 }
 ```
 
-**Try it:** benchmark `count_marker` against `BufReader` (12.8) on a
+**Do it now (60 seconds, before scrolling):** benchmark `count_marker` against `BufReader` (12.8) on a
 100 MB log; then truncate the file in another shell while a slow scan
 runs and observe the crash the invariant was protecting against.
 **Gotcha:** `Mmap` length is the file length *at map time*; a growing
@@ -668,7 +671,7 @@ fn run_until_signal() -> std::io::Result<()> {
 fn main() { run_until_signal().unwrap(); }
 ```
 
-**Try it:** run the binary, send `kill -TERM <pid>` (or Ctrl-C), and
+**Do it now (60 seconds, before scrolling):** run the binary, send `kill -TERM <pid>` (or Ctrl-C), and
 verify the loop exits on its own rather than being killed mid-write.
 **Gotcha:** `#[cfg(unix)]` around the registration is mandatory on this
 Windows host; `signal-hook` won't compile for Windows targets.
@@ -733,7 +736,7 @@ fn main() {
 }
 ```
 
-**Try it:** remove `#[repr(C)]`, print the offsets again, and see they
+**Do it now (60 seconds, before scrolling):** remove `#[repr(C)]`, print the offsets again, and see they
 are no longer promised (often reordered); then add `#[repr(packed)]`
 and measure the size drop plus the unaligned-read cost.
 **Gotcha:** taking a reference to a `#[repr(packed)]` field is a **hard
@@ -793,7 +796,7 @@ fn allocator_notes() -> [&'static str; 3] {
 fn main() { for n in allocator_notes() { println!("{n}"); } }
 ```
 
-**Try it:** on a host binary, add `#[global_allocator]` with a counting
+**Do it now (60 seconds, before scrolling):** on a host binary, add `#[global_allocator]` with a counting
 `std::alloc::System` wrapper and print total allocated bytes at exit;
 compare with `heapless` (no global allocator touched at all).
 

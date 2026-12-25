@@ -26,6 +26,7 @@ fn graduation_bar() -> [&'static str; 5] {
 fn main() { for b in graduation_bar() { println!("- {b}"); } }
 ```
 
+**Do it now (60 seconds, before scrolling):** close the explanation, type the example's smallest variant from memory (change one value), run it, and say the exact output aloud before continuing to 15.1.
 **Checkpoint:** Which of the five is missing for you right now? *(that’s your next task — write it down)*
 
 
@@ -52,6 +53,7 @@ nothing either way).
 
 ### 15.2 Polish the Published Crate
 
+**Do it now (60 seconds, before scrolling):** fresh-dir consumer test (13.11) — a stranger’s machine.
 **Idea:** 12.12’s crate, finished: `#![warn(missing_docs)]` clean,
 doctests green, CHANGELOG current, MSRV matrix in CI, `cargo publish
 --dry-run` green before the real publish.
@@ -62,7 +64,7 @@ cargo publish
 # verify from a fresh temp project: cargo add <your-crate>
 ```
 
-**Try it:** fresh-dir consumer test (13.11) — a stranger’s machine.
+
 **Checkpoint:** README doctest passes in CI? *(Only if wired: README code blocks are NOT tested by default — add `#![doc = include_str!("../README.md")]` at the crate root so cargo test runs them (5.13/8.11).)*
 
 
@@ -102,7 +104,7 @@ fn hardening_gate() -> [&'static str; 6] {
 fn main() { for g in hardening_gate() { println!("- [ ] {g}"); } }
 ```
 
-**Try it:** break a doc-test on purpose; CI must catch it (7.13). Revert.
+**Do it now (60 seconds, before scrolling):** break a doc-test on purpose; CI must catch it (7.13). Revert.
 **Checkpoint:** Zero-finding review? *(you missed something — look again)*
 
 
@@ -133,6 +135,7 @@ lines. (Break-a-doctest Try-it only proves the third line.)
 
 ### 15.4 Release Engineering
 
+**Do it now (60 seconds, before scrolling):** yank a bad patch version in a scratch crate; verify consumers re-resolve.
 **Idea:** version bump discipline (semver: breaking=minor pre-1.0),
 CHANGELOG entry per release, yank-don’t-delete, GitHub release with
 binaries (`cargo dist` or manual cross builds).
@@ -144,7 +147,7 @@ cargo publish
 gh release create v0.2.0 --title "v0.2.0" --notes-file CHANGELOG.md target/release/<bin>
 ```
 
-**Try it:** yank a bad patch version in a scratch crate; verify consumers re-resolve.
+
 **Checkpoint:** Breaking change at 0.x → bump? *(minor — 0.(x+1).0)*
 
 
@@ -174,6 +177,7 @@ undoable (`cargo yank --undo`) — deletion never happens."
 
 ### 15.5 The Merged PR
 
+**Do it now (60 seconds, before scrolling):** open the repro issue first with a minimal example (App. C protocol) — that alone is practice.
 **Idea:** one real upstream contribution (8.14): reproduce → minimal
 fix + regression test → CHANGELOG → green CI → review responses.
 Docs-only merges count to start; one code PR before calling it done.
@@ -186,7 +190,7 @@ git push -u origin fix-short-name
 gh pr create --base <upstream-branch> --fill     # targets upstream, not your fork
 ```
 
-**Try it:** open the repro issue first with a minimal example (App. C protocol) — that alone is practice.
+
 **Checkpoint:** PR without regression test for a bugfix? *(rejected — always add it)*
 
 
@@ -232,7 +236,7 @@ fn portfolio_entries() -> [(&'static str, &'static str); 4] {
 fn main() { for (k, v) in portfolio_entries() { println!("{k}: {v}"); } }
 ```
 
-**Try it:** click every link in a fresh browser/incognito — dead links = unfinished.
+**Do it now (60 seconds, before scrolling):** click every link in a fresh browser/incognito — dead links = unfinished.
 **Checkpoint:** A stranger can build/run in <5 min from the page alone? *(test it)*
 
 
@@ -264,6 +268,7 @@ latency, not the page. State the timing basis on the page itself.
 
 ### 15.7 Teach-Back, Recorded
 
+**Do it now (60 seconds, before scrolling):** teach the E0502 live-borrow example with the slice-clear story (3.10) — if you stumble, that lesson is your redo.
 **Idea:** 13.7 formalised: record (audio/screen) yourself explaining
 moves, borrows, trait objects — 5 min each, no notes. Score with the
 13.7 rubric; anything <2 gets re-drilled that week.
@@ -271,7 +276,7 @@ moves, borrows, trait objects — 5 min each, no notes. Score with the
 **Rubric recap:** move/copy pair · E0502+3 fixes · dyn vs generics
 (vtable sentence) · drop order · `?`/`Into`. ≥9/10 to graduate.
 
-**Try it:** teach the E0502 live-borrow example with the slice-clear story (3.10) — if you stumble, that lesson is your redo.
+
 **Checkpoint:** Recording exists + scored honestly? *(both, or it didn’t happen)*
 
 
@@ -315,6 +320,7 @@ fn drill_log() -> [&'static str; 3] {
 fn main() { for d in drill_log() { println!("- {d}"); } }
 ```
 
+**Do it now (60 seconds, before scrolling):** close the explanation, type the example's smallest variant from memory (change one value), run it, and say the exact output aloud before continuing to 15.8.
 **Checkpoint:** Numbers in the portfolio? *(yes — honest before/afters)*
 
 
@@ -345,6 +351,7 @@ the protocol U15 leaves undefined).
 
 ### 15.9 Reading One Codebase Deeply
 
+**Do it now (60 seconds, before scrolling):** annotated walkthrough in your repo README with file:line citations.
 **Idea:** PROJECTS #49 done properly: pick ONE module of ripgrep/bat/
 serde, read it + its tests, write the pattern notebook entry (what
 idiom, why it works, where you’ll reuse it). One module, deeply.
@@ -353,7 +360,7 @@ idiom, why it works, where you’ll reuse it). One module, deeply.
 cargo expand   # see what derives generate (8.13)
 ```
 
-**Try it:** annotated walkthrough in your repo README with file:line citations.
+
 **Checkpoint:** Can you reimplement the module’s core trick from memory? *(that’s the bar)*
 
 
@@ -382,6 +389,7 @@ Pin commit/tag: file:line citations rot on upstream HEAD.
 
 ### 15.10 Maintenance Year-One
 
+**Do it now (60 seconds, before scrolling):** `cargo deny` licence check in CI (install once).
 **Idea:** crates rot: dependency bumps quarterly (`cargo update`,
 audit), MSRV moves, edition migrations. Calendar the first four
 maintenance commits now — future-you thanks present-you.
@@ -392,7 +400,7 @@ cargo audit
 cargo msrv --help   # or CI matrix over toolchains (8.12)
 ```
 
-**Try it:** `cargo deny` licence check in CI (install once).
+
 **Checkpoint:** Next maintenance date in your calendar? *(write it)*
 
 
@@ -436,6 +444,7 @@ fn limitations() -> [&'static str; 3] {
 fn main() { for l in limitations() { println!("- {l}"); } }
 ```
 
+**Do it now (60 seconds, before scrolling):** close the explanation, type the example's smallest variant from memory (change one value), run it, and say the exact output aloud before continuing to 15.11.
 **Checkpoint:** Three limitations, dated, linked in portfolio? *(complete the template)*
 
 
@@ -482,6 +491,7 @@ fn graduation_gate() -> [&'static str; 8] {
 fn main() { for g in graduation_gate() { println!("- [ ] {g}"); } }
 ```
 
+**Do it now (60 seconds, before scrolling):** close the explanation, type the example's smallest variant from memory (change one value), run it, and say the exact output aloud before continuing to 15.12.
 **When every box ticks:** you are at the 100% bar *this course
 defines* — a working Rust programmer who ships, documents, tests,
 publishes, and can teach the core. The ROADMAP’s Phase 16b track

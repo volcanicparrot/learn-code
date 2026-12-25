@@ -22,8 +22,9 @@ these lessons are the guided path through it.
    the Rust code yourself — your fingers learn, your eyes don't.
    You do not need the other files yet — `SYNTAX.md` etc. are a dictionary
    at the back of the book; open them only when a lesson says "look it up".
-3. Do **Try it** without looking back. Stuck? Re-read the Idea, then
-   check `SYNTAX.md` for the exact construct.
+3. **Do it now** — the 60-second action right under the example. Type it,
+   run it, say the exact output aloud *before* scrolling further. This is
+   the lesson: learn a thing, perform it, then learn the next thing.
 4. Read **Gotchas** *before* they bite you.
 5. Answer the **Checkpoint** out loud. Wrong twice = re-read, don't guess.
 6. Do the **Quick check** under the checkpoint before opening its answer.
@@ -33,9 +34,10 @@ these lessons are the guided path through it.
    `../solutions/` (two stuck attempts first). Closed-book unit quizzes
    (timed, 80% pass bar) are in `../quizzes/`.
 
-**The project-first loop:** read a little → type a little → Quick check →
-exercise crate → quiz. If you can pass the exercise tests from memory,
-you learned it; if you only recognize the words, you didn't — yet.
+**The project-first loop:** learn X in one micro-lesson → **Do it now**
+(perform X immediately, 60 seconds) → learn more → perform again →
+Quick check → exercise crate → quiz. Reading without performing is
+recognizing, not learning.
 
 **The full lesson map (micro-lessons)**
 

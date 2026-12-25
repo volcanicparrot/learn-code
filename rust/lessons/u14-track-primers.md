@@ -29,7 +29,7 @@ enum Cmd {
 fn main() { let _ = Cli::parse(); println!("parsed (run with --help)"); }
 ```
 
-**Try it:** `--help` output review — every flag documented? Defaults sane?
+**Do it now (60 seconds, before scrolling):** `--help` output review — every flag documented? Defaults sane?
 **Checkpoint:** Exit codes for usage vs IO errors documented in `--help`? *(state them)*
 
 
@@ -77,7 +77,7 @@ fn main() -> ExitCode {
 }
 ```
 
-**Try it:** shell-test your capstone: `$?` after success/failure/usage (pwsh: `$LASTEXITCODE`).
+**Do it now (60 seconds, before scrolling):** shell-test your capstone: `$?` after success/failure/usage (pwsh: `$LASTEXITCODE`).
 **Gotcha:** PowerShell prints cargo noise on stderr even on success (1.1) — judge by exit code + output, not colour.
 **Checkpoint:** Data on stdout, diagnostics on stderr — why? *(piping `tool > out.txt` must stay clean)*
 
@@ -118,7 +118,7 @@ fn version_line() -> String {
 fn main() { println!("{}", version_line()); }
 ```
 
-**Try it:** release-build the 12.2 counter; compare debug/release size + strip effect; record in README.
+**Do it now (60 seconds, before scrolling):** release-build the 12.2 counter; compare debug/release size + strip effect; record in README.
 **Checkpoint:** Binary size question answered with numbers? *(SO thread: debuginfo + no strip by default)*
 
 
@@ -181,7 +181,7 @@ pub fn build_app() -> Router {
 // Serve for real: axum::serve(listener, build_app()).await
 ```
 
-**Try it:** serve `build_app()` and `curl localhost:PORT/health` + `/users/7` prove the loop for real.
+**Do it now (60 seconds, before scrolling):** serve `build_app()` and `curl localhost:PORT/health` + `/users/7` prove the loop for real.
 **Gotcha:** `Path<i64>` parse failures are 400s from axum (verified: `/users/nope` -> 400) — your health route proves extraction works.
 **Checkpoint:** TraceLayer gives you? *(request/response spans in tracing)*
 
@@ -249,7 +249,7 @@ pub async fn sqlx_round_trip() -> Result<(i64, String), sqlx::Error> {
 // Verified by test: round-trip returns (7, "ada").
 ```
 
-**Try it:** `cargo install sqlx-cli`; one migration up/down on a temp SQLite file.
+**Do it now (60 seconds, before scrolling):** `cargo install sqlx-cli`; one migration up/down on a temp SQLite file.
 **Checkpoint:** Audit command? *(`grep -rn "format!" src/` zero SQL hits)*
 
 
@@ -312,7 +312,7 @@ pub fn verify_pw(pw: &str, stored: &str) -> bool {
 // NOTE: argon2 0.6 changed this API — pin "0.5" as above (LIBRARIES §11).
 ```
 
-**Try it:** sign-up → stored `SaltString` hash (inspect DB — no plaintext); wrong password → generic 401.
+**Do it now (60 seconds, before scrolling):** sign-up → stored `SaltString` hash (inspect DB — no plaintext); wrong password → generic 401.
 **Checkpoint:** Why argon2 over sha256 for passwords? *(memory-hard, salted — GPU-resistant by design)*
 
 
@@ -364,88 +364,91 @@ pub fn count_err_triples(path: &std::path::Path) -> std::io::Result<usize> {
 // Verified by test: file "ok ERR fine ERR!" -> 2.
 ```
 
-**Try it:** count lines via mmap vs `BufReader` (12.8) — Criterion table decides.
+**Do it now (60 seconds, before scrolling):** count lines via mmap vs `BufReader` (12.8) — Criterion table decides.
 **Checkpoint:** `Mmap::map` is unsafe because? *(file can change under you — SIGBUS/invalidation is your invariant)*
+
 
 
 **Quick check** (try it before peeking):
 
-Systems Track I — Fix [B]**
-14.7's `count_err_triples` returns `Ok(0)` for an empty file on this
-Windows host, but the identical call errors on Linux CI (zero-length
-`mmap` is invalid there). Give the minimal guard (code) that makes
-the function portable — `Ok(0)` for empty on both platforms —
-without changing counts for non-empty files.
+map [MCQ · B] ★**
+With `memmap2 = "=0.9.12"` (the companion pin), calling the lesson's
+unguarded `count_err_triples` on an **empty file**:
+A. `Ok(0)` on Windows, `Err(InvalidInput)` on Linux — add the len guard
+B. `Ok(0)` on both; 0.9.12 maps a 1-byte backing internally and exposes a
+   0-length slice on Unix (and a marker-pointer empty map on Windows)
+C. Panics on both platforms
+D. `Ok(0)` on Linux, `Err` on Windows
 
 <details>
 <summary>Answer</summary>
 
-· 14.7 Fix [B].**
-```text
-if std::fs::metadata(path)?.len() == 0 { return Ok(0); }
-let file = std::fs::File::open(path)?;
-```
-Probed on this Windows host: unguarded empty → `Ok(0)` (Windows
-tolerates the zero-length map), `"ER"→Ok(0)`, `"ERRERR"→Ok(2)`,
-`"ok ERR fine ERR!"→Ok(2)`. The guard's value is POSIX
-portability: there, `Mmap::map` on len 0 errors (zero-length
-mapping invalid), so unguarded code is `Err` on Linux CI and
-`Ok(0)` at home — a platform-divergent bug tests on one OS
-cannot catch. (Metadata-then-open has a TOCTOU flavour; cleaner
-portable form: open the `File`, check `file.metadata()?.len()`
-before mapping — same guard, one handle.)
+— B.** Windows empty → `Ok(0)` **[probe mmap-probe]**; Linux
+`unix.rs` in 0.9.12 does `map_len.max(1)` with the POSIX zero-length
+comment and keeps the public slice at length 0, and Windows does the
+marker-pointer equivalent **[doc — source-verified]**. The len guard is
+harmless but unnecessary on the pin; the real hazard is concurrent
+truncation → SIGBUS **[doc]**. Overlap: `"ERRERR"` → 2, `"EERRR"` → 1
+**[probe mmap-probe]** (sliding `windows(3)`, unlike `grep -c`).
 
 </details>
-
 ### 14.8 Systems Track II: Signals & Platform Handles
 
 **Idea:** async shutdown works cross-platform today: `tokio::signal::ctrl_c().await`
 races your accept loop on Windows *and* Unix (use that first). Unix-only
-raw signals: `signal-hook` for SIGINT/SIGTERM. Platform handles: Windows
+raw signals: `signal-hook` for SIGINT **and SIGTERM** (systemd stops with
+TERM; INT alone never arrives from `systemctl stop` — then `TimeoutStopSec`
+escalates to SIGKILL). Platform handles: Windows
 (this host) `std::os::windows::io`; `std::os::fd` is Unix-only — gate
 with `#[cfg(unix)]`, never assume.
 
 <!-- SNIP:FRAG — needs signal-hook (Unix) -->
 ```rust
 // #[cfg(unix)]
-// fn wait_for_sigint() -> Result<(), signal_hook::io::Error> {
-//     signal_hook::iterator::Signals::new([signal_hook::consts::SIGINT])?
-//         .forever().next();
+// fn wait_for_signal() -> Result<(), std::io::Error> {
+//     // (signal_hook::io::Error does not exist — E0433; it's std::io::Error)
+//     let mut signals = signal_hook::iterator::Signals::new([
+//         signal_hook::consts::SIGINT, signal_hook::consts::SIGTERM])?;
+//     signals.forever().next();
 //     Ok(())
 // }
 fn main() { println!("platform handles are cfg-gated — 14.8 map"); }
 ```
 
-**Try it:** `#[cfg(windows)] use std::os::windows::io::AsHandle;` — check the windows branch with `cargo check`, the `#[cfg(unix)]` branch with `cargo check --target x86_64-unknown-linux-gnu` (host `cargo check` on Windows cannot see the unix branch).
+**Do it now (60 seconds, before scrolling):** `#[cfg(windows)] use std::os::windows::io::AsHandle;` — check the windows branch with `cargo check`, the `#[cfg(unix)]` branch with `cargo check --target x86_64-unknown-linux-gnu` (host `cargo check` on Windows cannot see the unix branch).
 **Gotcha:** the ROADMAP originally said `std::os::fd` — on this Windows host the counterpart is `std::os::windows::io`.
 **Checkpoint:** Graceful shutdown = ? *(stop accepting, drain in-flight, flush, exit 0)*
 
 
+
 **Quick check** (try it before peeking):
 
-Systems Track II — Write-3 [A] ★**
-In exactly 3 sentences, give a graceful-shutdown plan that works on
-**both** this Windows host and Linux: name the cross-platform
-mechanism, what `#[cfg]` still guards, and how you verify both
-cfgs compile on this machine.
+ignals [Predict · A]**
+You paste §14.8's snippet verbatim (only adding `signal-hook = "0.4"` as
+a unix dep) into a fresh lib crate and run
+`cargo check --target x86_64-unknown-linux-gnu`. Predict: does it
+compile? If not, name the first error (code + message essence). Then
+predict what a systemd stop (`SIGTERM`) does to a service built from the
+*fixed-int-only* version.
 
 <details>
 <summary>Answer</summary>
 
-· 14.8 Write-3 [A] ★ — model (3 sentences).**
-"(1) Use `tokio::signal::ctrl_c()` (and `unix::signal` SIGTERM
-behind `#[cfg(unix)]` where needed) — it works on Windows
-consoles and Unix alike, unlike `signal-hook` iterators (Unix) or
-raw `std::os::fd` handles. (2) `#[cfg]` guards only the
-platform-specific signal/handle imports; shutdown logic (stop
-accepting → drain → flush → exit 0) is shared. (3) Verify both
-cfgs on this host with `cargo check --target
-x86_64-unknown-linux-gnu` (target installed here; probed both
-targets compile) plus host `cargo check` — 14.8's bare-host-check
-instruction cannot see the unix branch."
+—** Verbatim: **fails to compile**, first error **`E0433`: cannot
+find `io` in `signal_hook`** (`signal_hook::io::Error` does not exist in
+0.4.6) **[probe sigverbatim]**. With that one path fixed to
+`std::io::Error` it compiles (temporary + `forever().next()` is sound)
+**[probe sigverbatim2]**; `tokio::signal::unix::signal(SignalKind::terminate())`
+is the tokio-native TERM spelling and both unix branches compile under
+`cargo check --target x86_64-unknown-linux-gnu` **[probe tokio-probe]**,
+while host `cargo check` cannot see the unix branch at all. A fixed
+**INT-only** service ignores systemd's `SIGTERM` (15): systemd escalates
+to `SIGKILL` after `TimeoutStopSec` with no drain **[doc]** — `ctrl_c()`
+covers console INT/SIGINT only, never TERM on either platform **[doc]**.
+
+---
 
 </details>
-
 ### 14.9 Systems Track III: no_std Awareness
 
 **Idea:** `core` (no alloc) + `alloc` layers under std. `#![no_std]`
@@ -464,7 +467,7 @@ fn no_std_demo() -> i32 {
 }
 ```
 
-**Try it:** `cargo check --target thumbv7em-none-eabihf` after `rustup target add …` (needs the target; errors are the lesson).
+**Do it now (60 seconds, before scrolling):** `cargo check --target thumbv7em-none-eabihf` after `rustup target add …` (needs the target; errors are the lesson).
 **Checkpoint:** `core` vs `alloc`? *(core = no heap; alloc = heap collections without std)*
 
 
@@ -516,7 +519,7 @@ pub fn add(a: i32, b: i32) -> i32 { a + b }
 // trunk/browser serving (14.11) is NOT installed here — that path stays a Try-it.
 ```
 
-**Try it:** native `cargo test` the pure logic *before* any Wasm build; then `trunk build`.
+**Do it now (60 seconds, before scrolling):** native `cargo test` the pure logic *before* any Wasm build; then `trunk build`.
 **Gotcha:** `&str` across the boundary copies — pass owned/id-sized data at the seam.
 **Checkpoint:** Why keep DOM code thin? *(untestable natively; logic must live in plain fns)*
 
@@ -544,6 +547,7 @@ avoids both the copy cost and this whole failure class.
 
 ### 14.11 Wasm Track II: Shipping Static
 
+**Do it now (60 seconds, before scrolling):** serve `dist/` locally; verify zero console errors; record bundle size.
 **Idea:** `trunk build --release` → `dist/` static assets; deploy to
 GitHub Pages/any static host. Size budgets (`strip`, `opt-level=z` in a
 Wasm profile) reported in README.
@@ -556,7 +560,7 @@ trunk build --release
 # wasm-bindgen-cli version must match the crate's wasm-bindgen version.
 ```
 
-**Try it:** serve `dist/` locally; verify zero console errors; record bundle size.
+
 **Checkpoint:** Deploy artefact? *(dist/ static files — no server code)*
 
 
@@ -583,6 +587,7 @@ instinct the lesson overrides.)
 
 ### 14.12 Embedded Track: Cross-Compile Loop
 
+**Do it now (60 seconds, before scrolling):** blink + one `defmt::info!` line in probe output; README carries the photo/log.
 **Idea:** `rustup target add thumbv7em-none-eabihf`; `embedded-hal`
 traits; `probe-rs`/`cargo embed` flash+log; `defmt` deferred logging.
 Hardware required — the lesson is the loop, done once on a real board.
@@ -593,7 +598,7 @@ cargo install probe-rs-tools
 cargo embed
 ```
 
-**Try it:** blink + one `defmt::info!` line in probe output; README carries the photo/log.
+
 **Gotcha:** no `std`, no heap by default — `heapless` collections (LIBRARIES §16); panics halt (handler), they don’t unwind to a shell.
 **Checkpoint (Unit 14 gate):** chosen track’s 3 lessons done + primer written + first artefact running (binary serves / page loads / board blinks).
 

@@ -28,6 +28,7 @@ fn take(p: &Point) {
 }
 ```
 
+**Do it now (60 seconds, before scrolling):** 2024 trap: writing `ref name` on that pattern → compile error (“cannot explicitly borrow within an implicitly-borrowing pattern”).
 **Fix (verified):** matching by value — `let Point { name: _, x } = p;`
 or `let Point { name: _, x } = &p;` — binds **`x` by copy** for `Copy`
 fields (match ergonomics copies `Copy` fields out; only non-`Copy`
@@ -44,7 +45,7 @@ fn take2(p: &Point2) -> String {
 fn main() { let p = Point2 { name: "ada".into(), x: 1 }; println!("{}", take2(&p)); }
 ```
 
-**Try it:** 2024 trap: writing `ref name` on that pattern → compile error (“cannot explicitly borrow within an implicitly-borrowing pattern”).
+
 **Checkpoint:** `let &Point{x,..} = &p` for a `Copy` field copies it out — true or false? *(True — `Copy` fields are copied out by match ergonomics in both spellings; verified prints 42. Only non-`Copy` fields bind by reference.)*
 
 
@@ -80,6 +81,7 @@ fn count_bytes(r: &mut dyn std::io::Read) -> usize {
 }
 ```
 
+**Do it now (60 seconds, before scrolling):** call `.to_uppercase()` on `&str` without `ToOwned` in scope — prelude has it; break something else and read the `similar` suggestion.
 **Fix:** two different diseases. (1) A method exists but errors: the **trait
 must be in scope** — `use std::io::Read;` brings `bytes()` with it; the
 prelude covers `Iterator`/`ToOwned`, not every trait. Without the import
@@ -100,7 +102,7 @@ fn main() {
 }
 ```
 
-**Try it:** call `.to_uppercase()` on `&str` without `ToOwned` in scope — prelude has it; break something else and read the `similar` suggestion.
+
 **Checkpoint:** Method exists on the type but error persists — first check? *(trait import)*
 
 
@@ -135,6 +137,7 @@ fn pick(x: &str, y: &str) -> &str {   // ERROR E0106: missing lifetime specifier
 }
 ```
 
+**Do it now (60 seconds, before scrolling):** add a third input ref — which lifetimes must unify now?
 **Fix:** `fn pick<'a>(x: &'a str, y: &'a str) -> &'a str` (3.14) — `'a` = intersection (shortest wins).
 
 <!-- SNIP:OK -->
@@ -149,7 +152,7 @@ fn main() {
 }
 ```
 
-**Try it:** add a third input ref — which lifetimes must unify now?
+
 **Checkpoint:** E0106 fix pattern in one line? *(name the shared lifetime)*
 
 
@@ -186,6 +189,7 @@ fn conflict() {
 }
 ```
 
+**Do it now (60 seconds, before scrolling):** delete the `println!("{v:?}")` *before* `m`’s use and watch
 <!-- SNIP:OK -->
 ```rust
 fn fixed() {
@@ -200,7 +204,7 @@ fn fixed() {
 fn main() { fixed(); }
 ```
 
-**Try it:** delete the `println!("{v:?}")` *before* `m`’s use and watch
+
 the error vanish (NLL) — then re-add a later `m` use and watch E0502 return.
 **Checkpoint:** read vs move vs assign the owner while `&mut` is live — which codes? *(read = E0502, move = E0505, assign = E0506; E0503 is the legacy label for the same family. Fix: end the borrow or go through it.)*
 
@@ -237,6 +241,7 @@ impl Counter {
 }
 ```
 
+**Do it now (60 seconds, before scrolling):** E0596: `let s = String::new(); s.push('x');` — add `mut`, read the fix hint.
 <!-- SNIP:OK -->
 ```rust
 struct Counter2 { n: i32 }
@@ -252,7 +257,7 @@ fn main() {
 }
 ```
 
-**Try it:** E0596: `let s = String::new(); s.push('x');` — add `mut`, read the fix hint.
+
 **Checkpoint:** `&self` mutating a field via `RefCell` — legitimate? *(yes — interior mutability, deliberate (4.21))*
 
 
@@ -287,6 +292,7 @@ fn mover() {
 }
 ```
 
+**Do it now (60 seconds, before scrolling):** same shape with `vec![…]` + `iter()` held across the move.
 <!-- SNIP:OK -->
 ```rust
 fn fixed2() {
@@ -299,7 +305,7 @@ fn fixed2() {
 fn main() { fixed2(); }
 ```
 
-**Try it:** same shape with `vec![…]` + `iter()` held across the move.
+
 **Checkpoint:** E0505 vs E0502? *(move-blocked vs borrow-conflict)*
 
 
@@ -342,13 +348,14 @@ cargo-cult `#![feature(…)]` into stable code.
 fn future_bound<F: AsyncFn<Output = i32>>(_f: F) {}   // ERROR E0658: param format unstable
 ```
 
+**Do it now (60 seconds, before scrolling):** `rustc --explain E0658` — read which channel/feature it names.
 <!-- SNIP:OK -->
 ```rust
 fn future_bound2<F: AsyncFn() -> i32>(_f: F) {}        // parenthesised form: stable on 1.100 (verified)
 fn main() { println!("stable spelling wins"); }
 ```
 
-**Try it:** `rustc --explain E0658` — read which channel/feature it names.
+
 **Checkpoint:** `#[optimize(size)]` on 1.100.1? *(E0658 — stabilised in 1.101)*
 
 
@@ -380,6 +387,7 @@ fn callsite() {
 }
 ```
 
+**Do it now (60 seconds, before scrolling):** `use std::collections::Nope;` → E0432; `totally_made_up::thing()` → E0433. Read both helps.
 <!-- SNIP:OK -->
 ```rust
 use std::collections::HashMap;
@@ -393,7 +401,7 @@ fn fixed_callsite() {
 fn main() { fixed_callsite(); }
 ```
 
-**Try it:** `use std::collections::Nope;` → E0432; `totally_made_up::thing()` → E0433. Read both helps.
+
 **Checkpoint:** E0432 vs E0433? *(item-in-import vs whole path/crate missing)*
 
 
@@ -427,6 +435,7 @@ fn callsite() {
 }
 ```
 
+**Do it now (60 seconds, before scrolling):** drop the turbofish (`Wrap2(7)`) — inference fills `i32` from the literal. When must you pin it?
 <!-- SNIP:OK -->
 ```rust
 struct Wrap2<T>(T);
@@ -436,7 +445,7 @@ fn main() {
 }
 ```
 
-**Try it:** drop the turbofish (`Wrap2(7)`) — inference fills `i32` from the literal. When must you pin it?
+
 **Checkpoint:** E0107 fix pattern? *(match the definition’s parameter count)*
 
 
@@ -482,7 +491,7 @@ fn main() {
 }
 ```
 
-**Try it (the real drill):** plant five errors — E0308, E0382, E0502,
+**Do it now (60 seconds, before scrolling):** plant five errors — E0308, E0382, E0502,
 E0599 (missing `Read` import), E0004 — fix each by reading only the
 first block + helps, then verify via `rustc --explain`.
 **Checkpoint (Unit 11 gate):** name the fix pattern for E0507, E0599,

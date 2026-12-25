@@ -37,7 +37,7 @@ pub fn parse_config(json: &str) -> Result<Config, serde_json::Error> {
 // Verified by test: config_round_trip — serialize then deserialize == original.
 ```
 
-**Try it:** flatten the derive list; read the missing-trait error.
+**Do it now (60 seconds, before scrolling):** flatten the derive list; read the missing-trait error.
 **Gotcha:** `#[serde(rename_all = "camelCase")]` — field names ≠ wire names.
 **Checkpoint:** Derive macros vs manual impls for (de)serialisation? *(derive — generated glue)*
 
@@ -82,7 +82,7 @@ pub fn load_text_with_context(path: &str) -> anyhow::Result<String> {
 }
 ```
 
-**Try it:** `cargo add anyhow` variant: `fn main() -> anyhow::Result<()>` + `.context("reading config")`.
+**Do it now (60 seconds, before scrolling):** `cargo add anyhow` variant: `fn main() -> anyhow::Result<()>` + `.context("reading config")`.
 **Gotcha:** error types in libraries must name `source()` chains — `#[from]` does that for you.
 **Checkpoint:** Library vs binary error crate? *(thiserror types / anyhow contexts)*
 
@@ -129,7 +129,7 @@ struct Args {
 // prints Args { file: "input.txt", verbose: false }.
 ```
 
-**Try it:** run with `--help`; with too few args (read clap’s error format).
+**Do it now (60 seconds, before scrolling):** run with `--help`; with too few args (read clap’s error format).
 **Gotcha:** `derive` feature is required for the attribute API — same drift class as reqwest features (pin versions).
 **Checkpoint:** Hand-rolled `env::args` (5.20) vs clap? *(hand: zero deps, manual help; clap: help/validation free)*
 
@@ -165,7 +165,7 @@ pub fn traced_double(n: u32) -> u32 {
 // Verified: binary prints an INFO span line (traced_double{n=21}) then 42.
 ```
 
-**Try it:** `RUST_LOG=debug` filtering (`EnvFilter`) — span fields vs event fields.
+**Do it now (60 seconds, before scrolling):** `RUST_LOG=debug` filtering (`EnvFilter`) — span fields vs event fields.
 **Gotcha:** never `println!` library diagnostics — log; `main` decides format.
 **Checkpoint:** `info!` vs `println!`? *(structured/filterable vs ad-hoc stdout)*
 
@@ -209,7 +209,7 @@ pub fn parse_email(input: &str) -> Option<(String, String)> {
 // Verified: parse_email("ada@example.com") == Some(("ada", "example.com")).
 ```
 
-**Try it:** note that `find_iter` is non-overlapping by contract (`aa` in `"aaaa"` yields two matches at 0 and 2 — overlapping search needs a manual advance loop; the `regex` crate deliberately has no look-around); raw-string escaping (`r"\d+"`).
+**Do it now (60 seconds, before scrolling):** note that `find_iter` is non-overlapping by contract (`aa` in `"aaaa"` yields two matches at 0 and 2 — overlapping search needs a manual advance loop; the `regex` crate deliberately has no look-around); raw-string escaping (`r"\d+"`).
 **Gotcha:** compile once, reuse — `Regex::new` per call in a loop recompiles every iteration.
 **Checkpoint:** Why linear-time matters? *(no exponential backtracking on hostile input)*
 
@@ -242,7 +242,7 @@ pub fn parallel_square_sum_upto(n: u64) -> u64 {
 // Verified: parallel_square_sum_upto(8) == 140 (0²+…+7²).
 ```
 
-**Try it:** parallel vs serial timing on real work (hash 1M items) — note the crossover size.
+**Do it now (60 seconds, before scrolling):** parallel vs serial timing on real work (hash 1M items) — note the crossover size.
 **Gotcha:** tiny inputs pay pool overhead; `par_chunks` for batching.
 **Checkpoint:** `rayon` for IO-bound waiting? *(No — async/threads for waiting, rayon for computing.)*
 
@@ -293,7 +293,7 @@ proptest! {
 fn main() { println!("property crate — run: cargo test"); }
 ```
 
-**Try it:** property for sort-idempotence; force a failure and read the shrink.
+**Do it now (60 seconds, before scrolling):** property for sort-idempotence; force a failure and read the shrink.
 **Gotcha:** put proptest/Criterion-class test deps under `[dev-dependencies]` — they never ship. (Not clap: in a CLI binary clap is a *runtime* dependency; under dev-deps a non-test `cargo build` can't see `clap::Parser`.)
 **Checkpoint:** Example test vs property test? *(one case vs generated space + shrinking)*
 
@@ -338,7 +338,7 @@ fn tax_snapshot() {
 // review, then `cargo insta review` (or INSTA_UPDATE=always locally).
 ```
 
-**Try it:** break the snapshot, run `cargo insta review`, inspect the diff before accepting.
+**Do it now (60 seconds, before scrolling):** break the snapshot, run `cargo insta review`, inspect the diff before accepting.
 **Gotcha:** snapshot churn in CI = review the diff like code; never blanket-accept.
 **Checkpoint:** Snapshot test proves? *(exact output shape — golden-master)*
 
@@ -381,7 +381,7 @@ criterion_main!(benches);
 fn main() { println!("cargo bench"); }
 ```
 
-**Try it:** benchmark a `clone` vs borrow version; keep the table in your README.
+**Do it now (60 seconds, before scrolling):** benchmark a `clone` vs borrow version; keep the table in your README.
 **Gotcha:** micro-benches lie — measure end-to-end where it matters; release profile on.
 **Host note:** Criterion also pulls `alloca`; with the repo-local gcc
 (`.toolchain/mingw64/bin`) the companion bench builds and runs in
@@ -412,6 +412,7 @@ i.e. criterion under dev-deps **and** `harness = false`.
 
 ### 7.10 Profiling (Windows Host)
 
+**Do it now (60 seconds, before scrolling):** flamegraph a hot loop you wrote (2.5 fib) — find the `fib` frames.
 **Idea:** on *this* host: `samply` (Firefox profiler format) or VS
 Profiler; `cargo flamegraph` needs admin + perf on Linux (recognise it,
 don’t install here). Measure before optimising (ROADMAP Phase 14).
@@ -422,7 +423,7 @@ cargo build --release
 samply record .\target\release\app.exe
 ```
 
-**Try it:** flamegraph a hot loop you wrote (2.5 fib) — find the `fib` frames.
+
 **Gotcha:** debug builds lie about hot spots; profile `--release` only.
 **Checkpoint:** Profile first or guess? *(measure — #[inline] judgement follows data)*
 
@@ -458,7 +459,7 @@ fn parse_debug(s: &str) -> Option<u16> {
 fn main() { println!("{:?}", parse_debug(" 8080")); }
 ```
 
-**Try it:** `panic!("boom")` + `$env:RUST_BACKTRACE=1; cargo run` — find your frame.
+**Do it now (60 seconds, before scrolling):** `panic!("boom")` + `$env:RUST_BACKTRACE=1; cargo run` — find your frame.
 **Gotcha:** backtraces are off by default; `dbg!` writes stderr (safe in tests with `--nocapture`).
 **Checkpoint:** Panic + no backtrace → first move? *(set RUST_BACKTRACE=1)*
 
@@ -493,7 +494,7 @@ fn total_with_tax(price_cents: i64) -> i64 {
 fn main() { println!("{}", total_with_tax(10_000)); }
 ```
 
-**Try it:** extract a 30-line `main` into `run()` + two helpers; keep tests green after each cut.
+**Do it now (60 seconds, before scrolling):** extract a 30-line `main` into `run()` + two helpers; keep tests green after each cut.
 **Gotcha:** “why” comments only — `// increment i` comments rot instantly.
 **Checkpoint:** Refactor + behaviour change in one commit? *(Never — separate commits)*
 
@@ -517,6 +518,7 @@ fn total_with_tax(price_cents: i64) -> i64 {
 
 ### 7.13 CI (GitHub Actions)
 
+**Do it now (60 seconds, before scrolling):** push with a deliberately unformatted file; watch the fmt step fail; fix.
 **Idea:** fmt check → clippy `-D warnings` → tests (incl. doc-tests).
 Cache with `Swatinem/rust-cache`. Break a doc-test locally to prove CI catches it (Phase 14 gate).
 
@@ -537,7 +539,7 @@ jobs:
       - run: cargo test
 ```
 
-**Try it:** push with a deliberately unformatted file; watch the fmt step fail; fix.
+
 **Gotcha:** CI-local parity: run the same three commands before pushing.
 **Checkpoint:** Lint gate command? *(clippy `-- -D warnings`)*
 
@@ -557,6 +559,7 @@ C — `cargo test` runs doc-tests (clippy `--all-targets` does not lint them).
 
 ### 7.14 Vetting a Crate (LIBRARIES Checklist)
 
+**Do it now (60 seconds, before scrolling):** vet `itertools` with all five questions; write the answers in your project README.
 **Idea:** before adopting any crate: recent release (<12 mo)? downloads/
 reverse-deps sane? licence (MIT/Apache)? `cargo audit` clean? read its
 README + the module you need. (Full checklist: LIBRARIES.md header.)
@@ -567,7 +570,7 @@ cargo audit            # after: cargo install cargo-audit
 cargo tree | Select-String <crate>
 ```
 
-**Try it:** vet `itertools` with all five questions; write the answers in your project README.
+
 **Gotcha:** a famous crate with a stale maintainer is still a risk — check the repo, not just the downloads.
 **Checkpoint:** Five vetting questions? *(maintenance · popularity · licence · audit · read-first)*
 
@@ -589,6 +592,7 @@ resolutions only.
 
 ### 7.15 Workspace & Release Hygiene
 
+**Do it now (60 seconds, before scrolling):** `cargo package --list` — spot what `.gitignore` excludes.
 **Idea:** publish checklist: metadata (license!, description, repo,
 keywords) → `cargo package --list` → dry-run in CI → MSRV matrix →
 CHANGELOG + semver bumps → yank (never delete) bad versions.
@@ -600,7 +604,7 @@ cargo publish --dry-run
 cargo publish
 ```
 
-**Try it:** `cargo package --list` — spot what `.gitignore` excludes.
+
 **Gotcha:** never commit a crates.io token; trusted publishing beats stored tokens where available.
 **Checkpoint:** Yank vs delete? *(yank — published versions are immutable)*
 
@@ -637,6 +641,7 @@ fn capstone_bar() -> &'static [&'static str] {
 fn main() { for line in capstone_bar() { println!("- {line}"); } }
 ```
 
+**Do it now (60 seconds, before scrolling):** close the explanation, type the example's smallest variant from memory (change one value), run it, and say the exact output aloud before continuing to 7.16.
 **Checkpoint (Unit 7 gate):** serde round-trip · thiserror enum with
 `#[from]` · clap `--help` works · snapshot reviewed once · criterion
 bench recorded · crate vetted with the five questions.

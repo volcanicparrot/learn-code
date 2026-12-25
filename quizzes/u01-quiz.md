@@ -1,9 +1,7 @@
 # Unit 1 — Closed-Book Quiz (24 questions)
 
 Timed, closed-book: 30 seconds per MCQ/predict item, 2 minutes per
-fix/write item (timing includes listening and typing time). No heading
-navigation back inside the quiz, no compiler. Write answers in a typed
-plain-text file (or on paper),
+fix/write item. No scrolling up, no compiler. Write answers on paper,
 then check `u01-answer-key.md`. Pass bar: 80%. Re-drill misses.
 
 ## Q1 (lesson 1.1)
@@ -149,9 +147,7 @@ fn main() {
 
 ## Q24 (lesson 1.24)
 
-The game loop is running. Write 3 lines that (inside the `Ok(guess)` arm)
-count attempts: bump `attempts`, and after the win message also print
-`attempts: {attempts}`. Assume `let mut attempts = 0;` already exists.
-
-#### Unit 2 — Functions & Data
+The game loop is running. Write 3 statements in this order (inside the
+`Ok(guess)` arm): first bump `attempts`, then print the win message, then
+print `attempts: {attempts}`. Assume `let mut attempts = 0;` already exists.
 

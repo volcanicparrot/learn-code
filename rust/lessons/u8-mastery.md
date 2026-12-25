@@ -31,7 +31,7 @@ fn main() {
 }
 ```
 
-**Try it:** label each `unsafe` block you write with which of the five it performs.
+**Do it now (60 seconds, before scrolling):** label each `unsafe` block you write with which of the five it performs.
 **Checkpoint:** Defining `unsafe fn` itself needs `unsafe`? *(No — and its body needs inner `unsafe` blocks only as a warn-by-default lint in 2024, not an error — unless you compile with `-D warnings` (7.13), where it fails.)*
 
 
@@ -68,7 +68,7 @@ wrapper is where invariants live.
 fn main() { println!("see comment — FFI needs a C toolchain"); }
 ```
 
-**Try it:** wrap `strlen` safely (`CString` in, validated `CStr` out) behind a build that links.
+**Do it now (60 seconds, before scrolling):** wrap `strlen` safely (`CString` in, validated `CStr` out) behind a build that links.
 **Gotcha:** `extern "C-unwind"` for callbacks that may panic across the boundary; `"system"`/`win64` on Windows.
 **Checkpoint:** Where do invariants belong? *(in the safe wrapper, documented per block)*
 
@@ -89,6 +89,7 @@ call is never reached.
 
 ### 8.3 `build.rs`, `cc`, `bindgen`
 
+**Do it now (60 seconds, before scrolling):** `cargo add cc --build-dependency`; add a `build.rs` compiling one C file; call it from Rust.
 **Idea:** `build.rs` runs at build time: `cc` compiles C sources,
 `bindgen` generates Rust bindings from headers. This is how `ring`,
 `aws-lc`, and `openssl` crates build — and why they need `gcc.exe`
@@ -102,7 +103,7 @@ call is never reached.
 # }
 ```
 
-**Try it:** `cargo add cc --build-dependency`; add a `build.rs` compiling one C file; call it from Rust.
+
 **Gotcha:** with *no* `rerun-if-changed` directives, cargo re-runs `build.rs` when **any** file in the package changes — coarse, but never stale. Emitting directives *restricts* that to the listed files, so the stale-build footgun is a directive that's too narrow (list **every** C input: `.c`, `.h`, build flags files).
 **Checkpoint:** Why did reqwest need a C compiler? *(The pinned rustls feature pulls `ring`, whose build script compiles its C/asm via cc-rs — a C compiler at build time. Other TLS backends differ.)*
 
@@ -135,7 +136,7 @@ rustup component add miri --toolchain nightly
 cargo +nightly miri test
 ```
 
-**Try it:** feed Miri the 6.14 `assume_init`-before-`write` bug — watch it name the UB.
+
 **Gotcha:** Miri can’t check FFI calls it can’t shim — keep the unsafe core small enough to model.
 **Checkpoint:** Miri green means? *(no UB found in modelled execution — not a proof, a strong net)*
 
@@ -148,7 +149,10 @@ toolchain to a first successful `cargo miri test` for a crate with unsafe code.
 <details>
 <summary>Answer</summary>
 
-```powershell
+```
+
+**Do it now (60 seconds, before scrolling):** feed Miri the 6.14 `assume_init`-before-`write` bug — watch it name the UB.
+powershell
 rustup toolchain install nightly
 rustup component add miri rust-src --toolchain nightly
 cargo +nightly miri setup
@@ -178,7 +182,7 @@ fn load(p: &str) -> Result<String, StoreError> { Ok(std::fs::read_to_string(p)?)
 fn main() { println!("{:?}", load("x.txt")); }
 ```
 
-**Try it:** per-variant rubric (recoverable? source chain? user message? retry-safe?) + a `source()` assertion test.
+**Do it now (60 seconds, before scrolling):** per-variant rubric (recoverable? source chain? user message? retry-safe?) + a `source()` assertion test.
 **Checkpoint:** `anyhow` in a library API? *(No — opaque types leak through; use thiserror.)*
 
 
@@ -224,7 +228,7 @@ fn main() {
 }
 ```
 
-**Try it:** `vec!`-style repetition with separators; break it with `$e:expr` in a follow position and read the error.
+**Do it now (60 seconds, before scrolling):** `vec!`-style repetition with separators; break it with `$e:expr` in a follow position and read the error.
 **Checkpoint:** `$(,)?` does what? *(allows optional trailing comma)*
 
 
@@ -273,7 +277,7 @@ fn main() {
 }
 ```
 
-**Try it:** make the trait object-safe or prove it can’t be; document the choice on the trait.
+**Do it now (60 seconds, before scrolling):** make the trait object-safe or prove it can’t be; document the choice on the trait.
 **Checkpoint:** Downstream impl needs hidden types? *(design smell — expose an associated type)*
  
 
@@ -318,7 +322,7 @@ fn main() {
 }
 ```
 
-**Try it:** `Condvar` producer/consumer pair (wait/notify); note the spurious-wakeup loop.
+**Do it now (60 seconds, before scrolling):** `Condvar` producer/consumer pair (wait/notify); note the spurious-wakeup loop.
 **Gotcha:** `loom` needs its own test harness — awareness + one toy model is enough for now.
 **Checkpoint:** Barrier vs Condvar in one line? *(Barrier = rendezvous point; Condvar = condition wait)*
 
@@ -359,7 +363,7 @@ pub async fn spawn_double(n: i64) -> i64 {
 // CPU/FFI work; not exercised here (your CPU function goes inside).
 ```
 
-**Try it:** provoke “future cannot be sent between threads” with an `Rc` capture; fix contents-first (copy out before await).
+**Do it now (60 seconds, before scrolling):** provoke “future cannot be sent between threads” with an `Rc` capture; fix contents-first (copy out before await).
 **Checkpoint:** `spawn_blocking` for? *(long CPU/FFI work that would stall workers)*
 
 
@@ -393,7 +397,7 @@ fn main() {
 }
 ```
 
-**Try it:** bench clone-vs-borrow with Criterion (7.9); quote both numbers in your README.
+**Do it now (60 seconds, before scrolling):** bench clone-vs-borrow with Criterion (7.9); quote both numbers in your README.
 **Gotcha:** debug timings lie; `--release` + Criterion baselines or it didn’t happen.
 **Checkpoint:** First optimisation move? *(measure — usually allocation or algorithm, not inline)*
 
@@ -432,7 +436,7 @@ pub fn prev(n: i32) -> i32 { n - 1 }
 fn main() { println!("{} {}", next(1), prev(2)); }
 ```
 
-**Try it:** break an intra-doc link — watch `cargo doc` warn.
+**Do it now (60 seconds, before scrolling):** break an intra-doc link — watch `cargo doc` warn.
 **Checkpoint:** Docs rot caught by? *(`cargo test` doc-tests + `-D warnings` on docs)*
 
 
@@ -476,7 +480,7 @@ all-features = true
 rustdoc-args = ["--cfg", "docsrs"]
 ```
 
-**Try it:** `cargo package --list` then `--dry-run` publish in CI; fix metadata warnings until green.
+**Do it now (60 seconds, before scrolling):** `cargo package --list` then `--dry-run` publish in CI; fix metadata warnings until green.
 **Checkpoint:** MSRV lives where? *(`rust-version` + CI matrix over toolchains)*
 
 
@@ -498,6 +502,7 @@ rustdoc-args = ["--cfg", "docsrs"]
 
 ### 8.13 Reading Real Codebases
 
+**Do it now (60 seconds, before scrolling):** explain one `ignore` module function in your README with file citations (PROJECTS #49).
 **Idea:** clone small exemplary crates’ *single modules* (serde derive
 expansion via `cargo expand`; ripgrep’s `ignore` walk). Read tests
 first — they’re the spec. Keep a “patterns” notebook: one idiom per entry.
@@ -507,7 +512,7 @@ cargo expand            # deps: cargo install cargo-expand
 git clone https://github.com/BurntSushi/ripgrep rg
 ```
 
-**Try it:** explain one `ignore` module function in your README with file citations (PROJECTS #49).
+
 **Gotcha:** production code has history you can’t see — judge patterns, not people.
 **Checkpoint:** cargo-expand shows? *(macro expansions — what derives/tokio really generate)*
 
@@ -529,6 +534,7 @@ B.
 
 ### 8.14 Contributing Upstream
 
+**Do it now (60 seconds, before scrolling):** open a *question* issue with a minimal repro (ROADMAP App. C protocol) — counts as contribution practice.
 **Idea:** first PR ≠ feature: docs typo → test case → bugfix with
 regression test → small API. Reproduce first, discuss scope in the
 issue, changelog entry included.
@@ -542,7 +548,7 @@ git push -u origin fix-short-name
 gh pr create --base <upstream-branch> --fill
 ```
 
-**Try it:** open a *question* issue with a minimal repro (ROADMAP App. C protocol) — counts as contribution practice.
+
 **Checkpoint:** PR without a regression test for a bugfix? *(rejected — always)*
 
 
@@ -578,7 +584,7 @@ fn track_bar() -> &'static [&'static str] {
 fn main() { for t in track_bar() { println!("- {t}"); } }
 ```
 
-**Try it:** write your track + prerequisite primer (SQL? JS? a board?) at the top of the project README before code.
+**Do it now (60 seconds, before scrolling):** write your track + prerequisite primer (SQL? JS? a board?) at the top of the project README before code.
 **Checkpoint:** Web track DB safety rule? *(parameterized queries only — never string-format SQL)*
 
 
@@ -616,6 +622,7 @@ fn portfolio() -> &'static [&'static str] {
 fn main() { for p in portfolio() { println!("- {p}"); } }
 ```
 
+**Do it now (60 seconds, before scrolling):** close the explanation, type the example's smallest variant from memory (change one value), run it, and say the exact output aloud before continuing to 8.16.
 **Checkpoint (course gate):** teach-back — explain moves, borrows, and
 trait objects to a beginner without notes. If you can, you’re done; if
 not, the answer key is the lesson you stumbled on. Redo that one.

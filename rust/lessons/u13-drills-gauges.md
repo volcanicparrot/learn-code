@@ -29,6 +29,7 @@ fn main() {
 }
 ```
 
+**Do it now (60 seconds, before scrolling):** close the explanation, type the example's smallest variant from memory (change one value), run it, and say the exact output aloud before continuing to 13.1.
 **Gauge:** five inputs, five correct classifications, <15 min, zero `unwrap` outside tests/`main`.
 **Checkpoint:** range error vs parse error — distinct messages? *(yes: out-of-range vs not-a-number)*
 
@@ -74,6 +75,7 @@ fn main() {
 }
 ```
 
+**Do it now (60 seconds, before scrolling):** close the explanation, type the example's smallest variant from memory (change one value), run it, and say the exact output aloud before continuing to 13.2.
 **Gauge:** rewrite `for i in 0..v.len()` loops (incl. the mutating one that fails, 3.11/8) without notes.
 **Checkpoint:** `collect` target inferred from annotation — state the turbofish alternative.
 
@@ -119,6 +121,7 @@ fn gauntlet() {
 fn main() { gauntlet(); }
 ```
 
+**Do it now (60 seconds, before scrolling):** close the explanation, type the example's smallest variant from memory (change one value), run it, and say the exact output aloud before continuing to 13.3.
 **Gauge:** the two printed items exactly right (move ok / copy ok), then items 3–10 from Unit 13's exercise... see `exercises/` gauntlet file when present — until then, gauge = printed 2/2 + drop-order prediction (B then A) correct.
 **Checkpoint:** The three E0502 fixes, from memory.
 
@@ -172,6 +175,7 @@ fn main() {
 }
 ```
 
+**Do it now (60 seconds, before scrolling):** close the explanation, type the example's smallest variant from memory (change one value), run it, and say the exact output aloud before continuing to 13.4.
 **Gauge:** both dispatch forms working; one-paragraph tradeoff note (monomorphisation vs vtable) beside the code.
 **Checkpoint:** Why can’t a generic-method trait be `dyn`? *(vtable needs concrete signatures – E0038)*
 
@@ -221,6 +225,7 @@ impl Future for Twice {
 fn main() { let _f = Box::pin(Twice(false)); println!("hand-rolled future created (lazy)"); }
 ```
 
+**Do it now (60 seconds, before scrolling):** close the explanation, type the example's smallest variant from memory (change one value), run it, and say the exact output aloud before continuing to 13.5.
 **Gauge:** `Pending` without a wake = hang — explain; `MutexGuard` across await → fix named.
 **Checkpoint:** `std::future::block_on`? *(doesn’t exist — runtime required)*
 
@@ -280,6 +285,7 @@ impl From<std::io::Error> for StoreErr {
 fn main() { println!("{}", StoreErr::Missing("x.txt".into())); }
 ```
 
+**Do it now (60 seconds, before scrolling):** close the explanation, type the example's smallest variant from memory (change one value), run it, and say the exact output aloud before continuing to 13.6.
 **Gauge:** per-variant rubric answered in writing (recoverable? source? message? retry?).
 **Checkpoint:** `source()` returns what for wrapped IO errors? *(the inner error)*
 
@@ -317,6 +323,7 @@ needs `Error` trait in scope at the call site — else E0599.)
 
 ### 13.7 Gauge: Teach-Back (Ownership)
 
+**Do it now (60 seconds, before scrolling):** close the explanation, type the example's smallest variant from memory (change one value), run it, and say the exact output aloud before continuing to 13.7.
 **Idea:** the mastery test from 8.16, formalised: explain moves, borrows,
 and trait objects to an imaginary beginner in ≤5 minutes each — aloud,
 no notes. Record yourself; cringe is data.
@@ -368,6 +375,7 @@ fn review_gate() -> [&'static str; 6] {
 fn main() { for c in review_gate() { println!("- [ ] {c}"); } }
 ```
 
+**Do it now (60 seconds, before scrolling):** close the explanation, type the example's smallest variant from memory (change one value), run it, and say the exact output aloud before continuing to 13.8.
 **Gauge:** written review with ≥3 findings you then fix (no zero-finding self-reviews — you missed something).
 **Checkpoint:** Review artefact lives where? *(PR description / REVIEW.md in repo)*
 
@@ -402,6 +410,7 @@ fn kata_entry() -> &'static str { "kata: csv · logs · bank — 45 min, blank f
 fn main() { println!("{}", kata_entry()); }
 ```
 
+**Do it now (60 seconds, before scrolling):** close the explanation, type the example's smallest variant from memory (change one value), run it, and say the exact output aloud before continuing to 13.9.
 **Gauge:** all three compile + tests pass; kata (2) uses zero index loops.
 **Checkpoint:** Where did time go? Log it — that’s your next drill focus.
 
@@ -452,6 +461,7 @@ fn diagnose(code: &str) -> &'static str {
 fn main() { for c in ["E0502", "E0599"] { println!("{c}: {}", diagnose(c)); } }
 ```
 
+**Do it now (60 seconds, before scrolling):** close the explanation, type the example's smallest variant from memory (change one value), run it, and say the exact output aloud before continuing to 13.10.
 **Gauge:** 5/5 diagnosed + fixed inside budget.
 **Checkpoint:** First lines of every diagnostic, always? *(message + span, then helps)*
 
@@ -484,6 +494,7 @@ span — the table in 13.10 is a mnemonic, not the method.
 
 ### 13.11 Gauge: Publish or It Didn’t Happen
 
+**Do it now (60 seconds, before scrolling):** close the explanation, type the example's smallest variant from memory (change one value), run it, and say the exact output aloud before continuing to 13.11.
 **Idea:** the externalised gate (8.12/7.15): crate live on crates.io,
 docs.rs green, MSRV matrix in CI, CHANGELOG current, README doctest
 passing. “Works on my machine” scores zero.
@@ -538,6 +549,7 @@ fn defence_outline() -> [&'static str; 5] {
 fn main() { for o in defence_outline() { println!("- {o}"); } }
 ```
 
+**Do it now (60 seconds, before scrolling):** close the explanation, type the example's smallest variant from memory (change one value), run it, and say the exact output aloud before continuing to 13.12.
 **Gate (Course complete — the one authoritative bar):** all Unit 13 gauges passed + the 8.16 artefact list (published crate + capstone + merged PR; 15.10 is an optional track note, not a fourth requirement) + teach-back ≥9/10. That — not pages read — is the 100% bar.
 
 **Quick check** (try it before peeking):

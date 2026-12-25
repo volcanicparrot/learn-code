@@ -20,6 +20,7 @@ times. Variables are named boxes. `=` puts a value in a box. `==` asks
 
 ### 1.1 Install & First Run
 
+**Do it now (60 seconds, before scrolling):** create the project; run `cargo check` and `cargo run`; note which is faster.
 **Idea:** Rust is compiled: `rustc` turns source into a fast binary;
 `cargo` drives projects/deps/tests; `rustup` manages toolchains.
 
@@ -32,7 +33,7 @@ cd hello_rust; cargo run
 cargo check            # type-check only — fastest loop
 ```
 
-**Try it:** create the project; run `cargo check` and `cargo run`; note which is faster.
+
 **Gotcha:** PowerShell prints red `NativeCommandError` noise for cargo's stderr *even on success* — judge by `Finished …`.
 **Checkpoint:** Jobs of `rustc`/`cargo`/`rustup`? *(compile / projects / toolchains)*
 
@@ -80,7 +81,7 @@ fn main() {
 }
 ```
 
-**Try it:** print your name + age using `{}` interpolation.
+**Do it now (60 seconds, before scrolling):** print your name + age using `{}` interpolation.
 **Gotcha:** missing `;` or `"` → read the *first* error block, then its `help:` lines.
 **Checkpoint:** What prints? `println!("{} {}", 1, 2);` *(“1 2”)*
 
@@ -134,7 +135,7 @@ fn main() {
 }
 ```
 
-**Try it:** trigger E0384, read the `help: consider making this binding mutable`.
+**Do it now (60 seconds, before scrolling):** trigger E0384, read the `help: consider making this binding mutable`.
 **Gotcha:** type is inferred from the value — no annotation needed for literals.
 **Checkpoint:** Fix E0384 two ways. *(add `mut`, or shadow — next lessons)*
 
@@ -188,7 +189,7 @@ fn main() {
 }
 ```
 
-**Try it:** counter that increments to 3 and prints each step.
+**Do it now (60 seconds, before scrolling):** counter that increments to 3 and prints each step.
 **Gotcha:** `mut` binding + never mutated → `unused_mut` warning (fails CI later).
 **Checkpoint:** `let mut s = 1; s = "x";` — compiles? *(No: type fixed by first assignment.)*
 
@@ -239,7 +240,7 @@ fn main() {
 }
 ```
 
-**Try it:** shadow a word-count: `let label = "42"; let label = label.len();` — what kind of thing is `label` now, text or number?
+**Do it now (60 seconds, before scrolling):** shadow a word-count: `let label = "42"; let label = label.len();` — what kind of thing is `label` now, text or number?
 **Gotcha:** the old binding is unreachable after shadowing — no “unshadow”.
 **Checkpoint:** Need a new *type* → ? Need a new *value* → ? *(shadow / `mut`)*
 
@@ -299,7 +300,7 @@ static APP_NAME: &str = "lessons";
 fn main() { println!("{APP_NAME} max={MAX_POINTS}"); }
 ```
 
-**Try it:** add `const PI_APPROX` used twice; note the underscore separators.
+**Do it now (60 seconds, before scrolling):** add `const PI_APPROX` used twice; note the underscore separators.
 **Gotcha:** `static mut` boxes are extra-dangerous, so new Rust forbids one risky way of using them (`static_mut_refs`). You don't need `static mut` yet — skip it.
 **Checkpoint:** `const` vs `static` in one line. *(inlined copies vs one shared cell)*
 
@@ -359,7 +360,7 @@ fn main() {
 }
 ```
 
-**Try it:** print `u8::MAX`, `i32::MIN` via associated constants.
+**Do it now (60 seconds, before scrolling):** print `u8::MAX`, `i32::MIN` via associated constants.
 **Gotcha:** `300u16 as u8 == 44` — `as` truncates silently; prefer `try_into()`.
 **Checkpoint:** Default literal type? *(i32)*
 
@@ -392,7 +393,7 @@ fn main() {
 }
 ```
 
-**Try it:** average of 3, 4 → `7 / 2` (int) vs `7.0 / 2.0`.
+**Do it now (60 seconds, before scrolling):** average of 3, 4 → `7 / 2` (int) vs `7.0 / 2.0`.
 **Gotcha:** `NaN == NaN` is `false`; never `==` computed floats — use an epsilon.
 **Checkpoint:** `7 % 2` and `-7 % 2`? *(1 and -1)*
 
@@ -427,7 +428,7 @@ fn main() {
 }
 ```
 
-**Try it:** `(1..=5).contains(&3)` — range contains.
+**Do it now (60 seconds, before scrolling):** `(1..=5).contains(&3)` — range contains.
 **Gotcha:** `=` is assignment, `==` compares — the #1 beginner typo; compiler catches most.
 **Checkpoint:** `!true` → ? *(`false` — `!` is logical/bitwise not; there is no `~` in Rust.)*
 
@@ -459,7 +460,7 @@ fn main() {
 }
 ```
 
-**Try it:** count chars in `"Grüße"`. Slice `&s[..2]` and watch the mid-char panic.
+**Do it now (60 seconds, before scrolling):** count chars in `"Grüße"`. Slice `&s[..2]` and watch the mid-char panic.
 **Gotcha:** `s[2]` indexing a `String` is not allowed at all — slice or iterate `chars()`.
 **Checkpoint:** `'a'` type? `"a".len()`? *(char; 1 byte)*
 
@@ -492,7 +493,7 @@ fn main() {
 }
 ```
 
-**Try it:** destructure a `(String, u32)` pair; `[0; 3]` vs `[String::new(); 3]` (second fails — E0277; fix is `[const { String::new() }; 3]`, SYNTAX §8).
+**Do it now (60 seconds, before scrolling):** destructure a `(String, u32)` pair; `[0; 3]` vs `[String::new(); 3]` (second fails — E0277; fix is `[const { String::new() }; 3]`, SYNTAX §8).
 **Gotcha:** array repeat syntax requires `Copy` elements.
 **Checkpoint:** Tuple of `Copy` vs `String` — assignment copies or moves? *(moves if any field moves)*
 
@@ -526,7 +527,7 @@ fn main() {
 }
 ```
 
-**Try it:** `255u8 + 1u8` as literals → read the deny; move behind params → debug panic vs release wrap.
+**Do it now (60 seconds, before scrolling):** `255u8 + 1u8` as literals → read the deny; move behind params → debug panic vs release wrap.
 **Gotcha:** release wrapping is silent data corruption — use `checked_`/`saturating_`/`wrapping_` on purpose.
 **Checkpoint:** Safe widening cast `u8 → u16`? *(`u16::from(…)` / `as` is fine widening)*
 
@@ -564,7 +565,7 @@ fn main() {
 }
 ```
 
-**Try it:** prompt twice; `input.clear()` between reads (append gotcha).
+**Do it now (60 seconds, before scrolling):** prompt twice; `input.clear()` between reads (append gotcha).
 **Gotcha:** ignoring the returned `Result` warns `unused_must_use` — handle it.
 **Checkpoint:** Why `&mut input`? *(function writes into it)*
 
@@ -625,7 +626,7 @@ fn main() {
 }
 ```
 
-**Try it:** `'' | .\app.exe` (PowerShell pipe) — exits cleanly, no spin.
+**Do it now (60 seconds, before scrolling):** `'' | .\app.exe` (PowerShell pipe) — exits cleanly, no spin.
 **Gotcha:** PowerShell has no `< file` redirection — pipe with `Get-Content in.txt | .\app.exe`.
 **Checkpoint:** `Ok(0)` means? *(EOF — break)*
 
@@ -685,7 +686,7 @@ fn main() {
 }
 ```
 
-**Try it:** parse a float; print `T::Err` type name via a bad literal.
+**Do it now (60 seconds, before scrolling):** parse a float; print `T::Err` type name via a bad literal.
 **Gotcha:** range overflow is `Err`, not wrap — `u8` parse of `"300"` fails.
 **Checkpoint:** Why trim before parse? *(input lines carry `\n`)*
 
@@ -742,7 +743,7 @@ fn main() {
 }
 ```
 
-**Try it:** `if/else if/else` chain assigning one `&str`.
+**Do it now (60 seconds, before scrolling):** `if/else if/else` chain assigning one `&str`.
 **Gotcha:** `if { 1 } else { "x" }` → E0308 type mismatch.
 **Checkpoint:** Trailing `;` after the block changes the type to `()` — why? *(The `;` turns the value into "nothing" — `()` — so there's nothing left to store.)*
 
@@ -807,7 +808,7 @@ fn main() {
 }
 ```
 
-**Try it:** delete `_` arm → read E0004; fix with explicit arms.
+**Do it now (60 seconds, before scrolling):** delete `_` arm → read E0004; fix with explicit arms.
 **Gotcha:** arms evaluate top-to-bottom; broad early arms shadow later ones (warning).
 **Checkpoint:** Missing-arm error code? *(E0004)*
 
@@ -870,7 +871,7 @@ fn classify(n: i32) -> &'static str {
 fn main() { println!("{} {} {}", classify(2), classify(15), classify(-1)); }
 ```
 
-**Try it:** grade A–F with ranges 90..=100 etc.
+**Do it now (60 seconds, before scrolling):** grade A–F with ranges 90..=100 etc.
 **Gotcha:** a guard that fails *falls through* to later arms — order matters.
 **Checkpoint:** `n @ 10..=19` binds what? *(whole matched value + pattern)*
 
@@ -924,7 +925,7 @@ fn main() {
 }
 ```
 
-**Try it:** `while let Some(x) = it.next() && count < 3` countdown.
+**Do it now (60 seconds, before scrolling):** `while let Some(x) = it.next() && count < 3` countdown.
 **Gotcha:** `if (let Some(x) = a || …)` does not parse — chains are `&&` at top level.
 **Checkpoint:** Why do let-chains need edition 2024? *(depends on `if let` temporary rescoping)*
 
@@ -988,7 +989,7 @@ fn main() {
 }
 ```
 
-**Try it:** loop until user input parses; break with the number.
+**Do it now (60 seconds, before scrolling):** loop until user input parses; break with the number.
 **Gotcha:** only `loop` yields break values — `for`/`while` break value is E0571.
 **Checkpoint:** Type of `loop { break 42; }`? *(i32)*
 
@@ -1048,7 +1049,7 @@ fn main() {
 }
 ```
 
-**Try it:** countdown 3→0 with a `while`, then with `while let` over `0..3`.
+**Do it now (60 seconds, before scrolling):** countdown 3→0 with a `while`, then with `while let` over `0..3`.
 **Gotcha:** updating a borrowed counter inside `while let` over the same collection → E0502 (Unit 3).
 **Checkpoint:** `while` vs `loop`: which checks first? *(while checks before each iteration)*
 
@@ -1109,7 +1110,7 @@ fn main() {
 }
 ```
 
-**Try it:** FizzBuzz 1–100 with `%` in a `for`.
+**Do it now (60 seconds, before scrolling):** FizzBuzz 1–100 with `%` in a `for`.
 **Gotcha:** off-by-one lives in `..` vs `..=` — say the end out loud before running.
 **Checkpoint:** `0..0` iterates how many times? *(0)*
 
@@ -1160,7 +1161,7 @@ fn main() {
 }
 ```
 
-**Try it:** nested search returning `(i, j)` via labelled-loop break value.
+**Do it now (60 seconds, before scrolling):** nested search returning `(i, j)` via labelled-loop break value.
 **Gotcha:** plain `break` leaves only the innermost loop.
 **Checkpoint:** Which loop does unlabelled `break` exit? *(innermost)*
 
@@ -1242,7 +1243,7 @@ fn main() {
 }
 ```
 
-**Try it (the real build):** replace the fixed 42 with
+**Do it now (60 seconds, before scrolling):** replace the fixed 42 with
 `cargo add rand@0.10` + `use rand::RngExt; let secret = rand::rng().random_range(1..=100);`
 (SYNTAX §1). Add an attempt counter. Pipe empty input — must exit, not spin.
 **Gotcha:** on a `-gnu` Windows host the first external crate can fail to

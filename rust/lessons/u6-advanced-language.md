@@ -25,7 +25,7 @@ fn main() {
 }
 ```
 
-**Try it:** make `Holder` generic over a `String` field without a reference — the bound still applies.
+**Do it now (60 seconds, before scrolling):** make `Holder` generic over a `String` field without a reference — the bound still applies.
 **Gotcha:** a bound is a *promise required by the checker*, not runtime cost — zero bytes, zero cycles.
 **Checkpoint:** `T: 'a` in words? *(T outlives 'a — no refs inside T die before 'a.)*
 
@@ -61,7 +61,7 @@ fn trim(s: &str) -> &str { s.trim() }
 fn main() { println!("{}", apply_twice(trim, "  hi  ")); }
 ```
 
-**Try it:** write the same fn with plain `Fn(&str) -> &str` — which inputs now fail?
+**Do it now (60 seconds, before scrolling):** write the same fn with plain `Fn(&str) -> &str` — which inputs now fail?
 **Gotcha:** HRTB signatures look scary but compile to the same code as elided ones in simple cases.
 **Checkpoint:** `for<'a>` reads as? *(for all lifetimes ’a)*
 
@@ -104,7 +104,7 @@ fn main() {
 }
 ```
 
-**Try it:** remove `where Self: 'a` from the assoc type — read the error.
+**Do it now (60 seconds, before scrolling):** remove `where Self: 'a` from the assoc type — read the error.
 **Gotcha:** GAT signatures are verbose; copy the shape, don’t freehand them.
 **Checkpoint:** Why can’t a plain associated type do this? *(its lifetime depends on &mut self at call time)*
 
@@ -147,7 +147,7 @@ impl Shout for str {
 fn main() { println!("{} {}", Token.act(), "hello".shout()); }
 ```
 
-**Try it:** try `impl Public for String` in `main` — read the orphan/sealed error.
+**Do it now (60 seconds, before scrolling):** try `impl Public for String` in `main` — read the orphan/sealed error.
 **Gotcha:** extension methods require the trait `use`d in scope — “no method named” usually means missing import.
 **Checkpoint:** Sealed trait prevents what? *(downstream impls — you control the implementor set)*
 
@@ -190,7 +190,7 @@ fn main() {
 }
 ```
 
-**Try it:** add an optional trailing comma variant already in `kv!` — test with and without it.
+**Do it now (60 seconds, before scrolling):** add an optional trailing comma variant already in `kv!` — test with and without it.
 **Gotcha:** `{{ … }}` double braces return a block expression with hygiene — single `{ }` breaks at call sites.
 **Checkpoint:** `$e:expr` vs `$e:tt`? *(expr = fully parsed expression; tt = one token tree — tt is safer in middles)*
 
@@ -225,7 +225,7 @@ B.** HashMap *iteration/Debug order* is unspecified — the safe assertions
 fn main() {}
 ```
 
-**Try it:** `cargo expand` (install once) on a `#[derive(Debug)]` struct — read the expansion.
+**Do it now (60 seconds, before scrolling):** `cargo expand` (install once) on a `#[derive(Debug)]` struct — read the expansion.
 **Gotcha:** proc-macro errors point at your attribute line, not the generated code — read “in this macro invocation”.
 **Checkpoint:** Derive vs attribute macro? *(derive adds trait impls; attribute rewrites the fn/item)*
 
@@ -267,7 +267,7 @@ fn main() {
 }
 ```
 
-**Try it:** `const` table lookup `TABLE[square(3) as usize]` — compile-time index.
+**Do it now (60 seconds, before scrolling):** `const` table lookup `TABLE[square(3) as usize]` — compile-time index.
 **Gotcha:** `const fn` can't allocate at run time — growing a `Vec` (push) needs runtime allocation, even though `Vec::new` itself has been a `const fn` since Rust 1.39 — or do IO.
 **Checkpoint:** `N` lives where? *(in the type — `Buf<3>` ≠ `Buf<4>` as types)*
 
@@ -301,7 +301,7 @@ fn with_json() -> &'static str { "json off" }
 fn main() { println!("{}", with_json()); }
 ```
 
-**Try it:** `cargo check` vs `cargo check --features json` (needs the `json` feature declared — add it or read the unknown-feature error).
+**Do it now (60 seconds, before scrolling):** `cargo check` vs `cargo check --features json` (needs the `json` feature declared — add it or read the unknown-feature error).
 **Gotcha:** `cfg!` is a runtime-bool macro evaluating to `true`/`false` at compile time — dead branches still type-check.
 **Checkpoint:** Feature vs `cfg(debug_assertions)`? *(opt-in dependency switch vs build-profile fact)*
 
@@ -348,7 +348,7 @@ fn futures_lite_block_on() {
 fn main() { real_main(); let _ = Local; }
 ```
 
-**Try it:** `Box<dyn Fetcher>` — read the dyn-incompatibility error; fix with `async-trait` or `Pin<Box<dyn Future>>` returns.
+**Do it now (60 seconds, before scrolling):** `Box<dyn Fetcher>` — read the dyn-incompatibility error; fix with `async-trait` or `Pin<Box<dyn Future>>` returns.
 **Gotcha:** AFIT futures capture `&self` by default — `Send` bounds still apply at spawn sites.
 **Checkpoint:** Why isn’t AFIT dyn-compatible? *(opaque return type per impl — no single vtable signature)*
 
@@ -395,7 +395,7 @@ fn main() {
 }
 ```
 
-**Try it:** `futures::task::noop_waker` + manual poll loop to `Ready` (needs the `futures` crate — FRAG in your scratch crate).
+**Do it now (60 seconds, before scrolling):** `futures::task::noop_waker` + manual poll loop to `Ready` (needs the `futures` crate — FRAG in your scratch crate).
 **Gotcha:** returning `Pending` without arranging a wake = future never rescheduled (hang).
 **Checkpoint:** `Ready` vs `Pending`? *(done-with-value vs not-yet — wake me)*
 
@@ -437,7 +437,7 @@ pub async fn stream_sum(values: &[i64]) -> i64 {
 // Verified by test: stream_sum(&[5, 6, 7]) == 18.
 ```
 
-**Try it:** `tokio-stream` `ReceiverStream` from an `mpsc` receiver (FRAG in your crate).
+**Do it now (60 seconds, before scrolling):** `tokio-stream` `ReceiverStream` from an `mpsc` receiver (FRAG in your crate).
 **Gotcha:** `StreamExt::next` needs `Sized` futures — trait objects need boxing (`BoxStream`).
 **Checkpoint:** `Stream` in std today? *(No — futures/tokio-stream provide it.)*
 
@@ -477,7 +477,7 @@ fn main() {
 }
 ```
 
-**Try it:** remove the inner `unsafe {}` — read the 2024 warning (`unsafe_op_in_unsafe_fn` is warn-by-default).
+**Do it now (60 seconds, before scrolling):** remove the inner `unsafe {}` — read the 2024 warning (`unsafe_op_in_unsafe_fn` is warn-by-default).
 **Gotcha:** `unsafe extern "C" {}` blocks and `#[unsafe(no_mangle)]` are required spellings in 2024 (bare forms error).
 **Checkpoint:** List the five. *(deref raw ptr · call unsafe fn · static mut access · unsafe trait impl · union field)*
 
@@ -519,7 +519,7 @@ fn cast_demo() {
 fn main() { cast_demo(); }
 ```
 
-**Try it:** `&raw mut x` + write through it (op #1 again) with a SAFETY comment naming the guarantee.
+**Do it now (60 seconds, before scrolling):** `&raw mut x` + write through it (op #1 again) with a SAFETY comment naming the guarantee.
 **Gotcha:** `env::set_var` became `unsafe fn` in 2024 — global-state mutation is op #2 territory.
 **Checkpoint:** Casting `*const`↔`*mut` needs `unsafe`? *(No — dereferencing does.)*
 
@@ -559,7 +559,7 @@ fn main() {
 }
 ```
 
-**Try it:** `ManuallyDrop::into_inner(owned)` to reclaim — then it drops normally.
+**Do it now (60 seconds, before scrolling):** `ManuallyDrop::into_inner(owned)` to reclaim — then it drops normally.
 **Gotcha:** `assume_init` on uninitialized memory is UB (instant undefined behaviour) — the SAFETY comment is load-bearing.
 **Checkpoint:** `MaybeUninit` vs `Option<T>`? *(MaybeUninit = raw, no tag byte; Option tracks validity in the type.)*
 
@@ -608,7 +608,7 @@ fn bump() -> i32 {
 fn main() { println!("{} {}", bump(), bump()); }
 ```
 
-**Try it:** `&COUNTER` (shared ref) — read the deny error naming `static_mut_refs`.
+**Do it now (60 seconds, before scrolling):** `&COUNTER` (shared ref) — read the deny error naming `static_mut_refs`.
 **Gotcha:** `static` (immutable) items are fine to reference; only `static mut` is restricted.
 **Checkpoint:** 2024-sanctioned access to `static mut`? *(`&raw mut` + `UnsafeCell`, with a written invariant)*
 
@@ -650,7 +650,7 @@ fn main() {
 }
 ```
 
-**Try it:** rewrite `render_all` generically; measure/argue compile-time vs binary-size tradeoff in a comment (cf. 4.24).
+**Do it now (60 seconds, before scrolling):** rewrite `render_all` generically; measure/argue compile-time vs binary-size tradeoff in a comment (cf. 4.24).
 **Checkpoint (Unit 6 gate):** write from blank: (a) `for<'a>` HRTB signature, (b) GAT trait sketch, (c) `kv!`-style `macro_rules!` with repetition + optional trailing comma — each compiled; (d) one `unsafe` block with a written invariant; (e) AFIT trait + why it isn’t `dyn`.
 
 **Unit 6 done-check:** you can read advanced signatures (HRTB/GAT/RPIT/AFIT), write a `macro_rules!`, and wield the five unsafe operations with stated invariants. → [Unit 7](u7-ecosystem.md)

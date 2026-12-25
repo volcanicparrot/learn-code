@@ -1,9 +1,7 @@
 # Unit 14 — Closed-Book Quiz (12 questions)
 
 Timed, closed-book: 30 seconds per MCQ/predict item, 2 minutes per
-fix/write item (timing includes listening and typing time). No heading
-navigation back inside the quiz, no compiler. Write answers in a typed
-plain-text file (or on paper),
+fix/write item. No scrolling up, no compiler. Write answers on paper,
 then check `u14-answer-key.md`. Pass bar: 80%. Re-drill misses.
 
 ## Q1 (lesson 14.1)
@@ -64,20 +62,24 @@ directly inside an async axum handler is safe (one clause).
 
 ## Q7 (lesson 14.7)
 
-Systems Track I — Fix [B]**
-14.7's `count_err_triples` returns `Ok(0)` for an empty file on this
-Windows host, but the identical call errors on Linux CI (zero-length
-`mmap` is invalid there). Give the minimal guard (code) that makes
-the function portable — `Ok(0)` for empty on both platforms —
-without changing counts for non-empty files.
+map [MCQ · B] ★**
+With `memmap2 = "=0.9.12"` (the companion pin), calling the lesson's
+unguarded `count_err_triples` on an **empty file**:
+A. `Ok(0)` on Windows, `Err(InvalidInput)` on Linux — add the len guard
+B. `Ok(0)` on both; 0.9.12 maps a 1-byte backing internally and exposes a
+   0-length slice on Unix (and a marker-pointer empty map on Windows)
+C. Panics on both platforms
+D. `Ok(0)` on Linux, `Err` on Windows
 
 ## Q8 (lesson 14.8)
 
-Systems Track II — Write-3 [A] ★**
-In exactly 3 sentences, give a graceful-shutdown plan that works on
-**both** this Windows host and Linux: name the cross-platform
-mechanism, what `#[cfg]` still guards, and how you verify both
-cfgs compile on this machine.
+ignals [Predict · A]**
+You paste §14.8's snippet verbatim (only adding `signal-hook = "0.4"` as
+a unix dep) into a fresh lib crate and run
+`cargo check --target x86_64-unknown-linux-gnu`. Predict: does it
+compile? If not, name the first error (code + message essence). Then
+predict what a systemd stop (`SIGTERM`) does to a service built from the
+*fixed-int-only* version.
 
 ## Q9 (lesson 14.9)
 

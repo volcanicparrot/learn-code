@@ -93,7 +93,10 @@ B.** Semver requirement `"1"` = `>=1.0.0, <2.0.0` (J46). (Remember: for
 ## Q17 (lesson 5.17)
 
 B:**
-    ```powershell
+    ```
+
+**Do it now (60 seconds, before scrolling):** `cargo tree -d` (duplicates) on a project with two versions of one crate.
+powershell
     cargo tree
     cargo update
     cargo build --locked

@@ -151,5 +151,5 @@ attempts += 1;
 println!("you win");
 println!("attempts: {attempts}");
 ```
-(Any placement inside the win arm that bumps-then-prints attempts counts.)
+(Any placement inside the win arm that bumps-then-prints counts.)
 
